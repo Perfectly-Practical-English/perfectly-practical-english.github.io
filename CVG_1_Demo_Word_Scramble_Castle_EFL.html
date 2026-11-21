@@ -1,0 +1,2566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Medieval Castle Word Scramble Battle - Canvas Edition</title>
+<script defer src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --bg: #121820;
+  --blue: #1976d2;
+  --input-border-blue: #3a4454;
+  --team-a-bg: rgba(25, 118, 210, 0.15);
+  --team-a-border: #1976d2;
+  --team-b-bg: rgba(229, 57, 53, 0.15);
+  --team-b-border: #e53935;
+  --font-main: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html, body {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--bg);
+  font-family: var(--font-main);
+  color: #f0f2f5;
+}
+
+.app-container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+  padding: 8px;
+  gap: 8px;
+}
+
+/* Top Navigation Bar */
+.top-bar-container {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  flex-shrink: 0;
+}
+
+.top-bar-container input[type="text"],
+.top-bar-container button {
+  background: #2a313d;
+  color: #61afef;
+  border: 1px solid var(--input-border-blue);
+  border-radius: 6px;
+  font-family: var(--font-main);
+  font-size: 13px;
+  font-weight: 600;
+  height: 34px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.top-bar-container input[type="text"] {
+  width: 100px;
+  cursor: text;
+  color: #fff;
+}
+
+.top-bar-container button:hover {
+  background: #353f4f;
+  border-color: #61afef;
+}
+
+.btn-submit-all {
+  background: #d19a66 !important;
+  color: #fff !important;
+}
+
+/* Canvas Viewport */
+.battlefield-container {
+  width: 100%;
+  height: 220px;
+  background: linear-gradient(to bottom, #1b2433 0%, #11161d 65%, #1a202c 100%);
+  border: 2px solid #3a4454;
+  border-radius: 8px;
+  position: relative;
+  flex-shrink: 0;
+  overflow: hidden;
+  box-shadow: inset 0 0 25px rgba(0,0,0,0.8);
+}
+
+#battlefieldCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Main Split Arena */
+.battle-arena {
+  display: flex;
+  flex: 1;
+  gap: 12px;
+  min-height: 0;
+}
+
+.team-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  border-radius: 8px;
+  padding: 10px;
+  background: #252c38;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  min-width: 0;
+}
+
+.team-panel.team-a {
+  border: 2px solid var(--team-a-border);
+  background: linear-gradient(180deg, #252c38 0%, #1a2332 100%);
+}
+
+.team-panel.team-b {
+  border: 2px solid var(--team-b-border);
+  background: linear-gradient(180deg, #252c38 0%, #321a1a 100%);
+}
+
+.team-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 6px;
+  padding-bottom: 4px;
+  border-bottom: 2px solid rgba(255,255,255,0.1);
+  flex-shrink: 0;
+  justify-content: space-between;
+}
+
+.team-title {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.team-a .team-title { color: #61afef; }
+.team-b .team-title { color: #e06c75; }
+
+.sentence-tracker {
+  font-size: 12px;
+  font-weight: bold;
+  color: #abb2bf;
+  font-family: var(--font-mono);
+}
+
+.btn-stop {
+  background: #e06c75;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 5px 14px;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: transform 0.1s, background 0.2s;
+}
+
+.btn-stop:hover:not(:disabled) {
+  background: #be5046;
+}
+
+.btn-stop:disabled {
+  background: #4b5263;
+  cursor: not-allowed;
+}
+
+.exercise-viewport {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 10px;
+  background: #1b212c;
+  border: 1px solid var(--input-border-blue);
+  border-radius: 8px;
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.sentence-row {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 70px;
+}
+
+.word-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  border: 1.5px solid #4b5263;
+  border-radius: 6px;
+  background: #282c34;
+  color: #abb2bf;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: none;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.25);
+  transition: border-color 0.15s, transform 0.1s, background 0.15s;
+  position: relative;
+}
+
+.word-tile.touch-dragging {
+  position: fixed;
+  z-index: 10000;
+  pointer-events: none;
+  opacity: 0.85;
+  transform: scale(1.08);
+}
+
+.word-tile.selected {
+  background: #e5c07b;
+  border-color: #d19a66;
+  color: #1e2229;
+  transform: scale(1.05);
+}
+
+.punctuation-span {
+  font-size: 18px;
+  font-weight: bold;
+  margin: 0 1px;
+  color: #abb2bf;
+}
+
+.status-badge {
+  display: block;
+  margin-top: 10px;
+  font-weight: bold;
+  font-size: 14px;
+  padding: 4px 12px;
+  border-radius: 6px;
+  text-align: center;
+}
+
+.status-correct { background: #1e382b; color: #98c379; border: 1px solid #377148; }
+.status-incorrect { background: #3b2326; color: #e06c75; border: 1px solid #8a373d; }
+
+/* Bottom Panel & Scoreboard */
+.bottom-panel {
+  margin-top: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.scoreboard-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #252c38;
+  border: 1px solid var(--input-border-blue);
+  border-radius: 8px;
+  padding: 6px 14px;
+}
+
+.score-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.score-title {
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.score-val {
+  font-size: 18px;
+  font-weight: 800;
+  font-family: var(--font-mono);
+}
+
+.team-a-score { color: #61afef; }
+.team-b-score { color: #e06c75; }
+
+.bottom-actions {
+  display: flex;
+  justify-content: center;
+}
+
+.btn-next-shared {
+  width: 100%;
+  height: 38px;
+  background: linear-gradient(145deg, #98c379, #61afef);
+  color: #1e2229;
+  font-size: 15px;
+  font-weight: 800;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: filter 0.2s, transform 0.08s;
+}
+
+.btn-next-shared:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.btn-next-shared:disabled {
+  background: #3a4454;
+  color: #666;
+  cursor: not-allowed;
+}
+
+.scoreboard-output-box {
+  display: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  background: #1b212c;
+  border-radius: 6px;
+  padding: 8px;
+  border: 1px solid var(--input-border-blue);
+}
+
+#scrambleScoreOutput {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: monospace;
+  font-weight: bold;
+  color: #98c379;
+}
+
+.action-buttons {
+  margin-top: 6px;
+  display: flex;
+  gap: 6px;
+}
+
+.action-buttons button {
+  flex: 1;
+  background: #2a313d !important;
+  color: #61afef !important;
+  border: 1px solid var(--input-border-blue) !important;
+  border-radius: 6px !important;
+  font-weight: bold;
+  height: 28px;
+  cursor: pointer;
+}
+
+/* Modals */
+#sectionModalRoot, #instructionsRoot {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+}
+
+#sectionModalBackdrop, #instructionsBackdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+}
+
+#sectionModalContent, #instructionsModal {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(500px, 92vw);
+  max-height: min(80vh, 600px);
+  background: #21252b;
+  border-radius: 12px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  border: 1px solid #3a4454;
+}
+
+#sectionModalHeader, #instructionsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #61afef;
+}
+
+#sectionModalClose, #instructionsBack {
+  background: none;
+  border: none;
+  color: #61afef;
+  font-size: 22px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#sectionListContainer, #instructionsContent {
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.section-item {
+  height: 36px;
+  padding: 0 12px;
+  background: #282c34;
+  border: 1px solid #3a4454;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  color: #61afef;
+  display: flex;
+  align-items: center;
+  transition: background 0.15s;
+}
+
+.section-item:hover {
+  background: #323842;
+}
+
+#copyrightSection {
+  font-size: 10px;
+  color: #7f8c8d;
+  text-align: center;
+  padding-top: 2px;
+}
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <!-- Top Navigation Bar -->
+  <div class="top-bar-container">
+    <input type="text" id="scrambleId" placeholder="ID">
+    <button id="sectionSelectorBtn" type="button">Topics</button>
+    <button id="instructionsBtn" type="button">Instructions</button>
+    <button class="btn-submit-all" id="submitAllBtn" type="button">Submit Final</button>
+  </div>
+
+  <!-- Medieval Castle Landscape & Cannon Viewport -->
+  <div class="battlefield-container">
+    <canvas id="battlefieldCanvas"></canvas>
+  </div>
+
+  <!-- Battle Arena Split View -->
+  <div class="battle-arena">
+    <!-- Team A Panel -->
+    <div class="team-panel team-a">
+      <div class="team-header team-a-header">
+        <button class="btn-stop" id="stopTeamA" type="button">Fire</button>
+        <span class="sentence-tracker" id="trackerA">Sent 1/10</span>
+        <span class="team-title">TEAM A</span>
+      </div>
+      <div class="exercise-viewport" id="viewportTeamA"></div>
+    </div>
+
+    <!-- Team B Panel -->
+    <div class="team-panel team-b">
+      <div class="team-header team-b-header">
+        <span class="team-title">TEAM B</span>
+        <span class="sentence-tracker" id="trackerB">Sent 1/10</span>
+        <button class="btn-stop" id="stopTeamB" type="button">Fire</button>
+      </div>
+      <div class="exercise-viewport" id="viewportTeamB"></div>
+    </div>
+  </div>
+
+  <!-- Bottom Panel & Scoreboard -->
+  <div class="bottom-panel">
+    <div class="scoreboard-bar">
+      <div class="score-box">
+        <span class="score-title team-a-score">Team A Score:</span>
+        <span class="score-val team-a-score" id="scoreDisplayA">0 / 0 (0%)</span>
+      </div>
+      <div class="score-box">
+        <span class="score-title team-b-score">Team B Score:</span>
+        <span class="score-val team-b-score" id="scoreDisplayB">0 / 0 (0%)</span>
+      </div>
+    </div>
+
+    <div class="bottom-actions">
+      <button class="btn-next-shared" id="nextSharedBtn" type="button" disabled>Next Sentence</button>
+    </div>
+
+    <!-- Scoreboard Output Box -->
+    <div class="scoreboard-output-box" id="scrambleScoreboardBox">
+      <pre id="scrambleScoreOutput"></pre>
+      <div class="action-buttons" id="scoreboardBtns">
+        <button id="scrambleCopyBtn" type="button">Copy</button>
+        <button id="scrambleDownloadTextBtn" type="button">↓TXT</button>
+        <button id="scrambleDownloadPngBtn" type="button">↓PNG</button>
+      </div>
+    </div>
+
+    <div id="copyrightSection">
+      &copy; <span id="currentYear"></span> Perfectly Practical English - Castle Battle Edition
+    </div>
+  </div>
+</div>
+
+<!-- Section Selection Modal -->
+<div id="sectionModalRoot">
+  <div id="sectionModalBackdrop"></div>
+  <div id="sectionModalContent">
+    <div id="sectionModalHeader">
+      <span>Topics</span>
+      <button id="sectionModalClose" type="button">✕</button>
+    </div>
+    <div id="sectionListContainer"></div>
+  </div>
+</div>
+
+<!-- Instructions Modal -->
+<div id="instructionsRoot">
+  <div id="instructionsBackdrop"></div>
+  <div id="instructionsModal">
+    <div id="instructionsHeader">
+      <span>Instructions</span>
+      <button id="instructionsBack" type="button">✕</button>
+    </div>
+    <div id="instructionsContent"></div>
+  </div>
+</div>
+
+<script>
+  document.getElementById('currentYear').textContent = new Date().getFullYear();
+</script>
+
+<script>
+const scrambleQuestionsSource = `
+
+~Unit 6 Sports Collocations & Preferences
+I |go| swimming in the pool.
+We |play| basketball at school.
+She |does| yoga every morning.
+They |go| jogging in the park.
+He |plays| tennis with his friend.
+My sister |does| karate on Mondays.
+We |go| hiking in the mountains.
+They |play| volleyball on the court.
+I |do| dancing at home.
+He |goes| skiing in winter.
+We |play| table tennis after class.
+She |does| gymnastics very well.
+I |love| doing yoga. It's fun!
+He |can't stand| playing golf. It's boring for him.
+My friends and I |enjoy| going bowling.
+She is really |into| playing badminton.
+I |want| to try surfing this summer.
+We |prefer| football to cricket.
+I |don't| care about boxing.
+They have fun |going| sailing together.
+
+~Unit 5 Was, Were, Wasn't, Weren't
+Sally |was| sick at home yesterday.
+The lost keys |weren't| on the table.
+Mark and Tom |were| at school all day.
+The movie |wasn't| good, so I fell asleep.
+I |was| tired after running five miles.
+Where |were| you at ten this morning?
+The shop |wasn't| open, so we left.
+The math test |wasn't| hard, so everyone passed.
+Who |was| your teacher last year?
+My parents |weren't| home last night.
+The soup |wasn't| tasty without salt.
+Why |were| the students late today?
+It |was| dark outside after sunset.
+My brothers |weren't| at the game yesterday.
+The museum ticket |wasn't| expensive.
+You |weren't| at the bus stop.
+The children |were| happy at the zoo.
+She |wasn't| at work on Sunday.
+|Was| your pizza hot when it arrived?
+|Were| you in class yesterday morning?
+
+~Unit 5 Could, Couldn't
+At age five, he |could| play piano.
+I |couldn't| sleep because of the noise.
+After lessons, Maria |could| swim fast.
+He searched, but he |couldn't| find his wallet.
+From the top, we |could| see the lake.
+The music was loud, so I |couldn't| hear.
+At six years old, Tim |could| ride a bike.
+The road flooded, so cars |couldn't| pass.
+She studied hard, so she |could| pass.
+Strict rules meant I |couldn't| stay out late.
+It was pitch black, so we |couldn't| see.
+With new shoes, Anna |could| run fast.
+My phone died, so I |couldn't| call you.
+|Could| you speak English three years ago?
+The puzzle was hard, so kids |couldn't| solve it.
+He was strong, so he |could| lift it.
+I |couldn't| buy it because it cost too much.
+The rain stopped, so we |could| play outside.
+He was sick, so he |couldn't| eat food.
+|Could| your sister swim when she was young?
+
+~Determiners
+I saw |a| cat in the garden.
+She wants |some| water.
+There isn’t |any| milk left.
+He bought |an| umbrella.
+We need |more| time.
+She has |few| friends here.
+I don’t have |much| money.
+They own |several| houses.
+He ate |the| apple.
+She found |this| book helpful.
+
+
+~Nouns
+The |dog| barked loudly.
+Her |happiness| was obvious.
+The |children| are playing.
+That |city| is very old.
+His |advice| was useful.
+The |team| is winning.
+She opened the |box|.
+We visited the |museum|.
+The |teacher| arrived early.
+Music gives me |joy|.
+
+
+~Pronouns
+|She| is my best friend.
+This gift is |mine|.
+I spoke to |him|.
+|They| are waiting outside.
+The book belongs to |her|.
+I hurt |myself|.
+|We| are ready.
+Give it to |them|.
+That seat is |yours|.
+He blamed |himself|.
+
+
+~Indefinite Pronouns
+|Everyone| was excited.
+|Someone| is at the door.
+|Nothing| makes sense.
+|Anybody| can join.
+|Each| has a ticket.
+|Nobody| knows the answer.
+|Something| smells strange.
+|All| were invited.
+|One| must be careful.
+|Everything| is ready.
+
+
+~Verbs
+I |run| every morning.
+She |wrote| a letter.
+They |are playing| outside.
+He |has finished| his work.
+We |eat| dinner at six.
+She |opened| the door.
+I |will call| you later.
+They |were waiting| patiently.
+He |fixes| cars.
+We |have seen| it before.
+
+
+~State Verbs
+I |know| the answer.
+She |likes| chocolate.
+He |believes| you.
+We |own| this house.
+I |understand| the problem.
+She |hates| noise.
+They |prefer| coffee.
+He |needs| help.
+I |remember| her name.
+She |loves| music.
+
+
+~Present Simple
+I |work| on Mondays.
+She |teaches| English.
+They |live| nearby.
+He |plays| chess.
+We |study| at night.
+She |reads| daily.
+I |wake| early.
+They |watch| TV often.
+He |drives| carefully.
+We |eat| together.
+
+
+~Have Got
+I |have got| a bike.
+She |has got| a dog.
+We |have got| time.
+He |has got| an idea.
+They |have got| tickets.
+I |haven’t got| money.
+She |hasn’t got| keys.
+Have you |got| a pen?
+He |has got| a cold.
+We |have got| plans.
+
+
+~Verb To Be
+I |am| ready.
+She |is| happy.
+They |are| here.
+He |was| tired.
+We |were| late.
+It |is| cold.
+I |am not| angry.
+She |isn’t| home.
+They |aren’t| ready.
+He |wasn’t| sure.
+
+
+~State-of-Being Linking Verbs
+She |is| calm.
+He |seems| tired.
+They |remain| silent.
+I |feel| confident.
+The room |looks| clean.
+She |became| angry.
+He |stayed| quiet.
+The food |tastes| good.
+She |appears| nervous.
+The plan |sounds| risky.
+
+
+~Sensory Linking Verbs
+The soup |smells| good.
+She |looks| happy.
+The music |sounds| loud.
+The cake |tastes| sweet.
+The fabric |feels| soft.
+He |looks| tired.
+The air |smells| fresh.
+The idea |sounds| strange.
+The pillow |feels| hard.
+The coffee |tastes| bitter.
+
+
+~Present Continuous
+I |am studying| now.
+She |is cooking| dinner.
+They |are playing| outside.
+He |is working| late.
+We |are waiting| here.
+She |is reading| quietly.
+I |am listening| carefully.
+They |are watching| TV.
+He |is driving| fast.
+We |are learning| grammar.
+
+
+~Present Perfect
+I |have finished| my work.
+She |has visited| Rome.
+They |have seen| it.
+He |has broken| it.
+We |have learned| a lot.
+She |has lost| her keys.
+I |have eaten| already.
+They |have arrived| early.
+He |has written| a book.
+We |have tried| that.
+
+
+~Present Perfect Continuous
+I |have been studying| all day.
+She |has been working| hard.
+They |have been waiting| long.
+He |have been running| outside.
+We |have been learning| English.
+She |has been cooking| since noon.
+I |have been reading| for hours.
+They |have been traveling| a lot.
+He |have been fixing| cars.
+We |have been practicing| daily.
+
+
+~Past Simple
+I |walked| home.
+She |called| me.
+They |left| early.
+He |won| the game.
+We |studied| together.
+She |found| it.
+I |ate| lunch.
+They |watched| TV.
+He |drove| fast.
+We |slept| well.
+
+~Past Continuous
+I |was walking| home.
+She |was cooking| dinner.
+They |were playing| outside.
+He |was working| late.
+We |were studying| together.
+She |was reading| quietly.
+I |was listening| carefully.
+They |was waiting| patiently.
+He |was driving| fast.
+We |was sleeping| deeply.
+
+
+~Past Perfect
+I |had finished| before noon.
+She |had left| early.
+They |had seen| it before.
+He |had eaten| already.
+We |had studied| enough.
+She |had forgotten| his name.
+I |had cleaned| the room.
+They |had arrived| early.
+He |had written| the letter.
+We |had decided| already.
+
+
+~Future Simple
+I |will call| you later.
+She |will help| us.
+They |will arrive| soon.
+He |will finish| today.
+We |will start| tomorrow.
+She |will explain| everything.
+I |will try| again.
+They |will win| easily.
+He |will return| soon.
+We |will meet| later.
+
+
+~Going to for the Future
+I |am going to study| tonight.
+She |is going to travel| abroad.
+They |are going to move| soon.
+He |is going to start| work.
+We |am going to eat| out.
+She |is going to buy| a car.
+I |am going to rest| today.
+They |is going to visit| us.
+He |is going to fix| it.
+We |is going to learn| more.
+
+
+~Adjectives
+It is a |big| house.
+She has |beautiful| eyes.
+They bought a |new| car.
+He wore a |black| jacket.
+We saw an |interesting| movie.
+She felt |happy| today.
+It was a |cold| night.
+He gave a |quick| answer.
+They live in a |quiet| area.
+She made a |delicious| meal.
+
+
+~Intensifiers
+It is |very| cold.
+She is |extremely| tired.
+They are |really| happy.
+He was |too| angry.
+We are |quite| ready.
+She felt |so| excited.
+It is |absolutely| perfect.
+They were |very| late.
+He spoke |really| loudly.
+She was |too| nervous.
+
+
+~Yes/No Questions
+|Are| you ready?
+|Is| she home?
+|Did| they arrive?
+|Was| he late?
+|Have| we finished?
+|Can| you help?
+|Will| she come?
+|Do| they know?
+|Has| he left?
+|Were| we wrong?
+
+
+~Wh-Questions
+|What| is your name?
+|Where| do you live?
+|When| did they arrive?
+|Why| are you late?
+|Who| called you?
+|How| does it work?
+|Which| one is yours?
+|Whose| bag is this?
+|How many| students came?
+|What time| is it?
+
+
+~Conjunctions
+I stayed home |because| it rained.
+She called |and| apologized.
+He was tired |but| happy.
+We waited |so| we were late.
+They tried |although| it was hard.
+I ran |and| fell.
+She studied |because| she cared.
+He wanted tea |but| chose coffee.
+We hurried |so| we wouldn’t miss it.
+They stayed |although| it was late.
+
+
+~Modal Verbs
+I |can| swim.
+She |must| leave now.
+They |should| listen.
+He |may| arrive late.
+We |have to| work.
+She |could| help.
+I |might| go later.
+They |must| finish today.
+He |should| apologize.
+We |can| try again.
+
+
+~Conditionals
+If it rains, I |will stay| home.
+If I study, I |will pass|.
+If she calls, we |will answer|.
+If they hurry, they |will arrive| early.
+If he tries, he |will succeed|.
+If we leave now, we |will be| on time.
+If you ask, I |will help|.
+If it breaks, we |will fix| it.
+If she agrees, we |will start|.
+If they win, they |will celebrate|.
+
+
+~Passive Voice
+The letter |was written| yesterday.
+The cake |was eaten| quickly.
+The room |was cleaned| well.
+The song |was sung| loudly.
+The car |was fixed| today.
+The book |was read| twice.
+The window |was broken| accidentally.
+The work |was finished| early.
+The house |was built| recently.
+The rules |were explained| clearly.
+
+
+~Question Tags
+You are ready, |aren’t you|?
+She is here, |isn’t she|?
+They arrived late, |didn’t they|?
+He can swim, |can’t he|?
+We were right, |weren’t we|?
+She likes it, |doesn’t she|?
+They will come, |won’t they|?
+He finished early, |didn’t he|?
+We can start, |can’t we|?
+She was tired, |wasn’t she|?
+`;
+
+let parsedSections = [];
+let currentSectionIndex = 0;
+let currentSentencesRaw = [];
+let currentIndex = 0;
+let checkedA = [];
+let checkedB = [];
+let scoreA = 0;
+let scoreB = 0;
+
+// Reaction Animation Controllers
+let reactionTimerA = 0;
+let reactionTimerB = 0;
+let lastScorer = null; // 'A' or 'B'
+
+// Canvas Battlefield Setup
+const canvas = document.getElementById('battlefieldCanvas');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas() {
+  const parent = canvas.parentElement;
+  if (parent) {
+    canvas.width = parent.clientWidth;
+    canvas.height = parent.clientHeight;
+    if (typeof initCastles === 'function' && castleState) {
+      initCastles();
+    }
+  }
+}
+window.addEventListener('resize', resizeCanvas);
+document.addEventListener('fullscreenchange', () => {
+  setTimeout(resizeCanvas, 50); // Immediate recalibration on fullscreen toggle
+});
+
+const castleState = {
+  teamA: { health: 100, blocks: [], flagHeightProgress: 0 },
+  teamB: { health: 100, blocks: [], flagHeightProgress: 0 },
+  projectiles: [],
+  particles: []
+};
+
+function initCastles() {
+  if (canvas.width === 300 && canvas.parentElement) {
+    canvas.width = canvas.parentElement.clientWidth;
+    canvas.height = canvas.parentElement.clientHeight;
+  }
+  castleState.teamA.health = 100;
+  castleState.teamA.blocks = generateDetailedCastle('left');
+  castleState.teamA.flagHeightProgress = 0;
+
+  castleState.teamB.health = 100;
+  castleState.teamB.blocks = generateDetailedCastle('right');
+  castleState.teamB.flagHeightProgress = 0;
+
+  castleState.projectiles = [];
+  castleState.particles = [];
+  reactionTimerA = 0;
+  reactionTimerB = 0;
+  lastScorer = null;
+}
+function generateDetailedCastle(side) {
+  const blocks = [];
+  const blockW = 18;
+  const blockH = 12;
+  const cols = 8;
+  const rows = 8;
+  
+  const castleWidth = cols * blockW;
+  const startX = side === 'left' ? 35 : canvas.width - castleWidth - 35;
+  const baseY = canvas.height - 25;
+
+  const stoneShades = ['#6e7681', '#57606a', '#8b949e', '#484f58', '#30363d'];
+
+  for (let r = 0; r < rows; r++) {
+    const isEvenRow = r % 2 === 0;
+    const rowCols = isEvenRow ? cols : cols - 1;
+    const xOffset = isEvenRow ? 0 : blockW / 2;
+
+    for (let c = 0; c < rowCols; c++) {
+      if (r < 3 && c >= 2 && c <= 5) continue; // Archway gate
+      if (r === rows - 1 && c % 2 === 1) continue; // Crenellations
+
+      blocks.push({
+        x: startX + xOffset + c * blockW,
+        y: baseY - (r + 1) * blockH,
+        baseX: startX + xOffset + c * blockW,
+        baseY: baseY - (r + 1) * blockH,
+        w: blockW - 1.2,
+        h: blockH - 1.2,
+        intact: true,
+        falling: false,
+        vx: 0,
+        vy: 0,
+        rotation: 0,
+        vRot: 0,
+        color: stoneShades[(r * cols + c) % stoneShades.length]
+      });
+    }
+  }
+  return blocks;
+}
+
+function parseSections(raw) {
+  return raw
+    .split(/\n(?=~)/)
+    .map(b => b.trim())
+    .filter(b => b.startsWith("~"))
+    .map(block => {
+      const lines = block.split('\n');
+      const name = lines.shift().replace(/^~+/, '').trim();
+      const text = lines.join('\n').trim();
+      return { name, text };
+    });
+}
+
+parsedSections = parseSections(scrambleQuestionsSource);
+
+function fireCannon(shooterSide) {
+  const isA = shooterSide === 'A';
+  const startX = isA ? 170 : canvas.width - 170;
+  const startY = canvas.height - 35;
+  const targetX = isA ? canvas.width - 110 : 110;
+  const targetY = canvas.height - 70;
+
+  castleState.projectiles.push({
+    x: startX,
+    y: startY,
+    startX: startX,
+    startY: startY,
+    targetX: targetX,
+    targetY: targetY,
+    progress: 0,
+    speed: 0.02,
+    targetSide: isA ? 'B' : 'A'
+  });
+}
+
+function triggerExplosion(targetSide, impactX, impactY) {
+  for (let i = 0; i < 45; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = Math.random() * 8 + 2;
+    castleState.particles.push({
+      x: impactX,
+      y: impactY,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      radius: Math.random() * 4 + 2,
+      color: Math.random() > 0.3 ? (Math.random() > 0.5 ? '#e06c75' : '#d19a66') : '#f39c12',
+      alpha: 1,
+      decay: Math.random() * 0.025 + 0.012
+    });
+  }
+
+  const castleObj = targetSide === 'B' ? castleState.teamB : castleState.teamA;
+  const castleBlocks = castleObj.blocks;
+  const totalQuestions = currentSentencesRaw.length || 10;
+  const totalInitialBlocks = castleBlocks.filter(b => b.intact).length || 36;
+  const blocksToDestroy = Math.max(1, Math.ceil(totalInitialBlocks / Math.max(1, totalQuestions - currentIndex)));
+
+  const intactBlocks = castleBlocks.filter(b => b.intact && !b.falling);
+  const destroyCount = Math.min(blocksToDestroy, intactBlocks.length);
+
+  for (let i = 0; i < destroyCount; i++) {
+    const randIdx = Math.floor(Math.random() * intactBlocks.length);
+    const block = intactBlocks[randIdx];
+    block.falling = true;
+    block.vx = (Math.random() - 0.5) * 8;
+    block.vy = -Math.random() * 6 - 2;
+    block.vRot = (Math.random() - 0.5) * 0.2;
+    intactBlocks.splice(randIdx, 1);
+  }
+
+  const currentIntact = castleBlocks.filter(b => b.intact).length;
+  castleObj.flagHeightProgress = Math.max(0, Math.min(1, 1 - (currentIntact / totalInitialBlocks)));
+}
+
+function updateAndRenderBattlefield() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (reactionTimerA > 0) reactionTimerA--;
+  if (reactionTimerB > 0) reactionTimerB--;
+
+  // Draw Ground & Horizon
+  ctx.fillStyle = '#161b22';
+  ctx.fillRect(0, canvas.height - 25, canvas.width, 25);
+  ctx.beginPath();
+  ctx.moveTo(0, canvas.height - 25);
+  ctx.lineTo(canvas.width, canvas.height - 25);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#3a4454';
+  ctx.stroke();
+
+  // Draw Castles with Characters & Fluttering Flags
+  drawCastleWithDetails(castleState.teamA.blocks, 'left', 'king', castleState.teamA.flagHeightProgress, 'A');
+  drawCastleWithDetails(castleState.teamB.blocks, 'right', 'pirate', castleState.teamB.flagHeightProgress, 'B');
+
+  // Draw Brass Cannons on Wooden Carriages (Cannons raised 10px higher inside carriage)
+  drawBrassCannonWithWoodenCarriage(160, canvas.height - 25, false);
+  drawBrassCannonWithWoodenCarriage(canvas.width - 160, canvas.height - 25, true);
+
+  // Projectiles
+  for (let i = castleState.projectiles.length - 1; i >= 0; i--) {
+    const p = castleState.projectiles[i];
+    p.progress += p.speed;
+    
+    const currentX = p.startX + (p.targetX - p.startX) * p.progress;
+    const baseCurveY = p.startY + (p.targetY - p.startY) * p.progress;
+    const arcHeight = Math.sin(p.progress * Math.PI) * -120;
+    const currentY = baseCurveY + arcHeight;
+
+    if (Math.random() > 0.3) {
+      castleState.particles.push({
+        x: currentX,
+        y: currentY,
+        vx: (Math.random() - 0.5) * 1,
+        vy: (Math.random() - 0.5) * 1,
+        radius: Math.random() * 3 + 1.5,
+        color: '#abb2bf',
+        alpha: 0.6,
+        decay: 0.04
+      });
+    }
+
+    ctx.beginPath();
+    ctx.arc(currentX, currentY, 6, 0, Math.PI * 2);
+    ctx.fillStyle = '#21262d';
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#6e7681';
+    ctx.stroke();
+
+    if (p.progress >= 1) {
+      triggerExplosion(p.targetSide, p.targetX, p.targetY);
+      castleState.projectiles.splice(i, 1);
+    }
+  }
+
+  // Debris
+  for (let i = castleState.particles.length - 1; i >= 0; i--) {
+    const pt = castleState.particles[i];
+    pt.x += pt.vx;
+    pt.y += pt.vy;
+    pt.alpha -= pt.decay;
+
+    if (pt.alpha <= 0) {
+      castleState.particles.splice(i, 1);
+      continue;
+    }
+
+    ctx.save();
+    ctx.globalAlpha = pt.alpha;
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
+    ctx.fillStyle = pt.color;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  requestAnimationFrame(updateAndRenderBattlefield);
+}
+
+function drawCastleWithDetails(blocks, side, characterType, flagProgress, teamKey) {
+  blocks.forEach(b => {
+    if (!b.intact && !b.falling) return;
+
+    if (b.falling) {
+      b.vy += 0.4;
+      b.x += b.vx;
+      b.y += b.vy;
+      b.rotation += b.vRot;
+
+      if (b.y >= canvas.height - 25 - b.h) {
+        b.y = canvas.height - 25 - b.h;
+        b.vx *= 0.6;
+        b.vy = -b.vy * 0.3;
+        b.vRot *= 0.5;
+        if (Math.abs(b.vy) < 0.5) {
+          b.falling = false;
+          b.intact = false;
+        }
+      }
+    }
+
+    ctx.save();
+    ctx.translate(b.x + b.w / 2, b.y + b.h / 2);
+    ctx.rotate(b.rotation);
+
+    ctx.fillStyle = b.color;
+    ctx.beginPath();
+    ctx.roundRect(-b.w / 2, -b.h / 2, b.w, b.h, 2.5);
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#21262d';
+    ctx.stroke();
+
+    ctx.restore();
+  });
+
+  const intactTopBlocks = blocks.filter(b => b.intact && !b.falling);
+  if (intactTopBlocks.length === 0) return;
+
+  let minX = Math.min(...intactTopBlocks.map(b => b.x));
+  let maxX = Math.max(...intactTopBlocks.map(b => b.x + b.w));
+  let minY = Math.min(...intactTopBlocks.map(b => b.y));
+  const castleCenterX = (minX + maxX) / 2;
+
+  // Beginning state (idle breathing/swaying)
+  const idleTime = Date.now() * 0.003;
+  let jumpOffsetY = Math.sin(idleTime) * 1.0;
+  let jumpOffsetX = 0;
+  let tiltAngle = Math.sin(idleTime * 0.5) * 0.02;
+  let isDuckDown = false;
+
+  const timer = (teamKey === 'A') ? reactionTimerA : reactionTimerB;
+  const isWinner = (lastScorer === teamKey && timer > 0);
+  const isLoser = (lastScorer && lastScorer !== teamKey && timer > 0);
+
+  if (timer > 0) {
+    const totalDuration = 45;
+    const elapsed = totalDuration - timer;
+    if (isWinner) {
+      const jumpProgress = elapsed / totalDuration;
+      jumpOffsetY = -Math.sin(jumpProgress * Math.PI) * 14;
+    } else if (isLoser) {
+      isDuckDown = true;
+      jumpOffsetY = 10;
+    }
+  }
+
+  // Draw Character Atop Castle
+  ctx.save();
+  ctx.translate(Math.round(jumpOffsetX), Math.round(jumpOffsetY));
+  drawCharacter(castleCenterX - 15, minY - 26, characterType, tiltAngle, isDuckDown);
+  ctx.restore();
+
+  // Draw Flagpole & Fluttering Flag
+  const poleX = castleCenterX + 16;
+  const poleBaseY = minY;
+  const poleTopY = poleBaseY - 45;
+  const maxDrop = 38;
+  const currentFlagY = poleTopY + (flagProgress * maxDrop);
+
+  ctx.strokeStyle = '#8b949e';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(poleX, poleBaseY);
+  ctx.lineTo(poleX, poleTopY - 5);
+  ctx.stroke();
+
+  drawFlag(poleX, currentFlagY, side === 'left' ? 'british' : 'pirate');
+}
+
+function drawCharacter(x, y, type, tiltAngle, isDuckDown) {
+  ctx.save();
+  ctx.translate(x + 8, y + 12);
+  ctx.rotate(tiltAngle);
+  if (isDuckDown) ctx.scale(1, 0.65);
+  ctx.translate(-8, -12);
+
+  if (type === 'king') {
+    ctx.fillStyle = '#b71c1c';
+    ctx.beginPath();
+    ctx.roundRect(1, isDuckDown ? 15 : 10, 16, isDuckDown ? 10 : 16, 4);
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(2, isDuckDown ? 15 : 10, 14, 3);
+
+    ctx.fillStyle = '#ffcc80';
+    ctx.beginPath();
+    ctx.arc(9, isDuckDown ? 13 : 6, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#000000';
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffd700';
+    ctx.beginPath();
+    ctx.moveTo(3, isDuckDown ? 9 : 2);
+    ctx.lineTo(4, isDuckDown ? 3 : -3);
+    ctx.lineTo(7, isDuckDown ? 6 : 0);
+    ctx.lineTo(9, isDuckDown ? 2 : -4);
+    ctx.lineTo(11, isDuckDown ? 6 : 0);
+    ctx.lineTo(14, isDuckDown ? 3 : -3);
+    ctx.lineTo(15, isDuckDown ? 9 : 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#b78103';
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = '#1e3a8a';
+    ctx.beginPath();
+    ctx.roundRect(1, isDuckDown ? 16 : 12, 16, isDuckDown ? 9 : 14, 3);
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffcc80';
+    ctx.beginPath();
+    ctx.arc(9, isDuckDown ? 14 : 7, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#000000';
+    ctx.stroke();
+
+    ctx.fillStyle = '#0a0a0a';
+    ctx.beginPath();
+    ctx.moveTo(-1, isDuckDown ? 11 : 5);
+    ctx.lineTo(19, isDuckDown ? 11 : 5);
+    ctx.lineTo(15, isDuckDown ? 4 : -3);
+    ctx.lineTo(3, isDuckDown ? 4 : -3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#ffd700';
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(9, isDuckDown ? 8 : 1, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function drawFlag(x, y, flagType) {
+  ctx.save();
+  ctx.translate(x, y);
+
+  const time = Date.now() * 0.008;
+  const wave1 = Math.sin(time) * 3;
+  const wave2 = Math.cos(time * 1.2) * 2;
+
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(28, wave1);
+  ctx.lineTo(28, 16 + wave2);
+  ctx.lineTo(0, 16);
+  ctx.closePath();
+
+  if (flagType === 'pirate') {
+    ctx.fillStyle = '#0a0a0a';
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(14, 7 + wave1 * 0.5, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(9, 3 + wave1 * 0.5); ctx.lineTo(19, 11 + wave1 * 0.5);
+    ctx.moveTo(19, 3 + wave1 * 0.5); ctx.lineTo(9, 11 + wave1 * 0.5);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = '#012169';
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+
+    ctx.strokeStyle = '#c8102e';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 8 + wave1 * 0.5); ctx.lineTo(28, 8 + wave2 * 0.5);
+    ctx.moveTo(14, 0); ctx.lineTo(14, 16);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawBrassCannonWithWoodenCarriage(x, groundY, flipped) {
+  ctx.save();
+  ctx.translate(x, groundY);
+  if (flipped) ctx.scale(-1, 1);
+
+  // 1. Draw Wooden Carriage Bed first (bottom z-index)
+  // Large Wooden Carriage Bed
+  ctx.fillStyle = '#8b5a2b';
+  ctx.beginPath();
+  ctx.moveTo(-24, -6);
+  ctx.lineTo(16, -6);
+  ctx.lineTo(20, -16);
+  ctx.lineTo(-20, -16);
+  ctx.closePath();
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = '#5c4033';
+  ctx.stroke();
+
+  // Wooden Grain / Plank Details
+  ctx.strokeStyle = '#5c4033';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(-18, -11); ctx.lineTo(14, -11);
+  ctx.stroke();
+
+  // 2. Polished Brass Cannon Barrel (Raised 10px higher inside carriage: translated up by -27 instead of -17)
+  ctx.save();
+  ctx.translate(-2, -27);
+  ctx.rotate(-0.18);
+
+  const brassGrad = ctx.createLinearGradient(0, -7, 0, 7);
+  brassGrad.addColorStop(0, '#ffe082');
+  brassGrad.addColorStop(0.3, '#ffb300');
+  brassGrad.addColorStop(0.7, '#ff8f00');
+  brassGrad.addColorStop(1, '#e65100');
+
+  ctx.fillStyle = brassGrad;
+  ctx.beginPath();
+  ctx.moveTo(-24, -5.5);
+  ctx.lineTo(26, -4);
+  ctx.lineTo(28, -6.5);
+  ctx.lineTo(28, 5.5);
+  ctx.lineTo(26, 4);
+  ctx.lineTo(-24, 5.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = '#fff59d';
+  ctx.stroke();
+
+  // Reinforcement Brass Bands
+  ctx.strokeStyle = '#fff59d';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(-22, -5.8); ctx.lineTo(-22, 5.8);
+  ctx.moveTo(0, -4.8); ctx.lineTo(0, 4.8);
+  ctx.moveTo(22, -4.2); ctx.lineTo(22, 4.2);
+  ctx.stroke();
+
+  // Muzzle Bore
+  ctx.fillStyle = '#3e2723';
+  ctx.beginPath();
+  ctx.ellipse(27, -0.7, 1.5, 3.8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+
+  // 3. Draw Wheel Helper Function placed at the top of the cannon z-index
+  function drawWoodenWheel(wheelX, wheelY, radius) {
+    ctx.fillStyle = '#654321';
+    ctx.beginPath();
+    ctx.arc(wheelX, wheelY, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#3e2723';
+    ctx.stroke();
+
+    // Wheel Spokes
+    ctx.strokeStyle = '#3e2723';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(wheelX - radius, wheelY); ctx.lineTo(wheelX + radius, wheelY);
+    ctx.moveTo(wheelX, wheelY - radius); ctx.lineTo(wheelX, wheelY + radius);
+    ctx.stroke();
+
+    // Central hub
+    ctx.fillStyle = '#4e342e';
+    ctx.beginPath();
+    ctx.arc(wheelX, wheelY, 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Draw 2 bigger wheels visible in side view at the very top z-index of the cannon
+  drawWoodenWheel(-12, -11, 11);
+  drawWoodenWheel(10, -11, 11);
+
+  ctx.restore();
+}
+
+initCastles();
+requestAnimationFrame(updateAndRenderBattlefield);
+
+// Touch and Click Interactions for Word Tiles
+function setupTrueMultiTouchInteractions(container, teamKey) {
+  const activeTouches = new Map();
+
+  container.addEventListener('touchstart', (e) => {
+    if (isTeamLocked(teamKey)) return;
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const touch = e.changedTouches[i];
+      const tile = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('.word-tile');
+      if (tile && container.contains(tile)) {
+        e.preventDefault();
+        const rect = tile.getBoundingClientRect();
+        activeTouches.set(touch.identifier, {
+          tile: tile,
+          startX: touch.clientX,
+          startY: touch.clientY,
+          hasMoved: false,
+          clone: null,
+          rect: rect
+        });
+      }
+    }
+  }, { passive: false });
+
+  container.addEventListener('touchmove', (e) => {
+    if (isTeamLocked(teamKey)) return;
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const touch = e.changedTouches[i];
+      const state = activeTouches.get(touch.identifier);
+      if (!state) continue;
+
+      e.preventDefault();
+      const dx = touch.clientX - state.startX;
+      const dy = touch.clientY - state.startY;
+
+      if (!state.hasMoved && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
+        state.hasMoved = true;
+        state.tile.style.opacity = '0.4';
+
+        const clone = state.tile.cloneNode(true);
+        clone.className = 'word-tile touch-dragging';
+        clone.style.width = state.rect.width + 'px';
+        clone.style.height = state.rect.height + 'px';
+        clone.style.left = state.rect.left + 'px';
+        clone.style.top = state.rect.top + 'px';
+        document.body.appendChild(clone);
+        state.clone = clone;
+      }
+
+      if (state.hasMoved && state.clone) {
+        state.clone.style.left = (state.rect.left + dx) + 'px';
+        state.clone.style.top = (state.rect.top + dy) + 'px';
+      }
+    }
+  }, { passive: false });
+
+  const handleTouchEndOrCancel = (e) => {
+    if (isTeamLocked(teamKey)) return;
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const touch = e.changedTouches[i];
+      const state = activeTouches.get(touch.identifier);
+      if (!state) continue;
+
+      if (state.hasMoved) {
+        const dropTarget = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('.word-tile');
+        if (dropTarget && dropTarget !== state.tile && container.contains(dropTarget)) {
+          const tmp = state.tile.textContent;
+          state.tile.textContent = dropTarget.textContent;
+          dropTarget.textContent = tmp;
+        }
+        state.tile.style.opacity = '1';
+        if (state.clone) state.clone.remove();
+      } else {
+        const currentlySelected = container.querySelector('.word-tile.selected');
+        if (!currentlySelected) {
+          state.tile.classList.add('selected');
+        } else if (currentlySelected === state.tile) {
+          state.tile.classList.remove('selected');
+        } else {
+          const tmp = currentlySelected.textContent;
+          currentlySelected.textContent = state.tile.textContent;
+          state.tile.textContent = tmp;
+          currentlySelected.classList.remove('selected');
+        }
+      }
+      activeTouches.delete(touch.identifier);
+    }
+  };
+
+  container.addEventListener('touchend', handleTouchEndOrCancel);
+  container.addEventListener('touchcancel', handleTouchEndOrCancel);
+
+  // Mouse fallback
+  let selectedTile = null;
+  container.addEventListener('click', (e) => {
+    if (isTeamLocked(teamKey)) return;
+    const tile = e.target.closest('.word-tile');
+    if (!tile) return;
+
+    if (!selectedTile) {
+      selectedTile = tile;
+      tile.classList.add('selected');
+    } else if (selectedTile === tile) {
+      selectedTile.classList.remove('selected');
+      selectedTile = null;
+    } else {
+      const tmp = selectedTile.textContent;
+      selectedTile.textContent = tile.textContent;
+      tile.textContent = tmp;
+      selectedTile.classList.remove('selected');
+      selectedTile = null;
+    }
+  });
+}
+
+function isTeamLocked(teamKey) {
+  return teamKey === 'A' ? !!checkedA[currentIndex] : !!checkedB[currentIndex];
+}
+
+function renderSentenceForTeam(teamKey) {
+  const isTeamA = teamKey === 'A';
+  const viewport = document.getElementById(isTeamA ? 'viewportTeamA' : 'viewportTeamB');
+  const tracker = document.getElementById(isTeamA ? 'trackerA' : 'trackerB');
+  const stopBtn = document.getElementById(isTeamA ? 'stopTeamA' : 'stopTeamB');
+
+  tracker.textContent = `Sent ${Math.min(currentIndex + 1, currentSentencesRaw.length)}/${currentSentencesRaw.length}`;
+  viewport.innerHTML = "";
+
+  if (currentIndex >= currentSentencesRaw.length) {
+    viewport.innerHTML = `<div style="font-size:18px; font-weight:bold; color:#98c379;">Section Finished!</div>`;
+    stopBtn.disabled = true;
+    return;
+  }
+
+  const sentenceText = currentSentencesRaw[currentIndex];
+  const row = document.createElement('div');
+  row.className = 'sentence-row';
+
+  const tokens = sentenceText.match(/[\w'-]+|[.,!?;:"“”‘’()]/g) || [];
+  const wordTokens = tokens.filter(t => /\w/.test(t));
+  const scrambledWords = [...wordTokens].sort((a, b) => a.localeCompare(b));
+
+  tokens.forEach(tok => {
+    if (/\w/.test(tok)) {
+      const tile = document.createElement('span');
+      tile.className = 'word-tile';
+      tile.textContent = scrambledWords.shift();
+      row.appendChild(tile);
+    } else {
+      const punct = document.createElement('span');
+      punct.className = 'punctuation-span';
+      punct.textContent = tok;
+      row.appendChild(punct);
+    }
+  });
+
+  viewport.appendChild(row);
+
+  const checkRecord = isTeamA ? checkedA[currentIndex] : checkedB[currentIndex];
+  stopBtn.disabled = !!checkRecord;
+
+  if (checkRecord) {
+    displayResultBadge(viewport, checkRecord.isCorrect);
+  }
+}
+
+function displayResultBadge(viewport, isCorrect) {
+  const badge = document.createElement('span');
+  badge.className = `status-badge ${isCorrect ? 'status-correct' : 'status-incorrect'}`;
+  badge.textContent = isCorrect ? '✓ Correct' : '✗ Incorrect';
+  viewport.appendChild(badge);
+}
+
+function loadTopicIndex(index) {
+  if (index < 0 || index >= parsedSections.length) return;
+  currentSectionIndex = index;
+  const section = parsedSections[index];
+  document.getElementById('sectionSelectorBtn').textContent = section.name;
+
+  currentSentencesRaw = section.text.split('\n').filter(Boolean);
+  
+  currentIndex = 0;
+  checkedA = new Array(currentSentencesRaw.length).fill(null);
+  checkedB = new Array(currentSentencesRaw.length).fill(null);
+  scoreA = 0;
+  scoreB = 0;
+
+  document.getElementById('nextSharedBtn').disabled = true;
+
+  initCastles();
+  renderSentenceForTeam('A');
+  renderSentenceForTeam('B');
+  updateScoreboardDisplays();
+}
+
+function evaluateCurrentSentence(teamKey) {
+  const isTeamA = teamKey === 'A';
+  if (currentIndex >= currentSentencesRaw.length) return;
+
+  const viewport = document.getElementById(isTeamA ? 'viewportTeamA' : 'viewportTeamB');
+  const userWords = Array.from(viewport.querySelectorAll('.word-tile')).map(t => t.textContent.trim());
+  const originalTokens = currentSentencesRaw[currentIndex].match(/[\w'-]+|[.,!?;:"“”‘’()]/g) || [];
+  const targetWords = originalTokens.filter(t => /\w/.test(t));
+
+  const isCorrect = userWords.length === targetWords.length &&
+                    userWords.every((w, wIdx) => w === targetWords[wIdx]);
+
+  if (isTeamA) {
+    checkedA[currentIndex] = { isCorrect };
+    if (isCorrect) {
+      scoreA++;
+      lastScorer = 'A';
+      fireCannon('A');
+      reactionTimerA = 45;
+      reactionTimerB = 45;
+    }
+  } else {
+    checkedB[currentIndex] = { isCorrect };
+    if (isCorrect) {
+      scoreB++;
+      lastScorer = 'B';
+      fireCannon('B');
+      reactionTimerA = 45;
+      reactionTimerB = 45;
+    }
+  }
+
+  document.getElementById(isTeamA ? 'stopTeamA' : 'stopTeamB').disabled = true;
+  displayResultBadge(viewport, isCorrect);
+  updateScoreboardDisplays();
+
+  const evaluatedA = !!checkedA[currentIndex];
+  const evaluatedB = !!checkedB[currentIndex];
+  const correctA = checkedA[currentIndex]?.isCorrect;
+  const correctB = checkedB[currentIndex]?.isCorrect;
+
+  if (correctA || correctB || (evaluatedA && evaluatedB)) {
+    document.getElementById('nextSharedBtn').disabled = false;
+  }
+}
+
+function goToNextSentence() {
+  if (currentIndex < currentSentencesRaw.length) {
+    currentIndex++;
+    renderSentenceForTeam('A');
+    renderSentenceForTeam('B');
+    document.getElementById('nextSharedBtn').disabled = true;
+  }
+}
+
+function updateScoreboardDisplays() {
+  const total = currentSentencesRaw.length;
+  const pctA = total ? Math.round((scoreA / total) * 100) : 0;
+  const pctB = total ? Math.round((scoreB / total) * 100) : 0;
+
+  document.getElementById('scoreDisplayA').textContent = `${scoreA} / ${total} (${pctA}%)`;
+  document.getElementById('scoreDisplayB').textContent = `${scoreB} / ${total} (${pctB}%)`;
+}
+
+function getScoreboardFilename(extension) {
+  const scoreOutput = document.getElementById('scrambleScoreOutput');
+  if (scoreOutput && scoreOutput.textContent.trim()) {
+    let firstLine = scoreOutput.textContent.split('\n')[0];
+    let baseName = firstLine.replace(/\|/g, '_').replace(/\s+/g, '_').replace(/[:\/]/g, '-');
+    return baseName + '.' + extension;
+  }
+  return 'castle_battle_scoreboard.' + extension;
+}
+
+async function submitFinalScores() {
+  const total = currentSentencesRaw.length;
+  if (total === 0) return;
+
+  const rawId = document.getElementById('scrambleId').value.trim() || 'Guest';
+  const sectionName = parsedSections[currentSectionIndex]?.name || 'Scramble';
+  const now = new Date();
+  const pad = n => n.toString().padStart(2,'0');
+  const dateStr = `${pad(now.getDate())}/${pad(now.getMonth()+1)}/${now.getFullYear()}`;
+  const timeStr = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  
+  const pctA = Math.round((scoreA / total) * 100) + '%';
+  const pctB = Math.round((scoreB / total) * 100) + '%';
+
+  const scoreText = `CastleBattle|${sectionName}|ID_${rawId}|${dateStr}|${timeStr}|TeamA_${scoreA}/${total}_${pctA}|TeamB_${scoreB}/${total}_${pctB}`;
+
+  const scoreOutput = document.getElementById('scrambleScoreOutput');
+  scoreOutput.textContent += (scoreOutput.textContent ? '\n' : '') + scoreText;
+  document.getElementById('scrambleScoreboardBox').style.display = 'block';
+
+  if (window.supabaseClient) {
+    try {
+      await window.supabaseClient.from("scoreboard_raw").insert([{ result_text: scoreText }]);
+    } catch(e) {
+      console.error("Supabase upload error:", e);
+    }
+  }
+}
+
+document.getElementById('scrambleCopyBtn').addEventListener('click', () => {
+  navigator.clipboard.writeText(document.getElementById('scrambleScoreOutput').textContent).then(() => alert('Copied to clipboard!'));
+});
+
+document.getElementById('scrambleDownloadTextBtn').addEventListener('click', () => {
+  const textContent = document.getElementById('scrambleScoreOutput').textContent;
+  const safeFilename = getScoreboardFilename('txt');
+  const blob = new Blob([textContent], { type: 'text/plain' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = safeFilename;
+  link.click();
+});
+
+document.getElementById('scrambleDownloadPngBtn').addEventListener('click', () => {
+  const resultEl = document.getElementById('scrambleScoreOutput');
+  const safeFilename = getScoreboardFilename('png');
+
+  const wrapper = document.createElement('div');
+  wrapper.style.background = '#21252b';
+  wrapper.style.padding = '10px';
+  wrapper.style.display = 'inline-block';
+  wrapper.style.fontFamily = getComputedStyle(resultEl).fontFamily;
+  wrapper.style.fontSize = getComputedStyle(resultEl).fontSize;
+  wrapper.style.color = getComputedStyle(resultEl).color;
+
+  const clone = resultEl.cloneNode(true);
+  wrapper.appendChild(clone);
+  document.body.appendChild(wrapper);
+
+  html2canvas(wrapper, { backgroundColor: '#21252b' }).then(canvas => {
+    const link = document.createElement('a');
+    link.href = canvas.toDataURL('image/png');
+    link.download = safeFilename;
+    link.click();
+    document.body.removeChild(wrapper);
+  });
+});
+
+const modalRoot = document.getElementById("sectionModalRoot");
+const listContainer = document.getElementById("sectionListContainer");
+
+function openSectionModal() {
+  listContainer.innerHTML = "";
+  parsedSections.forEach((sec, idx) => {
+    const item = document.createElement("div");
+    item.className = "section-item";
+    item.textContent = sec.name;
+    item.addEventListener("click", () => {
+      loadTopicIndex(idx);
+      closeSectionModal();
+    });
+    listContainer.appendChild(item);
+  });
+  modalRoot.style.display = "block";
+}
+
+function closeSectionModal() {
+  modalRoot.style.display = "none";
+}
+
+document.getElementById("sectionSelectorBtn").onclick = openSectionModal;
+document.getElementById("sectionModalClose").onclick = closeSectionModal;
+document.getElementById("sectionModalBackdrop").onclick = closeSectionModal;
+
+const instructionsRoot = document.getElementById("instructionsRoot");
+document.getElementById("instructionsBtn").onclick = () => {
+  document.getElementById("instructionsContent").innerHTML = `
+    <h3>Medieval Castle Word Scramble Battle</h3>
+    <p>• Assemble scrambled word tiles correctly for Team A or Team B.</p>
+    <p>• Press <strong>Fire</strong> when finished.</p>
+    <p>• Brass cannon barrels are raised 10px higher inside the wooden carriages!</p>
+  `;
+  instructionsRoot.style.display = "block";
+};
+document.getElementById("instructionsBack").onclick = () => instructionsRoot.style.display = "none";
+document.getElementById("instructionsBackdrop").onclick = () => instructionsRoot.style.display = "none";
+
+document.getElementById('stopTeamA').onclick = () => evaluateCurrentSentence('A');
+document.getElementById('stopTeamB').onclick = () => evaluateCurrentSentence('B');
+document.getElementById('nextSharedBtn').onclick = goToNextSentence;
+document.getElementById('submitAllBtn').onclick = submitFinalScores;
+
+setupTrueMultiTouchInteractions(document.getElementById('viewportTeamA'), 'A');
+setupTrueMultiTouchInteractions(document.getElementById('viewportTeamB'), 'B');
+
+window.addEventListener('DOMContentLoaded', () => {
+  if (parsedSections.length > 0) {
+    loadTopicIndex(0);
+  }
+});
+</script>
+
+<script>
+window.supabaseClient = window.supabase?.createClient(
+  'https://etwwriloppklhhkmswpr.supabase.co',
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV0d3dyaWxvcHBrbGhoa21zd3ByIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg1NDM3NTcsImV4cCI6MjA5NDExOTc1N30.rmquTqYW6WqS7jZUbHM_gWecka3jkiWzYb14eJ10hpQ'
+);
+</script>
+
+<script>
+(function() {
+    'use strict';
+
+    document.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+    });
+
+    document.addEventListener('keydown', function(e) {
+        if (
+            e.key === 'F12' ||
+            (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'i' || e.key === 'J' || e.key === 'j' || e.key === 'C' || e.key === 'c')) ||
+            (e.ctrlKey && (e.key === 'U' || e.key === 'u' || e.key === 'S' || e.key === 's' || e.key === 'P' || e.key === 'p'))
+        ) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+    });
+
+    window.open = function() {
+        console.warn("Blocked a window.open() attempt.");
+        return null;
+    };
+
+    document.addEventListener('click', function(e) {
+        const link = e.target.closest('a');
+        if (link) {
+            link.setAttribute('target', '_self');
+        }
+    }, true);
+
+    document.addEventListener('auxclick', function(e) {
+        if (e.button === 1) {
+            e.preventDefault();
+        }
+    }, true);
+
+    document.addEventListener('dragstart', function(e) {
+        e.preventDefault();
+    });
+
+})();
+</script>
+
+<script>
+/* =========================================================
+   CASTLE WORD BOMBS: RELIABLE ON-LOAD BANNER & SIMULATION SCRIPT
+   ========================================================= */
+(function() {
+    'use strict';
+
+    function initClassroomSampleAndBanner() {
+        // 1. Ensure first section auto-loads properly once parsed
+        if (typeof parsedSections !== 'undefined' && parsedSections.length > 0) {
+            if (typeof currentSectionIndex === 'undefined') {
+                currentSectionIndex = 0;
+            }
+            if (typeof wordList !== 'undefined' && (!wordList || wordList.length === 0)) {
+                wordList = parsedSections[0].entries.slice();
+                currentSectionName = parsedSections[0].name;
+            }
+            const sectionBtn = document.getElementById('sectionSelectorBtn');
+            if (sectionBtn && sectionBtn.textContent === 'Topics') {
+                sectionBtn.textContent = parsedSections[0].name;
+            }
+        } else {
+            // Retry briefly if the section parser is still finishing up
+            setTimeout(initClassroomSampleAndBanner, 50);
+            return;
+        }
+
+        // 2. Ensure the sample banner exists inside the app container above top controls
+        const appContainer = document.querySelector('.app-container');
+        if (appContainer) {
+            let banner = document.getElementById('layoutSampleBanner');
+            
+            // If the banner doesn't exist at all, create it dynamically
+            if (!banner) {
+                banner = document.createElement('div');
+                banner.id = 'layoutSampleBanner';
+                const topBar = appContainer.querySelector('.top-bar-container');
+                if (topBar) {
+                    appContainer.insertBefore(banner, topBar);
+                } else {
+                    appContainer.prepend(banner);
+                }
+            }
+
+            // Style and populate the banner securely
+            banner.style.cssText = `
+                position: relative !important;
+                z-index: 99999 !important;
+                background: #fffbeb !important;
+                color: #b45309 !important;
+                border: 1px solid #f59e0b !important;
+                border-radius: 4px !important;
+                padding: 6px 8px !important;
+                margin-bottom: 6px !important;
+                font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+                font-size: 11.5px !important;
+                font-weight: 700 !important;
+                text-align: center !important;
+                letter-spacing: 0.2px !important;
+                box-shadow: 0 1px 2px rgba(0,0,0,0.05) !important;
+                width: 100% !important;
+                box-sizing: border-box !important;
+                display: block !important;
+            `;
+            banner.textContent = '⚠️ This is a sample game. Select a topic to play. ⚠️';
+        }
+
+        // 3. Automatically remove the banner when any real topic is selected from the modal
+        const listContainer = document.getElementById('sectionListContainer');
+        if (listContainer && !listContainer.dataset.bannerListenerAttached) {
+            listContainer.dataset.bannerListenerAttached = 'true';
+            listContainer.addEventListener('click', (e) => {
+                const item = e.target.closest('.section-item');
+                if (item) {
+                    const banner = document.getElementById('layoutSampleBanner');
+                    if (banner) banner.remove();
+                }
+            });
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        window.addEventListener('DOMContentLoaded', initClassroomSampleAndBanner);
+    } else {
+        initClassroomSampleAndBanner();
+    }
+    
+    // Fallback trigger to guarantee execution after async data resolution
+    setTimeout(initClassroomSampleAndBanner, 150);
+})();
+
+</script>
+
+<style>
+.pdf-export-canvas {
+  background: #ffffff;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: #000000;
+  font-size: 10pt;
+  line-height: 1.35;
+  box-sizing: border-box;
+  width: 210mm;
+}
+.pdf-page {
+  width: 210mm;
+  min-height: 297mm;
+  max-height: 297mm;
+  padding: 6.35mm;
+  box-sizing: border-box;
+  position: relative;
+  background: #ffffff;
+  overflow: hidden;
+}
+.pdf-export-canvas h2 {
+  font-size: 10pt;
+  font-weight: bold;
+  color: #1976d2;
+  margin-bottom: 4px;
+  margin-top: 0;
+  padding-bottom: 2px;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+.pdf-export-canvas h3 {
+  font-size: 10pt;
+  font-weight: bold;
+  color: #1976d2;
+  margin-top: 4px;
+  margin-bottom: 4px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.pdf-export-canvas .quiz-exercise {
+  font-size: 10pt;
+  margin-bottom: 8px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+</style>
+
+<script>
+(function() {
+  'use strict';
+
+  let pdfModePrimed = false;
+  let libsLoadingPromise = null;
+
+  function loadScriptOnce(src) {
+    return new Promise((resolve, reject) => {
+      const existing = document.querySelector(`script[src="${src}"]`);
+      if (existing) {
+        if (existing.dataset.loaded === 'true') return resolve();
+        existing.addEventListener('load', () => resolve(), { once: true });
+        existing.addEventListener('error', () => reject(new Error(`Failed to load ${src}`)), { once: true });
+        return;
+      }
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.onload = () => {
+        s.dataset.loaded = 'true';
+        resolve();
+      };
+      s.onerror = () => reject(new Error(`Failed to load ${src}`));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function ensurePdfLibraries() {
+    if (typeof window.html2pdf === 'function' && window.pdfjsLib && window.PDFLib) {
+      return;
+    }
+    if (!libsLoadingPromise) {
+      libsLoadingPromise = Promise.all([
+        typeof window.html2pdf === 'function'
+          ? Promise.resolve()
+          : loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js'),
+        window.pdfjsLib
+          ? Promise.resolve()
+          : loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'),
+        window.PDFLib
+          ? Promise.resolve()
+          : loadScriptOnce('https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js')
+      ]);
+    }
+    await libsLoadingPromise;
+  }
+
+  function getSectionsList() {
+    if (Array.isArray(window.SCRAMBLE_SECTIONS) && window.SCRAMBLE_SECTIONS.length > 0) {
+      return window.SCRAMBLE_SECTIONS;
+    }
+    if (typeof parsedSections !== 'undefined' && Array.isArray(parsedSections) && parsedSections.length > 0) {
+      window.SCRAMBLE_SECTIONS = parsedSections;
+      return parsedSections;
+    }
+    return [];
+  }
+
+  function patchTopicModalItems() {
+    const listContainer = document.getElementById('sectionListContainer');
+    if (!listContainer) return;
+
+    const items = listContainer.querySelectorAll('.section-item');
+    items.forEach((item, idx) => {
+      if (!item.hasAttribute('data-index')) {
+        item.dataset.index = idx;
+      }
+    });
+  }
+
+  async function removeTrailingBlankPDFPages(pdfBlob) {
+    const pdfjs = window.pdfjsLib;
+    const PDFDocument = window.PDFLib && window.PDFLib.PDFDocument;
+
+    if (!pdfjs || !PDFDocument) {
+      throw new Error('PDF cleanup libraries failed to load.');
+    }
+
+    pdfjs.GlobalWorkerOptions.workerSrc =
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    const buffer = await pdfBlob.arrayBuffer();
+    const pdfjsData = new Uint8Array(buffer.slice(0));
+    const pdf = await pdfjs.getDocument({ data: pdfjsData }).promise;
+
+    const totalPages = pdf.numPages;
+    const blankPages = [];
+
+    for (let pageNum = totalPages; pageNum >= 1; pageNum--) {
+      const page = await pdf.getPage(pageNum);
+      const viewport = page.getViewport({ scale: 0.75 });
+
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      await page.render({
+        canvasContext: ctx,
+        viewport: viewport,
+        background: '#ffffff'
+      }).promise;
+
+      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      let visiblePixels = 0;
+
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i] < 245 || pixels[i + 1] < 245 || pixels[i + 2] < 245) {
+          visiblePixels++;
+          if (visiblePixels > 10) break;
+        }
+      }
+
+      if (visiblePixels <= 10) {
+        blankPages.push(pageNum - 1);
+      } else {
+        break;
+      }
+
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+
+    await pdf.destroy();
+
+    if (blankPages.length === 0 || blankPages.length >= totalPages) {
+      return pdfBlob;
+    }
+
+    const editablePDF = await PDFDocument.load(buffer.slice(0));
+    blankPages.forEach(pageIndex => {
+      editablePDF.removePage(pageIndex);
+    });
+
+    const cleanedBytes = await editablePDF.save();
+    return new Blob([cleanedBytes], { type: 'application/pdf' });
+  }
+
+  function resetPdfButton(pdfBtn) {
+    pdfBtn.style.background = '#e2e8f0';
+    pdfBtn.style.borderColor = '#cbd5e1';
+    pdfBtn.style.color = '#1e293b';
+    pdfBtn.innerHTML = '↓ PDF: <strong>OFF</strong>';
+  }
+
+  function setPdfButtonActive(pdfBtn) {
+    pdfBtn.style.background = '#dbeafe';
+    pdfBtn.style.borderColor = '#3b82f6';
+    pdfBtn.style.color = '#1e40af';
+    pdfBtn.innerHTML = '↓ PDF: <strong style="color: #1d4ed8;">ACTIVE</strong>';
+  }
+
+  function injectPdfButtonDirectly() {
+    const header = document.getElementById('sectionModalHeader');
+    if (!header) return;
+
+    patchTopicModalItems();
+
+    if (header.querySelector('.pdf-header-toggle')) return;
+
+    const pdfBtn = document.createElement('button');
+    pdfBtn.type = 'button';
+    pdfBtn.className = 'pdf-header-toggle';
+    pdfBtn.innerHTML = '↓ PDF: <strong>OFF</strong>';
+
+    pdfBtn.style.cssText = `
+      background: #e2e8f0;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-left: auto;
+      margin-right: 8px;
+      display: inline-flex;
+      align-items: center;
+      box-sizing: border-box;
+      transition: all 0.2s ease;
+    `;
+
+    const closeBtn = document.getElementById('sectionModalClose');
+    if (closeBtn) {
+      header.insertBefore(pdfBtn, closeBtn);
+    } else {
+      header.appendChild(pdfBtn);
+    }
+
+    pdfBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      pdfModePrimed = !pdfModePrimed;
+
+      if (pdfModePrimed) {
+        setPdfButtonActive(pdfBtn);
+      } else {
+        resetPdfButton(pdfBtn);
+      }
+    });
+  }
+
+  async function exportFullWorksheetToPDF(section) {
+    await ensurePdfLibraries();
+
+    let rawFilename = decodeURIComponent(window.location.pathname.split('/').pop() || 'file.html');
+    let cleanFilename = rawFilename
+      .replace(/\.html$/i, '')
+      .replace(/^[a-zA-Z0-9]+[_\-]*/, '')
+      .replace(/^[\d\-_]+/, '')
+      .replace(/_/g, ' ');
+
+    const exportContainer = document.createElement('div');
+    exportContainer.className = 'pdf-export-canvas';
+    exportContainer.style.cssText = 'width: 210mm; background: #ffffff; box-sizing: border-box;';
+
+    const currentYear = new Date().getFullYear();
+    const infoDiv = document.createElement('div');
+    infoDiv.style.cssText = 'margin-bottom: 8px; font-size: 10pt; page-break-inside: avoid;';
+    infoDiv.innerHTML = `
+      <div style="font-size: 10pt; font-weight: bold; color: #444; margin-bottom: 1px;">Perfectly Practical Printables</div>
+      <div style="font-size: 10pt; color: #666; margin-bottom: 1px;">PerfectlyPracticalEnglish@outlook.com</div>
+      <div style="font-size: 10pt; color: #666; margin-bottom: 6px;">&copy; ${currentYear} Perfectly Practical English</div>
+
+      <div style="font-size: 10pt; line-height: 1.5; margin-bottom: 8px;">
+        <div>Name ____________________</div>
+        <div>ID ____________________</div>
+        <div>Date ____________________</div>
+      </div>
+
+      <h2 style="font-size: 10pt; color: #1976d2; margin-bottom: 3px; padding-bottom: 0;">${cleanFilename}</h2>
+      <h2 style="font-size: 10pt; color: #1976d2; margin-bottom: 6px; padding-bottom: 2px;">${section.name}</h2>
+    `;
+
+    const qHeader = document.createElement('h3');
+    qHeader.style.cssText = 'font-size: 10pt; font-weight: bold; color: #1976d2; margin-top: 4px; margin-bottom: 4px; page-break-after: avoid;';
+    qHeader.textContent = 'Scramble Sentences';
+
+    const rawSentences = (section.text || '').split('\n').filter(Boolean);
+    const questionElements = [];
+    let qCount = 1;
+
+    rawSentences.forEach(s => {
+      const cleanSentenceText = s.replace(/\|/g, '');
+      const tokens = cleanSentenceText.match(/[\w'-]+|[.,!?;:"“”‘’()]/g) || [];
+      const words = tokens.filter(t => /\w/.test(t));
+
+      for (let i = words.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [words[i], words[j]] = [words[j], words[i]];
+      }
+
+      let scrambledLine = '';
+      tokens.forEach(tok => {
+        if (/\w/.test(tok)) {
+          scrambledLine += words.shift() + ' ';
+        } else {
+          scrambledLine += tok + ' ';
+        }
+      });
+
+      const exDiv = document.createElement('div');
+      exDiv.className = 'quiz-exercise';
+      exDiv.style.cssText = 'font-size: 10pt; margin-bottom: 10px; page-break-inside: avoid; break-inside: avoid;';
+      exDiv.innerHTML = `
+        <div style="font-weight: bold; margin-bottom: 2px;">${qCount}. ${scrambledLine.trim()}</div>
+        <div style="border-bottom: 1px dotted #94a3b8; height: 16px; margin-top: 2px;"></div>
+      `;
+
+      questionElements.push(exDiv);
+      qCount++;
+    });
+
+    const EXERCISES_PER_COLUMN = 10;
+    const exerciseChunks = [];
+    for (let i = 0; i < questionElements.length; i += EXERCISES_PER_COLUMN) {
+      exerciseChunks.push(questionElements.slice(i, i + EXERCISES_PER_COLUMN));
+    }
+
+    const pages = [];
+    let p1_col1 = [infoDiv, qHeader.cloneNode(true)];
+    if (exerciseChunks.length > 0) p1_col1 = p1_col1.concat(exerciseChunks[0]);
+
+    const p1_col2 = exerciseChunks.length > 1 ? [...exerciseChunks[1]] : [];
+    pages.push({ col1: p1_col1, col2: p1_col2 });
+
+    let chunkIdx = 2;
+    while (chunkIdx < exerciseChunks.length) {
+      pages.push({
+        col1: exerciseChunks[chunkIdx] || [],
+        col2: exerciseChunks[chunkIdx + 1] || []
+      });
+      chunkIdx += 2;
+    }
+
+    pages.forEach(pageData => {
+      const pageDiv = document.createElement('div');
+      pageDiv.className = 'pdf-page';
+      pageDiv.style.cssText = `
+        width: 210mm;
+        height: 297mm;
+        padding: 6.35mm;
+        box-sizing: border-box;
+        position: relative;
+        background: #ffffff;
+        overflow: hidden;
+        page-break-after: auto;
+        break-after: auto;
+      `;
+
+      const flexWrapper = document.createElement('div');
+      flexWrapper.style.cssText = 'display: flex; gap: 6mm; width: 197mm; height: 282mm; box-sizing: border-box; overflow: hidden;';
+
+      const col1Div = document.createElement('div');
+      col1Div.style.cssText = 'width: 95.5mm; height: 282mm; max-height: 282mm; overflow: hidden; box-sizing: border-box; font-size: 10pt; line-height: 1.35;';
+      pageData.col1.forEach(el => col1Div.appendChild(el.cloneNode(true)));
+      flexWrapper.appendChild(col1Div);
+
+      const col2Div = document.createElement('div');
+      col2Div.style.cssText = 'width: 95.5mm; height: 282mm; max-height: 282mm; overflow: hidden; box-sizing: border-box; font-size: 10pt; line-height: 1.35;';
+      pageData.col2.forEach(el => col2Div.appendChild(el.cloneNode(true)));
+      flexWrapper.appendChild(col2Div);
+
+      pageDiv.appendChild(flexWrapper);
+      exportContainer.appendChild(pageDiv);
+    });
+
+    exportContainer.querySelectorAll('.pdf-page').forEach(pageNode => {
+      const hasExercises = pageNode.querySelectorAll('.quiz-exercise').length > 0;
+      const hasHeadings = pageNode.querySelectorAll('h2, h3').length > 0;
+      const textContent = pageNode.innerText ? pageNode.innerText.trim() : '';
+      if (!hasExercises && !hasHeadings && textContent.length < 10) {
+        pageNode.remove();
+      }
+    });
+
+    if (window.fitPdfTextToColumns) {
+      window.fitPdfTextToColumns(exportContainer);
+    }
+
+    const opt = {
+      margin: 0,
+      filename: `EFL_Worksheet_${section.name.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`,
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2, useCORS: true, letterRendering: true },
+      pagebreak: { mode: [] },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait', putOnlyUsedFonts: true, floatPrecision: 16 }
+    };
+
+    try {
+      const pdfBlob = await window.html2pdf().set(opt).from(exportContainer).outputPdf('blob');
+      const cleanedPDF = await removeTrailingBlankPDFPages(pdfBlob);
+      const downloadURL = URL.createObjectURL(cleanedPDF);
+      const downloadLink = document.createElement('a');
+
+      downloadLink.href = downloadURL;
+      downloadLink.download = opt.filename;
+
+      document.body.appendChild(downloadLink);
+      downloadLink.click();
+      downloadLink.remove();
+
+      setTimeout(() => { URL.revokeObjectURL(downloadURL); }, 1000);
+    } catch (err) {
+      console.error('PDF Generation / Cleanup Error:', err);
+      alert('PDF ERROR:\n\n' + (err.message || err.toString()));
+    } finally {
+      exportContainer.remove();
+    }
+  }
+
+  document.addEventListener('click', (e) => {
+    const item = e.target.closest('.section-item');
+    if (!item || !pdfModePrimed) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    patchTopicModalItems();
+    const sections = getSectionsList();
+    const index = parseInt(item.dataset.index, 10);
+
+    if (isNaN(index) || !sections[index]) {
+      alert('Could not locate section data for PDF export.');
+      return;
+    }
+
+    const section = sections[index];
+    pdfModePrimed = false;
+    const pdfBtn = document.querySelector('.pdf-header-toggle');
+    if (pdfBtn) resetPdfButton(pdfBtn);
+
+    const modalRoot = document.getElementById('sectionModalRoot');
+    if (modalRoot) modalRoot.style.display = 'none';
+
+    exportFullWorksheetToPDF(section);
+  }, true);
+
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('#sectionSelectorBtn')) {
+      setTimeout(injectPdfButtonDirectly, 30);
+      setTimeout(injectPdfButtonDirectly, 100);
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', injectPdfButtonDirectly);
+  } else {
+    injectPdfButtonDirectly();
+  }
+
+  setInterval(injectPdfButtonDirectly, 400);
+})();
+</script>
+</body>
+</html>

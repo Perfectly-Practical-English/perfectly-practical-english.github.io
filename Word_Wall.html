@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Word Wall Sentence Battle – Smartboard Edition</title>
+<style>
+:root {
+  --bg: #f0f4f8;
+  --blue: #1565c0;
+  --blue-light: #e3f2fd;
+  --red: #c62828;
+  --red-light: #ffebee;
+  --green: #2e7d32;
+  --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-user-select: none; user-select: none; }
+
+html, body {
+  width: 100vw; height: 100vh; overflow: hidden;
+  background: var(--bg); font-family: var(--font); color: #222;
+}
+
+.app {
+  display: flex; flex-direction: column;
+  height: 100vh; padding: 4px; gap: 4px;
+}
+
+/* Top bar – scores at far ends */
+.top-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-shrink: 0; gap: 8px;
+}
+.top-bar-center {
+  display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center;
+}
+.top-bar button, .top-bar input {
+  height: 32px; padding: 0 11px; border-radius: 6px;
+  border: 1px solid #90caf9;
+  background: linear-gradient(145deg, #fff, #e3f2fd);
+  color: var(--blue); font-weight: 700; font-size: 12px; cursor: pointer;
+}
+.top-bar input { width: 80px; color: #111; cursor: text; }
+.top-bar button:active { transform: scale(0.96); }
+.btn-primary { background: linear-gradient(145deg, #43a047, #2e7d32) !important; color: #fff !important; border-color: #2e7d32 !important; }
+.btn-danger  { background: linear-gradient(145deg, #e53935, #c62828) !important; color: #fff !important; border-color: #c62828 !important; }
+
+/* Scores at opposite ends */
+.top-score {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-weight: 800; font-size: 15px; padding: 0 12px;
+  height: 32px; border-radius: 6px; min-width: 60px; justify-content: center;
+}
+.top-score-a { background: var(--blue-light); color: var(--blue); border: 1px solid #90caf9; }
+.top-score-b { background: var(--red-light); color: var(--red); border: 1px solid #ef9a9a; }
+.top-score span { font-family: monospace; font-size: 17px; }
+
+/* Battle area */
+.battle { display: flex; flex: 1; gap: 6px; min-height: 0; }
+
+.team {
+  flex: 1; display: flex; flex-direction: column;
+  border-radius: 8px; overflow: hidden; background: #fff;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08); min-width: 0;
+}
+.team-a { border: 2px solid var(--blue); }
+.team-b { border: 2px solid var(--red); }
+
+.team-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 4px 10px; font-weight: 800; font-size: 14px; flex-shrink: 0;
+}
+.team-a .team-header { background: var(--blue-light); color: var(--blue); }
+.team-b .team-header { background: var(--red-light); color: var(--red); }
+
+.wall-label, .drop-label {
+  font-size: 10px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.4px; padding: 2px 8px 1px; color: #666; flex-shrink: 0;
+}
+
+/* Sentence Builder label + status on the same line */
+.drop-label-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 2px 6px 1px; flex-shrink: 0;
+  background: #fffde7;
+  border-top: 1px solid #ffe082;
+}
+.drop-label-row .drop-label {
+  padding: 0;
+}
+.drop-label-row .status-msg {
+  font-size: 11px; font-weight: 700; padding: 1px 8px;
+  border-radius: 4px; min-height: auto;
+}
+
+/* Word Wall */
+.word-wall {
+  flex: 1.6;
+  display: flex; flex-wrap: wrap; align-content: flex-start;
+  gap: 3px; padding: 4px;
+  overflow-y: auto; background: #fafafa;
+  border-bottom: 1px dashed #ccc; min-height: 0;
+}
+
+/* Sentence zone – compact */
+.sentence-zone {
+  flex: 0.42;
+  display: flex; flex-wrap: wrap; align-content: flex-start;
+  gap: 2px; padding: 3px 4px;
+  min-height: 32px; max-height: 62px;
+  background: #fffde7;
+  border-top: 1px solid #ffe082; overflow-y: auto;
+}
+
+/* Tiles */
+.tile {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 3px 6px; border-radius: 4px;
+  font-weight: 700; font-size: 12px;
+  cursor: pointer; touch-action: none;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.12);
+  transition: transform 0.08s, box-shadow 0.08s;
+  border: 1.5px solid transparent; white-space: nowrap;
+  line-height: 1.2;
+}
+.tile:active { transform: scale(0.95); }
+
+.sentence-zone .tile {
+  padding: 1px 4px;
+  font-size: 11px;
+  border-radius: 3px;
+  border-width: 1px;
+}
+
+.tile.noun      { background: #e3f2fd; color: #0d47a1; border-color: #90caf9; }
+.tile.verb      { background: #e8f5e9; color: #1b5e20; border-color: #a5d6a7; }
+.tile.adj       { background: #fff3e0; color: #e65100; border-color: #ffcc80; }
+.tile.adv       { background: #f3e5f5; color: #4a148c; border-color: #ce93d8; }
+.tile.pronoun   { background: #e0f7fa; color: #006064; border-color: #80deea; }
+.tile.det       { background: #fce4ec; color: #880e4f; border-color: #f48fb1; }
+.tile.prep      { background: #efebe9; color: #3e2723; border-color: #bcaaa4; }
+.tile.conj      { background: #e8eaf6; color: #1a237e; border-color: #9fa8da; }
+.tile.punct     { background: #eceff1; color: #37474f; border-color: #90a4ae; font-size: 14px; min-width: 22px; }
+.tile.custom    { background: #fff8e1; color: #e65100; border-color: #ffb74d; border-style: dashed; min-width: 28px; }
+.tile.blank     { background: #f5f5f5; color: #999; border-color: #bdbdbd; border-style: dashed; min-width: 36px; font-size: 16px; }
+
+.tile.selected {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 2.5px #ff9800;
+  z-index: 5;
+}
+.tile.dragging {
+  position: fixed; z-index: 10000; pointer-events: none;
+  opacity: 0.9; transform: scale(1.15);
+  box-shadow: 0 6px 16px rgba(0,0,0,0.3);
+}
+
+/* Team controls */
+.team-controls {
+  display: flex; gap: 5px; padding: 5px; background: #f8f9fa; flex-shrink: 0;
+}
+.team-controls button {
+  flex: 1; height: 34px; border: none; border-radius: 6px;
+  font-weight: 800; font-size: 12px; cursor: pointer; color: #fff;
+}
+.btn-check { background: linear-gradient(145deg, #42a5f5, #1e88e5); }
+.btn-check:disabled { background: #bdbdbd; cursor: not-allowed; }
+.btn-clear { background: linear-gradient(145deg, #ef5350, #e53935); }
+
+.status-msg {
+  text-align: center; font-size: 11px; font-weight: 700;
+  padding: 2px 6px; min-height: 20px; flex-shrink: 0;
+}
+.status-ok   { color: var(--green); background: #e8f5e9; }
+.status-bad  { color: var(--red);   background: #ffebee; }
+.status-wait { color: #666; }
+
+/* POS filter buttons (inside each team) */
+.pos-filters {
+  display: flex; flex-wrap: wrap; gap: 3px; justify-content: center;
+  padding: 3px 4px; flex-shrink: 0;
+  background: #f8f9fa;
+  border-bottom: 1px solid #e0e0e0;
+}
+.pos-btn {
+  padding: 3px 7px; border-radius: 4px; border: 1.5px solid transparent;
+  font-weight: 700; font-size: 10px; cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.pos-btn:active { transform: scale(0.95); }
+.pos-btn.active { box-shadow: 0 0 0 2px #ff9800; }
+
+.pos-btn.noun      { background: #e3f2fd; color: #0d47a1; border-color: #90caf9; }
+.pos-btn.verb      { background: #e8f5e9; color: #1b5e20; border-color: #a5d6a7; }
+.pos-btn.adj       { background: #fff3e0; color: #e65100; border-color: #ffcc80; }
+.pos-btn.adv       { background: #f3e5f5; color: #4a148c; border-color: #ce93d8; }
+.pos-btn.pronoun   { background: #e0f7fa; color: #006064; border-color: #80deea; }
+.pos-btn.det       { background: #fce4ec; color: #880e4f; border-color: #f48fb1; }
+.pos-btn.prep      { background: #efebe9; color: #3e2723; border-color: #bcaaa4; }
+.pos-btn.conj      { background: #e8eaf6; color: #1a237e; border-color: #9fa8da; }
+.pos-btn.punct     { background: #eceff1; color: #37474f; border-color: #90a4ae; }
+.pos-btn.all       { background: #fff; color: #333; border-color: #bbb; }
+
+/* Modal */
+.modal-root { display: none; position: fixed; inset: 0; z-index: 99999; background: rgba(0,0,0,0.5); }
+.modal {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: min(460px, 94vw); max-height: 80vh; background: #fff;
+  border-radius: 12px; padding: 18px; overflow-y: auto;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+}
+.modal h2 { color: var(--blue); margin-bottom: 10px; font-size: 18px; }
+.modal p, .modal li { font-size: 13px; line-height: 1.45; margin-bottom: 5px; }
+.modal button {
+  margin-top: 12px; padding: 8px 18px; background: var(--blue); color: #fff;
+  border: none; border-radius: 6px; font-weight: 700; font-size: 13px; cursor: pointer;
+}
+.topic-item {
+  height: 36px; padding: 0 12px; margin-bottom: 6px;
+  background: #eaf6ff; border: 1px solid #90caf9; border-radius: 6px;
+  cursor: pointer; font-size: 14px; color: var(--blue); font-weight: 600;
+  display: flex; align-items: center;
+}
+.topic-item:hover { background: #d0e8ff; }
+.topic-item.active { background: #1565c0; color: #fff; }
+
+#green-border {
+  position: fixed; inset: 0; border: 6px solid #39FF14;
+  pointer-events: none; z-index: 9999;
+}
+.copyright { text-align: center; font-size: 10px; color: #888; padding: 1px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- Top bar: scores at opposite ends -->
+  <div class="top-bar">
+    <div class="top-score top-score-a">A: <span id="scoreA">0</span></div>
+
+    <div class="top-bar-center">
+      <input type="text" id="playerId" placeholder="Class / ID">
+      <button id="btnTopics">Topics</button>
+      <button id="btnNewWords" class="btn-primary">New Words</button>
+      <button id="btnInstructions">How to Play</button>
+      <button id="btnResetScores" class="btn-danger">Reset</button>
+    </div>
+
+    <div class="top-score top-score-b">B: <span id="scoreB">0</span></div>
+  </div>
+
+  <div class="battle">
+    <!-- TEAM A -->
+    <div class="team team-a" id="teamA">
+      <div class="team-header">
+        <span>TEAM A</span>
+      </div>
+      <div class="pos-filters" id="posFiltersA"></div>
+      <div class="wall-label">Word Wall — click or drag tiles down</div>
+      <div class="word-wall" id="wallA"></div>
+      <div class="drop-label-row">
+        <span class="drop-label">Sentence Builder</span>
+        <span id="statusA" class="status-msg status-wait">Ready</span>
+      </div>
+      <div class="sentence-zone" id="zoneA"></div>
+      <div class="team-controls">
+        <button class="btn-check" id="checkA">Check Sentence</button>
+        <button class="btn-clear" id="clearA">Clear</button>
+      </div>
+    </div>
+
+    <!-- TEAM B -->
+    <div class="team team-b" id="teamB">
+      <div class="team-header">
+        <span>TEAM B</span>
+      </div>
+      <div class="pos-filters" id="posFiltersB"></div>
+      <div class="wall-label">Word Wall — click or drag tiles down</div>
+      <div class="word-wall" id="wallB"></div>
+      <div class="drop-label-row">
+        <span class="drop-label">Sentence Builder</span>
+        <span id="statusB" class="status-msg status-wait">Ready</span>
+      </div>
+      <div class="sentence-zone" id="zoneB"></div>
+      <div class="team-controls">
+        <button class="btn-clear" id="clearB">Clear</button>
+        <button class="btn-check" id="checkB">Check Sentence</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="copyright">© <span id="year"></span> Perfectly Practical English · Smartboard Edition</div>
+</div>
+
+<!-- Topics Modal -->
+<div class="modal-root" id="topicsModal">
+  <div class="modal">
+    <h2>Choose Topic</h2>
+    <div id="topicList"></div>
+    <button id="closeTopics">Close</button>
+  </div>
+</div>
+
+<!-- Instructions Modal -->
+<div class="modal-root" id="modalRoot">
+  <div class="modal">
+    <h2>Word Wall Sentence Battle</h2>
+    <p><strong>Free-for-all (no turns)</strong></p>
+    <ol>
+      <li>Both teams build sentences at the same time.</li>
+      <li>Use the coloured buttons at the bottom to filter words by part of speech.</li>
+      <li>Click or drag tiles into the Sentence Builder.</li>
+      <li>Press <strong>Check Sentence</strong> when ready.</li>
+      <li><strong>Correct</strong> → +1 &nbsp;|&nbsp; <strong>Wrong</strong> → −1</li>
+      <li>Clear and keep going.</li>
+    </ol>
+    <button id="closeModal">Got it!</button>
+  </div>
+</div>
+
+<div id="green-border"></div>
+
+<script>
+document.getElementById('year').textContent = new Date().getFullYear();
+
+// ========== WORD BANK ==========
+const wordBankRaw = `
+~Demo Words
+~~Pronouns
+I, you, he, she, it, we, they, me, him, her, us, them, mine, yours, ours, theirs, myself, yourself, himself, herself, itself, ourselves, themselves, someone, somebody, everyone, everybody, anyone, no one, nobody, something, everything, anything, nothing, somewhere, everywhere, anywhere, nowhere
+~~Adverbs
+always, usually, often, sometimes, rarely, seldom, never, now, then, today, tomorrow, yesterday, soon, already, yet, still, here, there, outside, inside, upstairs, downstairs, very, really, quite, too, enough, almost, nearly, well, badly, quickly, slowly, carefully, easily, loudly, quietly, together, alone
+~~Verbs
+be, have, do, go, get, make, take, give, use, need, want, like, love, hate, prefer, buy, sell, pay, cost, eat, drink, cook, clean, wash, see, look, watch, hear, listen, speak, talk, say, tell, ask, answer, read, write, learn, study, teach, know, think, understand, remember, forget, believe, hope, feel, seem, become, stay, live, work, start, stop, begin, finish, open, close, help, try, call, wait, walk, run, sit, stand, come, leave, arrive, travel, drive, ride, fly, carry, bring, hold, put, keep, send, receive, find, lose, win, play, enjoy, visit, meet, share, choose, decide, happen, change, grow, build, break, fix
+~~Determiners
+a, an, the, this, that, these, those, my, your, his, her, its, our, their, some, any, no, every, each, either, neither, much, many, more, most, few, fewer, little, less, several, all, both, half, enough, a lot of, lots of, a few, a little
+~~Adjectives
+big, small, large, little, tall, short, long, wide, narrow, good, bad, great, nice, fine, new, old, young, hot, cold, warm, cool, freezing, boiling, easy, hard, difficult, simple, important, interesting, boring, fun, funny, exciting, useful, helpful, careful, careless, ready, busy, free, tired, hungry, thirsty, happy, sad, angry, afraid, surprised, excited, bored, worried, proud, lucky, safe, dangerous, clean, dirty, wet, dry, heavy, light, full, empty, rich, poor, cheap, expensive, strong, weak, fast, slow, early, late, right, wrong, same, different, special, popular
+~~Nouns
+person, people, man, woman, child, children, boy, girl, baby, friend, family, mother, father, parent, son, daughter, brother, sister, cousin, husband, wife, student, teacher, doctor, nurse, police, driver, worker, boss, neighbor, team, group, class, animal, dog, cat, bird, fish, horse, cow, pig, chicken, tree, flower, grass, sun, moon, star, sky, cloud, rain, wind, snow, storm, river, lake, sea, ocean, mountain, forest, island, world, country, city, town, village, street, road, bridge, corner, place, home, house, apartment, room, kitchen, bedroom, bathroom, garden, yard, school, classroom, library, office, shop, store, market, bank, restaurant, cafe, hotel, hospital, church, temple, park, station, airport, book, magazine, newspaper, letter, story, word, sentence, question, answer, lesson, homework, test, exam, grade, paper, pen, pencil, notebook, bag, backpack, box, basket, bottle, cup, glass, plate, bowl, spoon, fork, knife, table, chair, desk, sofa, bed, door, window, wall, floor, roof, key, lock, phone, computer, screen, camera, television, radio, clock, watch, light, lamp, car, bus, truck, taxi, train, subway, boat, ship, plane, bicycle, food, meal, breakfast, lunch, dinner, snack, rice, bread, noodle, soup, meat, beef, pork, chicken, fish, egg, cheese, milk, juice, tea, coffee, water, fruit, apple, banana, orange, grape, vegetable, potato, tomato, carrot, sugar, salt, cake, cookie, ice cream, money, coin, bill, dollar, baht, price, cost, job, work, business, company, game, toy, ball, sport, music, song, dance, art, drawing, movie, film, show, photo, picture, idea, plan, problem, reason, mistake, chance, luck, secret, news, day, week, weekend, month, year, morning, afternoon, evening, night, midnight, time, hour, minute, second, today, tomorrow, yesterday, season, spring, summer, autumn, winter, weather, health, medicine, clothes
+~~Prepositions
+in, on, at, to, from, into, onto, out of, off, with, without, for, of, by, about, over, above, under, below, beneath, between, among, behind, in front of, next to, beside, near, far from, around, through, across, along, past, toward, up, down, inside, outside, before, after, during, until, since
+~~Conjunctions
+and, but, or, nor, so, yet, for, because, since, although, though, if, unless, when, while, before, after, until, as
+~~Punctuation
+. , ? ! : ;
+
+`;
+
+const POS_MAP = {
+  'pronouns': 'pronoun',
+  'adverbs': 'adv',
+  'verbs': 'verb',
+  'determiners': 'det',
+  'adjectives': 'adj',
+  'nouns': 'noun',
+  'prepositions': 'prep',
+  'conjunctions': 'conj',
+  'punctuation': 'punct'
+};
+
+const POS_LABELS = {
+  pronoun: 'Pronouns',
+  adv: 'Adverbs',
+  verb: 'Verbs',
+  det: 'Determiners',
+  adj: 'Adjectives',
+  noun: 'Nouns',
+  prep: 'Prepositions',
+  conj: 'Conjunctions',
+  punct: 'Punctuation'
+};
+
+function parseWordBank(raw) {
+  const topics = {};
+  let currentTopic = null;
+  let currentPos = null;
+
+  raw.split('\n').forEach(line => {
+    line = line.trim();
+    if (!line) return;
+
+    if (line.startsWith('~~')) {
+      const posName = line.replace(/^~~+/, '').trim().toLowerCase();
+      currentPos = POS_MAP[posName] || null;
+    } else if (line.startsWith('~')) {
+      currentTopic = line.replace(/^~+/, '').trim();
+      currentPos = null;
+      if (!topics[currentTopic]) topics[currentTopic] = [];
+    } else if (currentTopic && currentPos) {
+      line.split(',').forEach(part => {
+        const w = part.trim();
+        if (w) topics[currentTopic].push({ w, pos: currentPos });
+      });
+    }
+  });
+  return topics;
+}
+
+const ALL_TOPICS = parseWordBank(wordBankRaw);
+let currentTopicName = Object.keys(ALL_TOPICS)[0] || 'General';
+let WORD_BANK = ALL_TOPICS[currentTopicName] || [];
+let activeFilterA = 'all';
+let activeFilterB = 'all';
+
+// ========== STATE ==========
+let scoreA = 0;
+let scoreB = 0;
+let currentWallWords = [];
+
+// ========== HELPERS ==========
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function createTile(wordObj, team) {
+  const tile = document.createElement('span');
+  tile.className = 'tile ' + wordObj.pos;
+  tile.textContent = wordObj.w;
+  tile.dataset.word = wordObj.w;
+  tile.dataset.pos = wordObj.pos;
+  tile.dataset.team = team;
+  return tile;
+}
+
+function createBlankTile(team) {
+  const tile = document.createElement('span');
+  tile.className = 'tile blank';
+  tile.textContent = '+';
+  tile.dataset.pos = 'blank';
+  tile.dataset.team = team;
+  tile.title = 'Click to type a custom word';
+  return tile;
+}
+
+// Always pull from the complete bank of the current topic
+function getFilteredWords(team) {
+  const filter = team === 'A' ? activeFilterA : activeFilterB;
+  if (filter === 'all') return WORD_BANK.slice();          // every word
+  return WORD_BANK.filter(w => w.pos === filter);         // every word of that POS
+}
+
+function renderWall(team) {
+  const wall = document.getElementById(team === 'A' ? 'wallA' : 'wallB');
+  wall.innerHTML = '';
+  getFilteredWords(team).forEach(w => wall.appendChild(createTile(w, team)));
+}
+
+/** Ensure the + blank tile is always present and pinned at the start of the zone */
+function ensureBlankInZone(team) {
+  const zone = document.getElementById(team === 'A' ? 'zoneA' : 'zoneB');
+  let blank = zone.querySelector('.tile.blank');
+  if (!blank) {
+    blank = createBlankTile(team);
+    zone.insertBefore(blank, zone.firstChild); // always first
+  } else {
+    // Keep it pinned at the far left
+    zone.insertBefore(blank, zone.firstChild);
+  }
+}
+
+/** Clicking + creates a new custom word to the RIGHT of the + button */
+function fillBlankTile(blankTile) {
+  const word = prompt('Type the missing word:');
+  if (!word || !word.trim()) return;
+
+  const clean = word.trim();
+  const team = blankTile.dataset.team;
+  const zone = blankTile.parentElement;
+
+  // Create a new custom tile
+  const custom = document.createElement('span');
+  custom.className = 'tile custom';
+  custom.textContent = clean;
+  custom.dataset.word = clean;
+  custom.dataset.pos = 'custom';
+  custom.dataset.team = team;
+
+  // Insert it immediately after the permanent + button
+  if (blankTile.nextSibling) {
+    zone.insertBefore(custom, blankTile.nextSibling);
+  } else {
+    zone.appendChild(custom);
+  }
+
+  // Make sure + stays at the front
+  ensureBlankInZone(team);
+}
+
+function renderBothWalls() {
+  renderWall('A');
+  renderWall('B');
+}
+
+function clearZone(team) {
+  const zone = document.getElementById(team === 'A' ? 'zoneA' : 'zoneB');
+  zone.innerHTML = '';
+  ensureBlankInZone(team);   // permanent + is restored
+  setStatus(team, 'Ready', 'wait');
+}
+
+function applyCapitalization(zone) {
+  const tiles = Array.from(zone.querySelectorAll('.tile'));
+  let firstWordFound = false;
+  tiles.forEach(tile => {
+    const isPunct = tile.dataset.pos === 'punct';
+    const isBlank = tile.dataset.pos === 'blank';
+    if (isPunct || isBlank) return;
+    if (!firstWordFound) {
+      const txt = tile.textContent;
+      tile.textContent = txt.charAt(0).toUpperCase() + txt.slice(1);
+      firstWordFound = true;
+    } else {
+      const txt = tile.textContent;
+      if (txt !== 'I') tile.textContent = txt.charAt(0).toLowerCase() + txt.slice(1);
+    }
+  });
+}
+
+function getTextForGrammarCheck(team) {
+  const zone = document.getElementById(team === 'A' ? 'zoneA' : 'zoneB');
+  applyCapitalization(zone);
+  return Array.from(zone.querySelectorAll('.tile'))
+    .filter(t => t.dataset.pos !== 'punct' && t.dataset.pos !== 'blank')
+    .map(t => t.textContent)
+    .join(' ');
+}
+
+function setStatus(team, text, type) {
+  const el = document.getElementById(team === 'A' ? 'statusA' : 'statusB');
+  el.textContent = text;
+  el.className = 'status-msg status-' + type;
+}
+
+// ========== POS FILTER BUTTONS (per team) ==========
+function buildPosFilters(team) {
+  const container = document.getElementById(team === 'A' ? 'posFiltersA' : 'posFiltersB');
+  if (!container) return;
+  container.innerHTML = '';
+
+  const available = new Set(WORD_BANK.map(w => w.pos));
+  const currentFilter = team === 'A' ? activeFilterA : activeFilterB;
+
+  const allBtn = document.createElement('button');
+  allBtn.className = 'pos-btn all' + (currentFilter === 'all' ? ' active' : '');
+  allBtn.textContent = 'All';
+  allBtn.onclick = () => {
+    if (team === 'A') activeFilterA = 'all';
+    else activeFilterB = 'all';
+    buildPosFilters(team);
+    renderWall(team);
+  };
+  container.appendChild(allBtn);
+
+  const order = ['pronoun', 'det', 'noun', 'verb', 'adj', 'adv', 'prep', 'conj', 'punct'];
+  order.forEach(pos => {
+    if (!available.has(pos)) return;
+    const btn = document.createElement('button');
+    btn.className = 'pos-btn ' + pos + (currentFilter === pos ? ' active' : '');
+    btn.textContent = POS_LABELS[pos] || pos;
+    btn.onclick = () => {
+      if (team === 'A') {
+        activeFilterA = (activeFilterA === pos) ? 'all' : pos;
+      } else {
+        activeFilterB = (activeFilterB === pos) ? 'all' : pos;
+      }
+      buildPosFilters(team);
+      renderWall(team);
+    };
+    container.appendChild(btn);
+  });
+}
+
+function buildAllPosFilters() {
+  buildPosFilters('A');
+  buildPosFilters('B');
+}
+
+// ========== TOPIC SELECTOR ==========
+function openTopicsModal() {
+  const list = document.getElementById('topicList');
+  list.innerHTML = '';
+  Object.keys(ALL_TOPICS).forEach(name => {
+    const item = document.createElement('div');
+    item.className = 'topic-item' + (name === currentTopicName ? ' active' : '');
+    item.textContent = name;
+    item.onclick = () => {
+      currentTopicName = name;
+      WORD_BANK = ALL_TOPICS[name] || [];
+      document.getElementById('btnTopics').textContent = name;
+      activeFilterA = 'all';
+      activeFilterB = 'all';
+      newWords();
+      closeTopicsModal();
+    };
+    list.appendChild(item);
+  });
+  document.getElementById('topicsModal').style.display = 'block';
+}
+function closeTopicsModal() {
+  document.getElementById('topicsModal').style.display = 'none';
+}
+
+// ========== INTERACTION ==========
+function setupInteractions(team) {
+  const wall = document.getElementById(team === 'A' ? 'wallA' : 'wallB');
+  const zone = document.getElementById(team === 'A' ? 'zoneA' : 'zoneB');
+  const container = document.getElementById(team === 'A' ? 'teamA' : 'teamB');
+
+  let selected = null;
+
+  function clearSelection() {
+    if (selected) { selected.classList.remove('selected'); selected = null; }
+  }
+
+  container.addEventListener('click', (e) => {
+    const tile = e.target.closest('.tile');
+    const clickedZone = e.target.closest('.sentence-zone');
+
+    // Click on a blank tile → type a custom word
+    if (tile && tile.dataset.pos === 'blank' && tile.dataset.team === team) {
+      fillBlankTile(tile);
+      return;
+    }
+
+    if (!tile && clickedZone && selected && selected.dataset.team === team) {
+      zone.appendChild(selected);
+      applyCapitalization(zone);
+      clearSelection();
+      return;
+    }
+
+    if (!tile || tile.dataset.team !== team) return;
+
+    // Don't allow selecting blank tiles for moving
+    if (tile.dataset.pos === 'blank') return;
+
+    if (!selected) {
+      selected = tile;
+      tile.classList.add('selected');
+      return;
+    }
+    if (selected === tile) { clearSelection(); return; }
+
+    if (selected.parentElement === tile.parentElement) {
+      const parentEl = selected.parentElement;
+      const children = Array.from(parentEl.children);
+      const idx1 = children.indexOf(selected);
+      const idx2 = children.indexOf(tile);
+      if (idx1 < idx2) {
+        parentEl.insertBefore(selected, tile.nextSibling);
+        parentEl.insertBefore(tile, children[idx1]);
+      } else {
+        parentEl.insertBefore(tile, selected.nextSibling);
+        parentEl.insertBefore(selected, children[idx2]);
+      }
+    } else {
+      const targetParent = selected.parentElement === wall ? zone : wall;
+      targetParent.appendChild(selected);
+    }
+    applyCapitalization(zone);
+    clearSelection();
+  });
+
+  let dragState = null;
+
+  function startDrag(tile, clientX, clientY) {
+    const rect = tile.getBoundingClientRect();
+    dragState = {
+      tile, offsetX: clientX - rect.left, offsetY: clientY - rect.top,
+      clone: null, startX: clientX, startY: clientY, moved: false
+    };
+  }
+
+  function moveDrag(clientX, clientY) {
+    if (!dragState) return;
+    const dx = clientX - dragState.startX;
+    const dy = clientY - dragState.startY;
+    if (!dragState.moved && (Math.abs(dx) > 5 || Math.abs(dy) > 5)) {
+      dragState.moved = true;
+      dragState.tile.style.opacity = '0.3';
+      const clone = dragState.tile.cloneNode(true);
+      clone.classList.add('dragging');
+      clone.style.width = dragState.tile.offsetWidth + 'px';
+      clone.style.left = (clientX - dragState.offsetX) + 'px';
+      clone.style.top  = (clientY - dragState.offsetY) + 'px';
+      document.body.appendChild(clone);
+      dragState.clone = clone;
+    }
+    if (dragState.clone) {
+      dragState.clone.style.left = (clientX - dragState.offsetX) + 'px';
+      dragState.clone.style.top  = (clientY - dragState.offsetY) + 'px';
+    }
+  }
+
+  function endDrag(clientX, clientY) {
+    if (!dragState) return;
+    if (dragState.moved && dragState.clone) {
+      dragState.clone.remove();
+      dragState.tile.style.opacity = '1';
+      const el = document.elementFromPoint(clientX, clientY);
+      const targetTile = el && el.closest ? el.closest('.tile') : null;
+      const targetZone = el && el.closest ? el.closest('.sentence-zone, .word-wall') : null;
+      if (targetZone && (targetZone === wall || targetZone === zone)) {
+        if (targetTile && targetTile !== dragState.tile && targetTile.parentElement === targetZone) {
+          targetZone.insertBefore(dragState.tile, targetTile);
+        } else {
+          targetZone.appendChild(dragState.tile);
+        }
+        applyCapitalization(zone);
+      }
+    }
+    dragState = null;
+  }
+
+  container.addEventListener('mousedown', e => {
+    const tile = e.target.closest('.tile');
+    if (tile && tile.dataset.team === team && tile.dataset.pos !== 'blank') {
+      e.preventDefault(); startDrag(tile, e.clientX, e.clientY);
+    }
+  });
+  window.addEventListener('mousemove', e => moveDrag(e.clientX, e.clientY));
+  window.addEventListener('mouseup',   e => endDrag(e.clientX, e.clientY));
+
+  container.addEventListener('touchstart', e => {
+    const t = e.changedTouches[0];
+    const tile = document.elementFromPoint(t.clientX, t.clientY) && document.elementFromPoint(t.clientX, t.clientY).closest('.tile');
+    if (tile && tile.dataset.team === team && tile.dataset.pos !== 'blank') {
+      e.preventDefault(); startDrag(tile, t.clientX, t.clientY);
+    }
+  }, { passive: false });
+  container.addEventListener('touchmove', e => {
+    if (dragState) { e.preventDefault(); const t = e.changedTouches[0]; moveDrag(t.clientX, t.clientY); }
+  }, { passive: false });
+  container.addEventListener('touchend', e => {
+    const t = e.changedTouches[0]; endDrag(t.clientX, t.clientY);
+  });
+}
+
+// ========== GRAMMAR CHECK ==========
+async function checkSentence(team) {
+  const checkText = getTextForGrammarCheck(team).trim();
+  if (!checkText || checkText.split(/\s+/).length < 2) {
+    setStatus(team, 'Need at least 2 words', 'bad');
+    return;
+  }
+
+  const btn = document.getElementById(team === 'A' ? 'checkA' : 'checkB');
+  btn.disabled = true;
+  setStatus(team, 'Checking…', 'wait');
+
+  try {
+    const params = new URLSearchParams();
+    params.append('text', checkText);
+    params.append('language', 'en-US');
+
+    const res = await fetch('https://api.languagetool.org/v2/check', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: params
+    });
+    if (!res.ok) throw new Error('API error ' + res.status);
+
+    const data = await res.json();
+    const errors = data.matches || [];
+
+    if (errors.length === 0) {
+      if (team === 'A') { scoreA++; document.getElementById('scoreA').textContent = scoreA; }
+      else              { scoreB++; document.getElementById('scoreB').textContent = scoreB; }
+      setStatus(team, '✓ Correct!  +1', 'ok');
+    } else {
+      if (team === 'A') { scoreA = Math.max(0, scoreA - 1); document.getElementById('scoreA').textContent = scoreA; }
+      else              { scoreB = Math.max(0, scoreB - 1); document.getElementById('scoreB').textContent = scoreB; }
+      const msg = errors[0].message || 'Grammar error';
+      setStatus(team, '✗ −1  ' + msg.slice(0, 30) + (msg.length > 30 ? '…' : ''), 'bad');
+    }
+  } catch (err) {
+    console.error(err);
+    setStatus(team, 'Check failed – try again', 'bad');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ========== ROUND CONTROL ==========
+function newWords() {
+  // No more random sampling – walls always show the full current topic
+  activeFilterA = 'all';
+  activeFilterB = 'all';
+  buildAllPosFilters();
+  renderBothWalls();
+  clearZone('A');   // also places a blank tile
+  clearZone('B');
+}
+
+// ========== BINDINGS ==========
+document.getElementById('btnTopics').onclick = openTopicsModal;
+document.getElementById('closeTopics').onclick = closeTopicsModal;
+document.getElementById('topicsModal').onclick = e => { if (e.target.id === 'topicsModal') closeTopicsModal(); };
+
+document.getElementById('btnNewWords').onclick = newWords;
+document.getElementById('btnResetScores').onclick = () => {
+  scoreA = 0; scoreB = 0;
+  document.getElementById('scoreA').textContent = 0;
+  document.getElementById('scoreB').textContent = 0;
+  newWords();
+};
+document.getElementById('checkA').onclick = () => checkSentence('A');
+document.getElementById('checkB').onclick = () => checkSentence('B');
+document.getElementById('clearA').onclick = () => clearZone('A');
+document.getElementById('clearB').onclick = () => clearZone('B');
+
+document.getElementById('btnInstructions').onclick = () => document.getElementById('modalRoot').style.display = 'block';
+document.getElementById('closeModal').onclick = () => document.getElementById('modalRoot').style.display = 'none';
+document.getElementById('modalRoot').onclick = e => { if (e.target.id === 'modalRoot') e.target.style.display = 'none'; };
+
+// Init
+document.getElementById('btnTopics').textContent = currentTopicName;
+setupInteractions('A');
+setupInteractions('B');
+newWords();
+</script>
+
+<script>
+(function () {
+  // Compact irregular verb core: [base, past, pastParticiple, 3rdPerson, ing]
+  const IRREGULAR_VERBS = {
+    be:    ['be', 'was', 'been', 'is', 'being'],
+    have:  ['have', 'had', 'had', 'has', 'having'],
+    do:    ['do', 'did', 'done', 'does', 'doing'],
+    go:    ['go', 'went', 'gone', 'goes', 'going'],
+    get:   ['get', 'got', 'gotten', 'gets', 'getting'],
+    make:  ['make', 'made', 'made', 'makes', 'making'],
+    take:  ['take', 'took', 'taken', 'takes', 'taking'],
+    give:  ['give', 'gave', 'given', 'gives', 'giving'],
+    eat:   ['eat', 'ate', 'eaten', 'eats', 'eating'],
+    drink: ['drink', 'drank', 'drunk', 'drinks', 'drinking'],
+    see:   ['see', 'saw', 'seen', 'sees', 'seeing'],
+    run:   ['run', 'ran', 'run', 'runs', 'running'],
+    win:   ['win', 'won', 'won', 'wins', 'winning'],
+    lose:  ['lose', 'lost', 'lost', 'loses', 'losing']
+  };
+
+  // Compact irregular noun fallback if API returns no plural replacement
+  const IRREGULAR_NOUN_PLURALS = {
+    child: 'children',
+    person: 'people',
+    man: 'men',
+    woman: 'women',
+    tooth: 'teeth',
+    foot: 'feet',
+    mouse: 'mice',
+    goose: 'geese',
+    fish: 'fish',
+    sheep: 'sheep'
+  };
+
+  const HELPING_VERBS = new Set([
+    'am', 'is', 'are', 'was', 'were', 'be', 'been', 'being',
+    'have', 'has', 'had', 'do', 'does', 'did',
+    'will', 'would', 'can', 'could', 'shall', 'should', 'may', 'might', 'must',
+    'going', 'to'
+  ]);
+
+  const lastSelectedVerb = { A: null, B: null };
+  const lastSelectedNoun = { A: null, B: null };
+
+  ['A', 'B'].forEach(team => {
+    const teamEl = document.getElementById('team' + team);
+    teamEl.addEventListener('click', (e) => {
+      const verbTile = e.target.closest('.tile.verb');
+      if (verbTile && verbTile.dataset.team === team) {
+        lastSelectedVerb[team] = verbTile;
+      }
+      const nounTile = e.target.closest('.tile.noun');
+      if (nounTile && nounTile.dataset.team === team) {
+        lastSelectedNoun[team] = nounTile;
+      }
+    }, true);
+  });
+
+  function getBaseVerb(word) {
+    const w = word.toLowerCase();
+    if (IRREGULAR_VERBS[w]) return w;
+    for (const [base, forms] of Object.entries(IRREGULAR_VERBS)) {
+      if (forms.includes(w)) return base;
+    }
+    if (w.endsWith('ied') && w.length > 4) return w.slice(0, -3) + 'y';
+    if (w.endsWith('ies') && w.length > 4) return w.slice(0, -3) + 'y';
+    if (w.endsWith('ing') && w.length > 4) {
+      let stem = w.slice(0, -3);
+      if (stem.length > 2 && stem[stem.length - 1] === stem[stem.length - 2]) stem = stem.slice(0, -1);
+      return stem;
+    }
+    if (w.endsWith('ed') && w.length > 3) return w.slice(0, -2);
+    if (w.endsWith('es') && w.length > 3) return w.slice(0, -2);
+    if (w.endsWith('s') && w.length > 2 && !w.endsWith('ss')) return w.slice(0, -1);
+    return w;
+  }
+
+  function inflectVerb(base, formType) {
+    if (IRREGULAR_VERBS[base]) {
+      const [b, past, pp, s3, ing] = IRREGULAR_VERBS[base];
+      if (formType === 'base') return b;
+      if (formType === 'past') return past;
+      if (formType === 'pp') return pp;
+      if (formType === '3rd') return s3;
+      if (formType === 'ing') return ing;
+    }
+    if (formType === 'base') return base;
+    if (formType === 'past' || formType === 'pp') {
+      if (base.endsWith('e')) return base + 'd';
+      if (/[^aeiou]y$/.test(base)) return base.slice(0, -1) + 'ied';
+      return base + 'ed';
+    }
+    if (formType === '3rd') {
+      if (/[^aeiou]y$/.test(base)) return base.slice(0, -1) + 'ies';
+      if (/(s|sh|ch|x|z|o)$/.test(base)) return base + 'es';
+      return base + 's';
+    }
+    if (formType === 'ing') {
+      if (base.endsWith('e') && !base.endsWith('ee')) return base.slice(0, -1) + 'ing';
+      return base + 'ing';
+    }
+    return base;
+  }
+
+  function fallbackPluralNoun(word) {
+    const lower = word.toLowerCase();
+    if (IRREGULAR_NOUN_PLURALS[lower]) return IRREGULAR_NOUN_PLURALS[lower];
+    if (/[^aeiou]y$/.test(lower) && lower.length > 2) return lower.slice(0, -1) + 'ies';
+    if (/(s|sh|ch|x|z)$/.test(lower)) return lower + 'es';
+    if (lower.endsWith('s') && !lower.endsWith('ss')) return lower;
+    return lower + 's';
+  }
+
+  async function queryLanguageTool(text) {
+    const params = new URLSearchParams();
+    params.append('text', text);
+    params.append('language', 'en-US');
+
+    const res = await fetch('https://api.languagetool.org/v2/check', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: params
+    });
+    if (!res.ok) throw new Error('API error ' + res.status);
+    return res.json();
+  }
+
+  function findTargetVerb(team) {
+    const zone = document.getElementById('zone' + team);
+    let verbTile = zone.querySelector('.tile.verb.selected');
+    if (!verbTile && lastSelectedVerb[team] && lastSelectedVerb[team].parentElement === zone) {
+      verbTile = lastSelectedVerb[team];
+    }
+    if (!verbTile) {
+      const verbs = Array.from(zone.querySelectorAll('.tile.verb'));
+      verbTile = verbs.reverse().find(v => !HELPING_VERBS.has(v.textContent.toLowerCase())) || verbs[0];
+    }
+    return verbTile;
+  }
+
+  function findTargetNoun(team) {
+    const zone = document.getElementById('zone' + team);
+    let nounTile = zone.querySelector('.tile.noun.selected');
+    if (!nounTile && lastSelectedNoun[team] && lastSelectedNoun[team].parentElement === zone) {
+      nounTile = lastSelectedNoun[team];
+    }
+    if (!nounTile) {
+      const nouns = Array.from(zone.querySelectorAll('.tile.noun'));
+      nounTile = nouns[nouns.length - 1];
+    }
+    return nounTile;
+  }
+
+  function getSubjectBefore(zone, anchorTile) {
+    const tiles = Array.from(zone.querySelectorAll('.tile'))
+      .filter(t => t.dataset.pos !== 'punct' && t.dataset.pos !== 'blank');
+    const idx = tiles.indexOf(anchorTile);
+    for (let i = idx - 1; i >= 0; i--) {
+      const pos = tiles[i].dataset.pos;
+      if (pos === 'pronoun' || pos === 'noun') {
+        return tiles[i].textContent.toLowerCase();
+      }
+    }
+    return '';
+  }
+
+  function pickBeForm(subject, tenseMode) {
+    if (tenseMode === 'past') {
+      if (subject === 'i' || subject === 'he' || subject === 'she' || subject === 'it') return 'was';
+      return 'were';
+    }
+    if (subject === 'i') return 'am';
+    if (subject === 'he' || subject === 'she' || subject === 'it') return 'is';
+    return 'are';
+  }
+
+  function pickHaveForm(subject, tenseMode) {
+    if (tenseMode === 'past') return 'had';
+    if (subject === 'he' || subject === 'she' || subject === 'it') return 'has';
+    return 'have';
+  }
+
+  function removePrecedingHelpers(zone, verbTile) {
+    let prev = verbTile.previousElementSibling;
+    while (prev) {
+      const lower = prev.textContent.toLowerCase();
+      const isHelper = (prev.dataset.pos === 'verb' || prev.dataset.pos === 'custom') &&
+        HELPING_VERBS.has(lower);
+      if (!isHelper) break;
+      const toRemove = prev;
+      prev = prev.previousElementSibling;
+      toRemove.remove();
+    }
+  }
+
+  function insertTileBefore(zone, refTile, word, pos, team) {
+    const tile = createTile({ w: word, pos }, team);
+    zone.insertBefore(tile, refTile);
+    return tile;
+  }
+
+  async function runAgreementAutocorrect(team, protectedTile, allowAnyFix) {
+    const zone = document.getElementById('zone' + team);
+    const wordTiles = Array.from(zone.querySelectorAll('.tile'))
+      .filter(t => t.dataset.pos !== 'punct' && t.dataset.pos !== 'blank');
+
+    if (wordTiles.length < 2) return;
+
+    try {
+      const data = await queryLanguageTool(wordTiles.map(t => t.textContent).join(' '));
+      let cursor = 0;
+      const spans = wordTiles.map(tile => {
+        const start = cursor;
+        const end = start + tile.textContent.length;
+        cursor = end + 1;
+        return { tile, start, end };
+      });
+
+      (data.matches || []).forEach(match => {
+        if (!match.replacements || !match.replacements.length) return;
+        const fix = match.replacements[0].value;
+        if (!fix || /\s/.test(fix)) return;
+        const hit = spans.find(s => match.offset >= s.start && match.offset < s.end);
+        if (!hit) return;
+        if (hit.tile === protectedTile && !allowAnyFix) return;
+        if (allowAnyFix || hit.tile.dataset.pos === 'verb') {
+          hit.tile.textContent = fix;
+        }
+      });
+    } catch (err) {
+      console.warn('Agreement check fallback:', err);
+    }
+  }
+
+  async function handlePluralizeNoun(team) {
+    const zone = document.getElementById('zone' + team);
+    const nounTile = findTargetNoun(team);
+
+    if (!nounTile) {
+      setStatus(team, 'Put a noun in Sentence Builder first', 'bad');
+      return;
+    }
+
+    const rawNoun = nounTile.dataset.word || nounTile.textContent;
+    setStatus(team, 'Pluralizing noun…', 'wait');
+
+    let pluralWord = '';
+    try {
+      const data = await queryLanguageTool('two ' + rawNoun);
+      const match = (data.matches || []).find(m => m.replacements && m.replacements.length > 0);
+      if (match) {
+        const candidate = match.replacements[0].value.trim();
+        if (candidate && !/\s/.test(candidate)) {
+          pluralWord = candidate;
+        }
+      }
+    } catch (err) {
+      console.warn('Plural API fallback:', err);
+    }
+
+    if (!pluralWord) {
+      pluralWord = fallbackPluralNoun(rawNoun);
+    }
+
+    nounTile.textContent = pluralWord;
+    nounTile.dataset.word = pluralWord;
+
+    await runAgreementAutocorrect(team, nounTile, false);
+    applyCapitalization(zone);
+    setStatus(team, 'Noun → ' + nounTile.textContent, 'ok');
+  }
+
+  async function handleTenseSelect(team, tenseKey, tenseLabel) {
+    const zone = document.getElementById('zone' + team);
+    const verbTile = findTargetVerb(team);
+
+    if (!verbTile) {
+      setStatus(team, 'Put a verb in Sentence Builder first', 'bad');
+      return;
+    }
+
+    const base = getBaseVerb(verbTile.dataset.word || verbTile.textContent);
+    const subject = getSubjectBefore(zone, verbTile);
+
+    const prevTile = verbTile.previousElementSibling;
+    const userProvidedHelper = prevTile &&
+      (prevTile.dataset.pos === 'verb' || prevTile.dataset.pos === 'custom') &&
+      HELPING_VERBS.has(prevTile.textContent.toLowerCase());
+
+    if (!userProvidedHelper) {
+      removePrecedingHelpers(zone, verbTile);
+    }
+
+    switch (tenseKey) {
+      case 'present_simple':
+        if (!userProvidedHelper) {
+          verbTile.textContent = (subject === 'he' || subject === 'she' || subject === 'it')
+            ? inflectVerb(base, '3rd')
+            : inflectVerb(base, 'base');
+        }
+        break;
+
+      case 'past_simple':
+        if (!userProvidedHelper) {
+          verbTile.textContent = inflectVerb(base, 'past');
+        }
+        break;
+
+      case 'present_continuous':
+        if (!userProvidedHelper) {
+          insertTileBefore(zone, verbTile, pickBeForm(subject, 'present'), 'verb', team);
+        }
+        verbTile.textContent = inflectVerb(base, 'ing');
+        break;
+
+      case 'past_continuous':
+        if (!userProvidedHelper) {
+          insertTileBefore(zone, verbTile, pickBeForm(subject, 'past'), 'verb', team);
+        }
+        verbTile.textContent = inflectVerb(base, 'ing');
+        break;
+
+      case 'present_perfect':
+        if (!userProvidedHelper) {
+          insertTileBefore(zone, verbTile, pickHaveForm(subject, 'present'), 'verb', team);
+        }
+        verbTile.textContent = inflectVerb(base, 'pp');
+        break;
+
+      case 'past_perfect':
+        if (!userProvidedHelper) {
+          insertTileBefore(zone, verbTile, pickHaveForm(subject, 'past'), 'verb', team);
+        }
+        verbTile.textContent = inflectVerb(base, 'pp');
+        break;
+
+      case 'present_perfect_continuous':
+        if (!userProvidedHelper) {
+          insertTileBefore(zone, verbTile, pickHaveForm(subject, 'present'), 'verb', team);
+          insertTileBefore(zone, verbTile, 'been', 'verb', team);
+        }
+        verbTile.textContent = inflectVerb(base, 'ing');
+        break;
+
+      case 'past_perfect_continuous':
+        if (!userProvidedHelper) {
+          insertTileBefore(zone, verbTile, pickHaveForm(subject, 'past'), 'verb', team);
+          insertTileBefore(zone, verbTile, 'been', 'verb', team);
+        }
+        verbTile.textContent = inflectVerb(base, 'ing');
+        break;
+
+      case 'will':
+        if (!userProvidedHelper) {
+          insertTileBefore(zone, verbTile, 'will', 'verb', team);
+        }
+        verbTile.textContent = inflectVerb(base, 'base');
+        break;
+
+      case 'going_to':
+        if (!userProvidedHelper) {
+          insertTileBefore(zone, verbTile, pickBeForm(subject, 'present'), 'verb', team);
+          insertTileBefore(zone, verbTile, 'going', 'verb', team);
+          insertTileBefore(zone, verbTile, 'to', 'prep', team);
+        }
+        verbTile.textContent = inflectVerb(base, 'base');
+        break;
+    }
+
+    setStatus(team, 'Checking agreement…', 'wait');
+    await runAgreementAutocorrect(team, verbTile, false);
+    applyCapitalization(zone);
+    setStatus(team, 'Form: ' + tenseLabel, 'ok');
+  }
+
+  function injectTenseAndPluralControls(team) {
+    const container = document.getElementById('posFilters' + team);
+    if (!container || container.querySelector('.tense-plural-btn')) return;
+
+    const controls = [
+      { label: 'Pluralize', cls: 'noun', action: () => handlePluralizeNoun(team) },
+      { label: 'Present Simple', cls: 'verb', action: () => handleTenseSelect(team, 'present_simple', 'Present Simple') },
+      { label: 'Past Simple', cls: 'verb', action: () => handleTenseSelect(team, 'past_simple', 'Past Simple') },
+      { label: 'Present Continuous', cls: 'verb', action: () => handleTenseSelect(team, 'present_continuous', 'Present Continuous') },
+      { label: 'Past Continuous', cls: 'verb', action: () => handleTenseSelect(team, 'past_continuous', 'Past Continuous') },
+      { label: 'Present Perfect', cls: 'verb', action: () => handleTenseSelect(team, 'present_perfect', 'Present Perfect') },
+      { label: 'Past Perfect', cls: 'verb', action: () => handleTenseSelect(team, 'past_perfect', 'Past Perfect') },
+      { label: 'Present Perfect Continuous', cls: 'verb', action: () => handleTenseSelect(team, 'present_perfect_continuous', 'Present Perfect Continuous') },
+      { label: 'Past Perfect Continuous', cls: 'verb', action: () => handleTenseSelect(team, 'past_perfect_continuous', 'Past Perfect Continuous') },
+      { label: 'Will', cls: 'verb', action: () => handleTenseSelect(team, 'will', 'Will') },
+      { label: 'Going to', cls: 'verb', action: () => handleTenseSelect(team, 'going_to', 'Going to') }
+    ];
+
+    controls.forEach(item => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pos-btn ' + item.cls + ' tense-plural-btn';
+      btn.textContent = item.label;
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        item.action();
+      };
+      container.appendChild(btn);
+    });
+  }
+
+  const origBuildPosFilters = window.buildPosFilters;
+  window.buildPosFilters = function (team) {
+    origBuildPosFilters(team);
+    injectTenseAndPluralControls(team);
+  };
+
+  injectTenseAndPluralControls('A');
+  injectTenseAndPluralControls('B');
+})();
+</script>
+</body>
+</html>

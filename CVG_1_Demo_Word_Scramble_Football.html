@@ -1,0 +1,2405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Football Word Scramble Match - Arcade Edition</title>
+<script defer src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --bg: #121820;
+  --blue: #1976d2;
+  --input-border-blue: #2c3e50;
+  --team-a-bg: rgba(25, 118, 210, 0.15);
+  --team-a-border: #1976d2;
+  --team-b-bg: rgba(229, 57, 53, 0.15);
+  --team-b-border: #e53935;
+  --font-main: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html, body {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--bg);
+  font-family: var(--font-main);
+  color: #f0f2f5;
+}
+
+.app-container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+  padding: 8px;
+  gap: 8px;
+}
+
+/* Top Navigation Bar */
+.top-bar-container {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  flex-shrink: 0;
+}
+
+.top-bar-container input[type="text"],
+.top-bar-container button {
+  background: #1f2937;
+  color: #38bdf8;
+  border: 1px solid #374151;
+  border-radius: 6px;
+  font-family: var(--font-main);
+  font-size: 13px;
+  font-weight: 600;
+  height: 34px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.top-bar-container input[type="text"] {
+  width: 100px;
+  cursor: text;
+  color: #fff;
+}
+
+.top-bar-container button:hover {
+  background: #374151;
+  border-color: #38bdf8;
+}
+
+.btn-submit-all {
+  background: #f59e0b !important;
+  color: #fff !important;
+}
+
+/* Football Pitch Canvas Container */
+.pitch-container {
+  width: 100%;
+  height: 230px;
+  min-height: 230px; /* Prevents initial layout collapse/distortion */
+  background: #1b4332;
+  border: 2px solid #2d6a4f;
+  border-radius: 8px;
+  position: relative;
+  flex-shrink: 0;
+  overflow: hidden;
+  box-shadow: inset 0 0 20px rgba(0,0,0,0.6);
+}
+
+#pitchCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+/* Main Split Arena */
+.battle-arena {
+  display: flex;
+  flex: 1;
+  gap: 12px;
+  min-height: 0;
+}
+
+.team-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  border-radius: 8px;
+  padding: 10px;
+  background: #1f2937;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  min-width: 0;
+}
+
+.team-panel.team-a {
+  border: 2px solid var(--team-a-border);
+  background: linear-gradient(180deg, #1f2937 0%, #0f172a 100%);
+}
+
+.team-panel.team-b {
+  border: 2px solid var(--team-b-border);
+  background: linear-gradient(180deg, #1f2937 0%, #2a0f0f 100%);
+}
+
+.team-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 6px;
+  padding-bottom: 4px;
+  border-bottom: 2px solid rgba(255,255,255,0.1);
+  flex-shrink: 0;
+  justify-content: space-between;
+}
+
+.team-title {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.team-a .team-title { color: #38bdf8; }
+.team-b .team-title { color: #f87171; }
+
+.sentence-tracker {
+  font-size: 12px;
+  font-weight: bold;
+  color: #9ca3af;
+  font-family: var(--font-mono);
+}
+
+.exercise-viewport {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 10px;
+  background: #111827;
+  border: 1px solid #374151;
+  border-radius: 8px;
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.sentence-row {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 70px;
+}
+
+.word-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  border: 1.5px solid #4b5563;
+  border-radius: 6px;
+  background: #1f2937;
+  color: #e5e7eb;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: none;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.25);
+  transition: border-color 0.15s, transform 0.1s, background 0.15s;
+  position: relative;
+}
+
+.word-tile.touch-dragging {
+  position: fixed;
+  z-index: 10000;
+  pointer-events: none;
+  opacity: 0.85;
+  transform: scale(1.08);
+}
+
+.word-tile.selected {
+  background: #f59e0b;
+  border-color: #d97706;
+  color: #111827;
+  transform: scale(1.05);
+}
+
+.punctuation-span {
+  font-size: 18px;
+  font-weight: bold;
+  margin: 0 1px;
+  color: #9ca3af;
+}
+
+.status-badge {
+  display: block;
+  margin-top: 10px;
+  font-weight: bold;
+  font-size: 14px;
+  padding: 4px 12px;
+  border-radius: 6px;
+  text-align: center;
+}
+
+.status-correct { background: #14532d; color: #4ade80; border: 1px solid #22c55e; }
+.status-incorrect { background: #450a0a; color: #f87171; border: 1px solid #ef4444; }
+
+/* Bottom Control Panel & Scoreboard */
+.bottom-panel {
+  margin-top: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.scoreboard-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #1f2937;
+  border: 1px solid #374151;
+  border-radius: 8px;
+  padding: 6px 14px;
+}
+
+.score-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.score-title {
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.score-val {
+  font-size: 18px;
+  font-weight: 800;
+  font-family: var(--font-mono);
+}
+
+.team-a-score { color: #38bdf8; }
+.team-b-score { color: #f87171; }
+
+.bottom-actions {
+  display: flex;
+  justify-content: center;
+}
+
+.btn-next-shared {
+  width: 100%;
+  height: 38px;
+  background: linear-gradient(145deg, #22c55e, #38bdf8);
+  color: #111827;
+  font-size: 15px;
+  font-weight: 800;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: filter 0.2s, transform 0.08s;
+}
+
+.btn-next-shared:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.btn-next-shared:disabled {
+  background: #374151;
+  color: #6b7280;
+  cursor: not-allowed;
+}
+
+.scoreboard-output-box {
+  display: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  background: #111827;
+  border-radius: 6px;
+  padding: 8px;
+  border: 1px solid #374151;
+}
+
+#scrambleScoreOutput {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: monospace;
+  font-weight: bold;
+  color: #4ade80;
+}
+
+.action-buttons {
+  margin-top: 6px;
+  display: flex;
+  gap: 6px;
+}
+
+.action-buttons button {
+  flex: 1;
+  background: #1f2937 !important;
+  color: #38bdf8 !important;
+  border: 1px solid #374151 !important;
+  border-radius: 6px !important;
+  font-weight: bold;
+  height: 28px;
+  cursor: pointer;
+}
+
+/* Modals */
+#sectionModalRoot, #instructionsRoot {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+}
+
+#sectionModalBackdrop, #instructionsBackdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+}
+
+#sectionModalContent, #instructionsModal {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(500px, 92vw);
+  max-height: min(80vh, 600px);
+  background: #1f2937;
+  border-radius: 12px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  border: 1px solid #374151;
+}
+
+#sectionModalHeader, #instructionsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #38bdf8;
+}
+
+#sectionModalClose, #instructionsBack {
+  background: none;
+  border: none;
+  color: #38bdf8;
+  font-size: 22px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#sectionListContainer, #instructionsContent {
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.section-item {
+  height: 36px;
+  padding: 0 12px;
+  background: #111827;
+  border: 1px solid #374151;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  color: #38bdf8;
+  display: flex;
+  align-items: center;
+  transition: background 0.15s;
+}
+
+.section-item:hover {
+  background: #374151;
+}
+
+#copyrightSection {
+  font-size: 10px;
+  color: #6b7280;
+  text-align: center;
+  padding-top: 2px;
+}
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <div class="top-bar-container">
+    <input type="text" id="scrambleId" placeholder="ID">
+    <button id="sectionSelectorBtn" type="button">Topics</button>
+    <button id="instructionsBtn" type="button">Instructions</button>
+    <button class="btn-submit-all" id="submitAllBtn" type="button">Submit Final</button>
+  </div>
+
+  <div class="pitch-container">
+    <canvas id="pitchCanvas"></canvas>
+  </div>
+
+  <div class="battle-arena">
+    <div class="team-panel team-a">
+      <div class="team-header team-a-header">
+        <span class="team-title">TEAM A</span>
+        <span class="sentence-tracker" id="trackerA">Sent 1/10</span>
+      </div>
+      <div class="exercise-viewport" id="viewportTeamA"></div>
+    </div>
+
+    <div class="team-panel team-b">
+      <div class="team-header team-b-header">
+        <span class="sentence-tracker" id="trackerB">Sent 1/10</span>
+        <span class="team-title">TEAM B</span>
+      </div>
+      <div class="exercise-viewport" id="viewportTeamB"></div>
+    </div>
+  </div>
+
+  <div class="bottom-panel">
+    <div class="scoreboard-bar">
+      <div class="score-box">
+        <span class="score-title team-a-score">Team A Score:</span>
+        <span class="score-val team-a-score" id="scoreDisplayA">0 / 0 (0%)</span>
+      </div>
+      <div class="score-box">
+        <span class="score-title team-b-score">Team B Score:</span>
+        <span class="score-val team-b-score" id="scoreDisplayB">0 / 0 (0%)</span>
+      </div>
+    </div>
+
+    <div class="bottom-actions">
+      <button class="btn-next-shared" id="nextSharedBtn" type="button" disabled>Next Sentence</button>
+    </div>
+
+    <div class="scoreboard-output-box" id="scrambleScoreboardBox">
+      <pre id="scrambleScoreOutput"></pre>
+      <div class="action-buttons" id="scoreboardBtns">
+        <button id="scrambleCopyBtn" type="button">Copy</button>
+        <button id="scrambleDownloadTextBtn" type="button">↓TXT</button>
+        <button id="scrambleDownloadPngBtn" type="button">↓PNG</button>
+      </div>
+    </div>
+
+    <div id="copyrightSection">
+      &copy; <span id="currentYear"></span> Perfectly Practical English - Football Showdown Edition
+    </div>
+  </div>
+</div>
+
+<div id="sectionModalRoot">
+  <div id="sectionModalBackdrop"></div>
+  <div id="sectionModalContent">
+    <div id="sectionModalHeader">
+      <span>Topics</span>
+      <button id="sectionModalClose" type="button">✕</button>
+    </div>
+    <div id="sectionListContainer"></div>
+  </div>
+</div>
+
+<div id="instructionsRoot">
+  <div id="instructionsBackdrop"></div>
+  <div id="instructionsModal">
+    <div id="instructionsHeader">
+      <span>Instructions</span>
+      <button id="instructionsBack" type="button">✕</button>
+    </div>
+    <div id="instructionsContent"></div>
+  </div>
+</div>
+
+<script>
+  document.getElementById('currentYear').textContent = new Date().getFullYear();
+</script>
+
+<script>
+const scrambleQuestionsSource = `
+
+~Unit 6 Sports Collocations & Preferences
+I |go| swimming in the pool.
+We |play| basketball at school.
+She |does| yoga every morning.
+They |go| jogging in the park.
+He |plays| tennis with his friend.
+My sister |does| karate on Mondays.
+We |go| hiking in the mountains.
+They |play| volleyball on the court.
+I |do| dancing at home.
+He |goes| skiing in winter.
+We |play| table tennis after class.
+She |does| gymnastics very well.
+I |love| doing yoga. It's fun!
+He |can't stand| playing golf. It's boring for him.
+My friends and I |enjoy| going bowling.
+She is really |into| playing badminton.
+I |want| to try surfing this summer.
+We |prefer| football to cricket.
+I |don't| care about boxing.
+They have fun |going| sailing together.
+
+~Determiners
+I saw |a| cat in the garden.
+She wants |some| water.
+There isn’t |any| milk left.
+He bought |an| umbrella.
+We need |more| time.
+She has |few| friends here.
+I don’t have |much| money.
+They own |several| houses.
+He ate |the| apple.
+She found |this| book helpful.
+
+
+~Nouns
+The |dog| barked loudly.
+Her |happiness| was obvious.
+The |children| are playing.
+That |city| is very old.
+His |advice| was useful.
+The |team| is winning.
+She opened the |box|.
+We visited the |museum|.
+The |teacher| arrived early.
+Music gives me |joy|.
+
+
+~Pronouns
+|She| is my best friend.
+This gift is |mine|.
+I spoke to |him|.
+|They| are waiting outside.
+The book belongs to |her|.
+I hurt |myself|.
+|We| are ready.
+Give it to |them|.
+That seat is |yours|.
+He blamed |himself|.
+
+
+~Indefinite Pronouns
+|Everyone| was excited.
+|Someone| is at the door.
+|Nothing| makes sense.
+|Anybody| can join.
+|Each| has a ticket.
+|Nobody| knows the answer.
+|Something| smells strange.
+|All| were invited.
+|One| must be careful.
+|Everything| is ready.
+
+
+~Verbs
+I |run| every morning.
+She |wrote| a letter.
+They |are playing| outside.
+He |has finished| his work.
+We |eat| dinner at six.
+She |opened| the door.
+I |will call| you later.
+They |were waiting| patiently.
+He |fixes| cars.
+We |have seen| it before.
+
+
+~State Verbs
+I |know| the answer.
+She |likes| chocolate.
+He |believes| you.
+We |own| this house.
+I |understand| the problem.
+She |hates| noise.
+They |prefer| coffee.
+He |needs| help.
+I |remember| her name.
+She |loves| music.
+
+
+~Present Simple
+I |work| on Mondays.
+She |teaches| English.
+They |live| nearby.
+He |plays| chess.
+We |study| at night.
+She |reads| daily.
+I |wake| early.
+They |watch| TV often.
+He |drives| carefully.
+We |eat| together.
+
+
+~Have Got
+I |have got| a bike.
+She |has got| a dog.
+We |have got| time.
+He |has got| an idea.
+They |have got| tickets.
+I |haven’t got| money.
+She |hasn’t got| keys.
+Have you |got| a pen?
+He |has got| a cold.
+We |have got| plans.
+
+
+~Verb To Be
+I |am| ready.
+She |is| happy.
+They |are| here.
+He |was| tired.
+We |were| late.
+It |is| cold.
+I |am not| angry.
+She |isn’t| home.
+They |aren’t| ready.
+He |wasn’t| sure.
+
+
+~State-of-Being Linking Verbs
+She |is| calm.
+He |seems| tired.
+They |remain| silent.
+I |feel| confident.
+The room |looks| clean.
+She |became| angry.
+He |stayed| quiet.
+The food |tastes| good.
+She |appears| nervous.
+The plan |sounds| risky.
+
+
+~Sensory Linking Verbs
+The soup |smells| good.
+She |looks| happy.
+The music |sounds| loud.
+The cake |tastes| sweet.
+The fabric |feels| soft.
+He |looks| tired.
+The air |smells| fresh.
+The idea |sounds| strange.
+The pillow |feels| hard.
+The coffee |tastes| bitter.
+
+
+~Present Continuous
+I |am studying| now.
+She |is cooking| dinner.
+They |are playing| outside.
+He |is working| late.
+We |are waiting| here.
+She |is reading| quietly.
+I |am listening| carefully.
+They |are watching| TV.
+He |is driving| fast.
+We |are learning| grammar.
+
+
+~Present Perfect
+I |have finished| my work.
+She |has visited| Rome.
+They |have seen| it.
+He |has broken| it.
+We |have learned| a lot.
+She |has lost| her keys.
+I |have eaten| already.
+They |have arrived| early.
+He |has written| a book.
+We |have tried| that.
+
+
+~Present Perfect Continuous
+I |have been studying| all day.
+She |has been working| hard.
+They |have been working| hard.
+He |has been running| outside.
+We |have been learning| English.
+She |has been cooking| since noon.
+I |have been reading| for hours.
+They |have been traveling| a lot.
+He |has been fixing| cars.
+We |have been practicing| daily.
+
+
+~Past Simple
+I |walked| home.
+She |called| me.
+They |left| early.
+He |won| the game.
+We |studied| together.
+She |found| it.
+I |ate| lunch.
+They |watched| TV.
+He |drove| fast.
+We |slept| well.
+
+~Past Continuous
+I |was walking| home.
+She |was cooking| dinner.
+They |were playing| outside.
+He |was working| late.
+We |were studying| together.
+She |was reading| quietly.
+I |was listening| carefully.
+They |was waiting| patiently.
+He |was driving| fast.
+We |was sleeping| deeply.
+
+
+~Past Perfect
+I |had finished| before noon.
+She |had left| early.
+They |had seen| it before.
+He |had eaten| already.
+We |had studied| enough.
+She |had forgotten| his name.
+I |had cleaned| the room.
+They |had arrived| early.
+He |had written| the letter.
+We |had decided| already.
+
+
+~Future Simple
+I |will call| you later.
+She |will help| us.
+They |will arrive| soon.
+He |will finish| today.
+We |will start| tomorrow.
+She |will explain| everything.
+I |will try| again.
+They |will win| easily.
+He |will return| soon.
+We |will meet| later.
+
+
+~Going to for the Future
+I |am going to study| tonight.
+She |is going to travel| abroad.
+They |are going to move| soon.
+He |is going to start| work.
+We |am going to eat| out.
+She |is going to buy| a car.
+I |am going to rest| today.
+They |is going to visit| us.
+He |is going to fix| it.
+We |is going to learn| more.
+
+
+~Adjectives
+It is a |big| house.
+She has |beautiful| eyes.
+They bought a |new| car.
+He wore a |black| jacket.
+We saw an |interesting| movie.
+She felt |happy| today.
+It was a |cold| night.
+He gave a |quick| answer.
+They live in a |quiet| area.
+She made a |delicious| meal.
+
+
+~Intensifiers
+It is |very| cold.
+She is |extremely| tired.
+They are |really| happy.
+He was |too| angry.
+We are |quite| ready.
+She felt |so| excited.
+It is |absolutely| perfect.
+They were |very| late.
+He spoke |really| loudly.
+She was |too| nervous.
+
+
+~Yes/No Questions
+|Are| you ready?
+|Is| she home?
+|Did| they arrive?
+|Was| he late?
+|Have| we finished?
+|Can| you help?
+|Will| she come?
+|Do| they know?
+|Has| he left?
+|Were| we wrong?
+
+
+~Wh-Questions
+|What| is your name?
+|Where| do you live?
+|When| did they arrive?
+|Why| are you late?
+|Who| called you?
+|How| does it work?
+|Which| one is yours?
+|Whose| bag is this?
+|How many| students came?
+|What time| is it?
+
+
+~Conjunctions
+I stayed home |because| it rained.
+She called |and| apologized.
+He was tired |but| happy.
+We waited |so| we were late.
+They tried |although| it was hard.
+I ran |and| fell.
+She studied |because| she cared.
+He wanted tea |but| chose coffee.
+We hurried |so| we wouldn’t miss it.
+They stayed |although| it was late.
+
+
+~Modal Verbs
+I |can| swim.
+She |must| leave now.
+They |should| listen.
+He |may| arrive late.
+We |have to| work.
+She |could| help.
+I |might| go later.
+They |must| finish today.
+He |should| apologize.
+We |can| try again.
+
+
+~Conditionals
+If it rains, I |will stay| home.
+If I study, I |will pass|.
+If she calls, we |will answer|.
+If they hurry, they |will arrive| early.
+If he tries, he |will succeed|.
+If we leave now, we |will be| on time.
+If you ask, I |will help|.
+If it breaks, we |will fix| it.
+If she agrees, we |will start|.
+If they win, they |will celebrate|.
+
+
+~Passive Voice
+The letter |was written| yesterday.
+The cake |was eaten| quickly.
+The room |was cleaned| well.
+The song |was sung| loudly.
+The car |was fixed| today.
+The book |was read| twice.
+The window |was broken| accidentally.
+The work |was finished| early.
+The house |was built| recently.
+The rules |were explained| clearly.
+
+
+~Question Tags
+You are ready, |aren’t you|?
+She is here, |isn’t she|?
+They arrived late, |didn’t they|?
+He can swim, |can’t he|?
+We were right, |weren’t we|?
+She likes it, |doesn’t she|?
+They will come, |won’t they|?
+He finished early, |didn’t he|?
+We can start, |can’t we|?
+She was tired, |wasn’t she|?
+`;
+
+// Synthesized Web Audio Sound Generator
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+function playSound(type) {
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+  const now = audioCtx.currentTime;
+
+  if (type === 'kick') {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(150, now);
+    osc.frequency.exponentialRampToValueAtTime(30, now + 0.12);
+    gain.gain.setValueAtTime(0.8, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.12);
+  } else if (type === 'block') {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(300, now);
+    osc.frequency.exponentialRampToValueAtTime(80, now + 0.2);
+    gain.gain.setValueAtTime(0.7, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.2);
+  } else if (type === 'goal') {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(1800, now);
+    osc.frequency.setValueAtTime(2200, now + 0.08);
+    gain.gain.setValueAtTime(0.4, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.35);
+  }
+}
+
+let parsedSections = [];
+let currentSectionIndex = 0;
+let currentSentencesRaw = [];
+let currentIndex = 0;
+let checkedA = [];
+let checkedB = [];
+let scoreA = 0;
+let scoreB = 0;
+
+// Canvas Football Pitch Engine
+const canvas = document.getElementById('pitchCanvas');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas() {
+  const parent = canvas.parentElement;
+  if (parent) {
+    canvas.width = parent.clientWidth;
+    canvas.height = parent.clientHeight;
+    if (typeof initPlayers === 'function') {
+      initPlayers();
+    }
+  }
+}
+window.addEventListener('resize', resizeCanvas);
+document.addEventListener('fullscreenchange', () => {
+  setTimeout(resizeCanvas, 50); // Recalibrate on fullscreen changes
+});
+const pitchState = {
+  balls: [],
+  players: {
+    A: [],
+    B: [],
+    defendersA: [],
+    defendersB: []
+  },
+  goalkeepers: {
+    A: { x: 0, y: 0, targetY: 0, animTime: 0 },
+    B: { x: 0, y: 0, targetY: 0, animTime: 0 }
+  },
+  particles: [],
+  banners: []
+};
+
+function initPlayers() {
+  const w = canvas.width || 600;
+  const h = canvas.height || 230;
+  const centerY = h / 2;
+
+  pitchState.players.A = [
+    { x: w * 0.22, y: centerY - 45, baseX: w * 0.22, baseY: centerY - 45, targetX: w * 0.22, targetY: centerY - 45, animPhase: 0, speed: 0.06 },
+    { x: w * 0.38, y: centerY + 35, baseX: w * 0.38, baseY: centerY + 35, targetX: w * 0.38, targetY: centerY + 35, animPhase: 1, speed: 0.06 }
+  ];
+
+  pitchState.players.B = [
+    { x: w * 0.78, y: centerY - 45, baseX: w * 0.78, baseY: centerY - 45, targetX: w * 0.78, targetY: centerY - 45, animPhase: 0, speed: 0.06 },
+    { x: w * 0.62, y: centerY + 35, baseX: w * 0.62, baseY: centerY + 35, targetX: w * 0.62, targetY: centerY + 35, animPhase: 1, speed: 0.06 }
+  ];
+
+  pitchState.players.defendersA = [
+    { x: w * 0.16, y: centerY - 32, baseX: w * 0.16, baseY: centerY - 32, targetX: w * 0.16, targetY: centerY - 32, animPhase: 2 },
+    { x: w * 0.16, y: centerY + 32, baseX: w * 0.16, baseY: centerY + 32, targetX: w * 0.16, targetY: centerY + 32, animPhase: 3 }
+  ];
+
+  pitchState.players.defendersB = [
+    { x: w * 0.84, y: centerY - 32, baseX: w * 0.84, baseY: centerY - 32, targetX: w * 0.84, targetY: centerY - 32, animPhase: 2 },
+    { x: w * 0.84, y: centerY + 32, baseX: w * 0.84, baseY: centerY + 32, targetX: w * 0.84, targetY: centerY + 32, animPhase: 3 }
+  ];
+
+  pitchState.goalkeepers.A = { x: 22, y: centerY, targetY: centerY, animTime: 0 };
+  pitchState.goalkeepers.B = { x: w - 22, y: centerY, targetY: centerY, animTime: 0 };
+}
+
+function parseSections(raw) {
+  return raw
+    .split(/\n(?=~)/)
+    .map(b => b.trim())
+    .filter(b => b.startsWith("~"))
+    .map(block => {
+      const lines = block.split('\n');
+      const name = lines.shift().replace(/^~+/, '').trim();
+      const text = lines.join('\n').trim();
+      return { name, text };
+    });
+}
+
+parsedSections = parseSections(scrambleQuestionsSource);
+
+function getQuadraticBezierPoint(p0, p1, p2, t) {
+  const oneMinusT = 1 - t;
+  return {
+    x: oneMinusT * oneMinusT * p0.x + 2 * oneMinusT * t * p1.x + t * t * p2.x,
+    y: oneMinusT * oneMinusT * p0.y + 2 * oneMinusT * t * p1.y + t * t * p2.y
+  };
+}
+
+function kickBall(kickerSide) {
+  const isA = kickerSide === 'A';
+  const w = canvas.width;
+  const h = canvas.height;
+  const centerY = h / 2;
+
+  const p1 = isA ? pitchState.players.A[0] : pitchState.players.B[0];
+  const p2 = isA ? pitchState.players.A[1] : pitchState.players.B[1];
+  const targetGoalX = isA ? w - 12 : 12;
+
+  p1.targetX = isA ? w * 0.45 : w * 0.55;
+  p2.targetX = isA ? w * 0.70 : w * 0.30;
+
+  playSound('kick');
+
+  pitchState.balls.push({
+    id: Date.now() + Math.random(),
+    kicker: kickerSide,
+    defender: isA ? 'B' : 'A',
+    x: p1.x,
+    y: p1.y,
+    height: 0,
+    curves: [
+      { p0: { x: p1.x, y: p1.y }, p1: { x: (p1.x + p2.x) / 2, y: p1.y - 30 }, p2: { x: p2.x, y: p2.y } },
+      { p0: { x: p2.x, y: p2.y }, p1: { x: isA ? w * 0.60 : w * 0.40, y: centerY + (Math.random() > 0.5 ? 40 : -40) }, p2: { x: isA ? w * 0.78 : w * 0.22, y: centerY } },
+      { p0: { x: isA ? w * 0.78 : w * 0.22, y: centerY }, p1: { x: isA ? w * 0.88 : w * 0.12, y: centerY + (Math.random() * 40 - 20) }, p2: { x: targetGoalX, y: centerY + (Math.random() * 40 - 20) } }
+    ],
+    currentCurveIdx: 0,
+    progress: 0,
+    speed: 0.016,
+    rotation: 0,
+    blocked: false,
+    resolved: false
+  });
+}
+
+function attemptBlock(defenderSide) {
+  const incomingBall = pitchState.balls.find(b => b.defender === defenderSide && !b.blocked && !b.resolved);
+  
+  if (incomingBall) {
+    incomingBall.blocked = true;
+    incomingBall.resolved = true;
+    playSound('block');
+    
+    const defs = defenderSide === 'B' ? pitchState.players.defendersB : pitchState.players.defendersA;
+    const defender = defs[Math.floor(Math.random() * defs.length)];
+    defender.targetY = incomingBall.y;
+    defender.x = incomingBall.x;
+
+    incomingBall.deflectVx = (defenderSide === 'B' ? -1 : 1) * (Math.random() * 6 + 4);
+    incomingBall.deflectVy = (Math.random() > 0.5 ? 1 : -1) * (Math.random() * 6 + 3);
+
+    spawnParticles(incomingBall.x, incomingBall.y, '#38bdf8', 25);
+    spawnFloatingText(incomingBall.x, incomingBall.y - 20, 'GREAT SAVE!', '#38bdf8');
+
+    // Auto-advance sentence after block animation completes
+    setTimeout(() => {
+      goToNextSentence();
+    }, 1200);
+  }
+}
+
+function spawnParticles(x, y, color, count) {
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = Math.random() * 6 + 2;
+    pitchState.particles.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      radius: Math.random() * 4 + 2,
+      color: color,
+      alpha: 1,
+      decay: Math.random() * 0.03 + 0.015
+    });
+  }
+}
+
+function spawnFloatingText(x, y, text, color) {
+  pitchState.banners.push({
+    x, y, text, color, alpha: 1, vy: -1.2
+  });
+}
+
+function updateAndRenderPitch() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const h = canvas.height;
+  const w = canvas.width;
+  const centerY = h / 2;
+
+  const stripeWidth = 36;
+  for (let x = 0; x < w; x += stripeWidth) {
+    ctx.fillStyle = (Math.floor(x / stripeWidth) % 2 === 0) ? '#1e4d35' : '#17422c';
+    ctx.fillRect(x, 0, stripeWidth, h);
+  }
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(12, 10, w - 24, h - 20);
+
+  ctx.beginPath();
+  ctx.moveTo(w / 2, 10);
+  ctx.lineTo(w / 2, h - 10);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(w / 2, centerY, 34, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.beginPath(); ctx.arc(12, 10, 10, 0, Math.PI/2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(12, h-10, 10, -Math.PI/2, 0); ctx.stroke();
+  ctx.beginPath(); ctx.arc(w-12, 10, 10, Math.PI/2, Math.PI); ctx.stroke();
+  ctx.beginPath(); ctx.arc(w-12, h-10, 10, Math.PI, -Math.PI/2); ctx.stroke();
+
+  ctx.strokeRect(12, centerY - 48, 55, 96);
+  ctx.strokeRect(w - 67, centerY - 48, 55, 96);
+
+  drawGoalNet(2, centerY - 30, 10, 60, true);
+  drawGoalNet(w - 12, centerY - 30, 10, 60, false);
+
+  const allPlayers = [
+    ...pitchState.players.A,
+    ...pitchState.players.B,
+    ...pitchState.players.defendersA,
+    ...pitchState.players.defendersB
+  ];
+
+  allPlayers.forEach(p => {
+    p.x += (p.targetX - p.x) * (p.speed || 0.08);
+    p.y += (p.targetY - p.y) * (p.speed || 0.08);
+    p.animPhase += 0.15;
+  });
+
+  const activeBallA = pitchState.balls.find(b => b.defender === 'A');
+  if (activeBallA) pitchState.goalkeepers.A.targetY = Math.max(centerY - 25, Math.min(centerY + 25, activeBallA.y));
+  else pitchState.goalkeepers.A.targetY = centerY;
+
+  const activeBallB = pitchState.balls.find(b => b.defender === 'B');
+  if (activeBallB) pitchState.goalkeepers.B.targetY = Math.max(centerY - 25, Math.min(centerY + 25, activeBallB.y));
+  else pitchState.goalkeepers.B.targetY = centerY;
+
+  pitchState.goalkeepers.A.y += (pitchState.goalkeepers.A.targetY - pitchState.goalkeepers.A.y) * 0.1;
+  pitchState.goalkeepers.B.y += (pitchState.goalkeepers.B.targetY - pitchState.goalkeepers.B.y) * 0.1;
+
+  pitchState.players.A.forEach(p => drawAnimatedPlayer(p.x, p.y, p.animPhase, '#38bdf8', '#0284c7'));
+  pitchState.players.defendersA.forEach(p => drawAnimatedPlayer(p.x, p.y, p.animPhase, '#38bdf8', '#0284c7'));
+
+  pitchState.players.B.forEach(p => drawAnimatedPlayer(p.x, p.y, p.animPhase, '#f87171', '#dc2626'));
+  pitchState.players.defendersB.forEach(p => drawAnimatedPlayer(p.x, p.y, p.animPhase, '#f87171', '#dc2626'));
+
+  drawGoalkeeper(pitchState.goalkeepers.A.x, pitchState.goalkeepers.A.y, '#f59e0b');
+  drawGoalkeeper(pitchState.goalkeepers.B.x, pitchState.goalkeepers.B.y, '#f59e0b');
+
+  for (let i = pitchState.balls.length - 1; i >= 0; i--) {
+    const b = pitchState.balls[i];
+
+    if (b.blocked) {
+      b.x += b.deflectVx;
+      b.y += b.deflectVy;
+      b.rotation += 0.3;
+      drawFootball(b.x, b.y, b.height, b.rotation);
+
+      if (b.x < -30 || b.x > w + 30 || b.y < -30 || b.y > h + 30) {
+        pitchState.balls.splice(i, 1);
+      }
+      continue;
+    }
+
+    const currentCurve = b.curves[b.currentCurveIdx];
+
+    if (currentCurve) {
+      b.progress += b.speed;
+      
+      const pt = getQuadraticBezierPoint(currentCurve.p0, currentCurve.p1, currentCurve.p2, b.progress);
+      b.x = pt.x;
+      b.y = pt.y;
+
+      b.height = Math.sin(b.progress * Math.PI) * 14;
+      b.rotation += 0.25;
+
+      if (b.progress >= 1) {
+        b.progress = 0;
+        b.currentCurveIdx++;
+        if (b.currentCurveIdx < b.curves.length) {
+          playSound('kick');
+        }
+      }
+    } else if (!b.resolved) {
+      b.resolved = true;
+      const isGoalA = b.kicker === 'A';
+
+      if (isGoalA) scoreA++; else scoreB++;
+      updateScoreboardDisplays();
+      playSound('goal');
+
+      spawnParticles(b.x, b.y, '#f59e0b', 50);
+      spawnFloatingText(w / 2, centerY - 15, `GOAL TEAM ${b.kicker}!`, '#f59e0b');
+
+      pitchState.balls.splice(i, 1);
+
+      // Auto-advance sentence after goal celebration animation completes
+      setTimeout(() => {
+        goToNextSentence();
+      }, 1200);
+    }
+
+    drawFootball(b.x, b.y, b.height, b.rotation);
+  }
+
+  for (let i = pitchState.particles.length - 1; i >= 0; i--) {
+    const p = pitchState.particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.alpha -= p.decay;
+
+    if (p.alpha <= 0) {
+      pitchState.particles.splice(i, 1);
+      continue;
+    }
+
+    ctx.save();
+    ctx.globalAlpha = p.alpha;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+    ctx.fillStyle = p.color;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  for (let i = pitchState.banners.length - 1; i >= 0; i--) {
+    const txt = pitchState.banners[i];
+    txt.y += txt.vy;
+    txt.alpha -= 0.015;
+
+    if (txt.alpha <= 0) {
+      pitchState.banners.splice(i, 1);
+      continue;
+    }
+
+    ctx.save();
+    ctx.globalAlpha = txt.alpha;
+    ctx.font = '900 24px system-ui, sans-serif';
+    ctx.fillStyle = txt.color;
+    ctx.textAlign = 'center';
+    ctx.shadowColor = '#000';
+    ctx.shadowBlur = 8;
+    ctx.fillText(txt.text, txt.x, txt.y);
+    ctx.restore();
+  }
+
+  requestAnimationFrame(updateAndRenderPitch);
+}
+
+function drawGoalNet(x, y, width, height, isLeft) {
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+  ctx.lineWidth = 1;
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+
+  ctx.fillRect(x, y, width, height);
+  ctx.strokeRect(x, y, width, height);
+
+  for (let i = y; i <= y + height; i += 8) {
+    ctx.beginPath();
+    ctx.moveTo(x, i);
+    ctx.lineTo(x + width, i);
+    ctx.stroke();
+  }
+  for (let j = x; j <= x + width; j += 4) {
+    ctx.beginPath();
+    ctx.moveTo(j, y);
+    ctx.lineTo(j, y + height);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawFootball(x, y, height, rotation) {
+  ctx.save();
+
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+  ctx.beginPath();
+  ctx.ellipse(x, y + 4, Math.max(2, 7 - height * 0.2), Math.max(1.5, 4 - height * 0.1), 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const drawY = y - height;
+  const radius = 7 + (height * 0.12);
+
+  ctx.translate(x, drawY);
+  ctx.rotate(rotation);
+
+  ctx.beginPath();
+  ctx.arc(0, 0, radius, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = '#111827';
+  ctx.stroke();
+
+  ctx.fillStyle = '#111827';
+  ctx.beginPath();
+  ctx.arc(0, 0, radius * 0.45, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawAnimatedPlayer(x, y, animPhase, primaryColor, secondaryColor) {
+  ctx.save();
+
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+  ctx.beginPath();
+  ctx.ellipse(x, y + 14, 8, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.translate(x, y);
+
+  const legOffset = Math.sin(animPhase) * 4;
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(-4, 9, 3, 6 + legOffset);
+  ctx.fillRect(1, 9, 3, 6 - legOffset);
+
+  ctx.fillStyle = '#fca5a5';
+  ctx.beginPath();
+  ctx.arc(0, -8, 5.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = primaryColor;
+  ctx.beginPath();
+  ctx.roundRect(-6, -2, 12, 12, 3);
+  ctx.fill();
+
+  ctx.fillStyle = secondaryColor;
+  ctx.fillRect(-6, 8, 12, 4);
+
+  ctx.restore();
+}
+
+function drawGoalkeeper(x, y, color) {
+  ctx.save();
+
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+  ctx.beginPath();
+  ctx.ellipse(x, y + 12, 7, 3.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.translate(x, y);
+
+  ctx.fillStyle = '#fca5a5';
+  ctx.beginPath();
+  ctx.arc(0, -7, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = color;
+  ctx.fillRect(-5, -1, 10, 11);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(-8, 1, 3, 4);
+  ctx.fillRect(4, 2, 3, 4);
+
+  ctx.restore();
+}
+
+initPlayers();
+requestAnimationFrame(updateAndRenderPitch);
+
+// Touch and Click Interactions for Word Tiles
+function setupTrueMultiTouchInteractions(container, teamKey) {
+  const activeTouches = new Map();
+
+  container.addEventListener('touchstart', (e) => {
+    if (isTeamLocked(teamKey)) return;
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const touch = e.changedTouches[i];
+      const tile = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('.word-tile');
+      if (tile && container.contains(tile)) {
+        e.preventDefault();
+        const rect = tile.getBoundingClientRect();
+        activeTouches.set(touch.identifier, {
+          tile: tile,
+          startX: touch.clientX,
+          startY: touch.clientY,
+          hasMoved: false,
+          clone: null,
+          rect: rect
+        });
+      }
+    }
+  }, { passive: false });
+
+  container.addEventListener('touchmove', (e) => {
+    if (isTeamLocked(teamKey)) return;
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const touch = e.changedTouches[i];
+      const state = activeTouches.get(touch.identifier);
+      if (!state) continue;
+
+      e.preventDefault();
+      const dx = touch.clientX - state.startX;
+      const dy = touch.clientY - state.startY;
+
+      if (!state.hasMoved && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
+        state.hasMoved = true;
+        state.tile.style.opacity = '0.4';
+
+        const clone = state.tile.cloneNode(true);
+        clone.className = 'word-tile touch-dragging';
+        clone.style.width = state.rect.width + 'px';
+        clone.style.height = state.rect.height + 'px';
+        clone.style.left = state.rect.left + 'px';
+        clone.style.top = state.rect.top + 'px';
+        document.body.appendChild(clone);
+        state.clone = clone;
+      }
+
+      if (state.hasMoved && state.clone) {
+        state.clone.style.left = (state.rect.left + dx) + 'px';
+        state.clone.style.top = (state.rect.top + dy) + 'px';
+      }
+    }
+  }, { passive: false });
+
+  const handleTouchEndOrCancel = (e) => {
+    if (isTeamLocked(teamKey)) return;
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const touch = e.changedTouches[i];
+      const state = activeTouches.get(touch.identifier);
+      if (!state) continue;
+
+      if (state.hasMoved) {
+        const dropTarget = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('.word-tile');
+        if (dropTarget && dropTarget !== state.tile && container.contains(dropTarget)) {
+          const tmp = state.tile.textContent;
+          state.tile.textContent = dropTarget.textContent;
+          dropTarget.textContent = tmp;
+          autoEvaluateSentence(teamKey);
+        }
+        state.tile.style.opacity = '1';
+        if (state.clone) state.clone.remove();
+      } else {
+        const currentlySelected = container.querySelector('.word-tile.selected');
+        if (!currentlySelected) {
+          state.tile.classList.add('selected');
+        } else if (currentlySelected === state.tile) {
+          state.tile.classList.remove('selected');
+        } else {
+          const tmp = currentlySelected.textContent;
+          currentlySelected.textContent = state.tile.textContent;
+          state.tile.textContent = tmp;
+          currentlySelected.classList.remove('selected');
+          autoEvaluateSentence(teamKey);
+        }
+      }
+      activeTouches.delete(touch.identifier);
+    }
+  };
+
+  container.addEventListener('touchend', handleTouchEndOrCancel);
+  container.addEventListener('touchcancel', handleTouchEndOrCancel);
+
+  // Mouse fallback
+  let selectedTile = null;
+  container.addEventListener('click', (e) => {
+    if (isTeamLocked(teamKey)) return;
+    const tile = e.target.closest('.word-tile');
+    if (!tile) return;
+
+    if (!selectedTile) {
+      selectedTile = tile;
+      tile.classList.add('selected');
+    } else if (selectedTile === tile) {
+      selectedTile.classList.remove('selected');
+      selectedTile = null;
+    } else {
+      const tmp = selectedTile.textContent;
+      selectedTile.textContent = tile.textContent;
+      tile.textContent = tmp;
+      selectedTile.classList.remove('selected');
+      selectedTile = null;
+      autoEvaluateSentence(teamKey);
+    }
+  });
+}
+
+function isTeamLocked(teamKey) {
+  return teamKey === 'A' ? !!checkedA[currentIndex] : !!checkedB[currentIndex];
+}
+
+function renderSentenceForTeam(teamKey) {
+  const isTeamA = teamKey === 'A';
+  const viewport = document.getElementById(isTeamA ? 'viewportTeamA' : 'viewportTeamB');
+  const tracker = document.getElementById(isTeamA ? 'trackerA' : 'trackerB');
+
+  tracker.textContent = `Sent ${Math.min(currentIndex + 1, currentSentencesRaw.length)}/${currentSentencesRaw.length}`;
+  viewport.innerHTML = "";
+
+  if (currentIndex >= currentSentencesRaw.length) {
+    viewport.innerHTML = `<div style="font-size:18px; font-weight:bold; color:#4ade80;">Match Finished!</div>`;
+    return;
+  }
+
+  const sentenceText = currentSentencesRaw[currentIndex];
+  const row = document.createElement('div');
+  row.className = 'sentence-row';
+
+  const tokens = sentenceText.match(/[\w'-]+|[.,!?;:"“”‘’()]/g) || [];
+  const wordTokens = tokens.filter(t => /\w/.test(t));
+  const scrambledWords = [...wordTokens].sort((a, b) => a.localeCompare(b));
+
+  tokens.forEach(tok => {
+    if (/\w/.test(tok)) {
+      const tile = document.createElement('span');
+      tile.className = 'word-tile';
+      tile.textContent = scrambledWords.shift();
+      row.appendChild(tile);
+    } else {
+      const punct = document.createElement('span');
+      punct.className = 'punctuation-span';
+      punct.textContent = tok;
+      row.appendChild(punct);
+    }
+  });
+
+  viewport.appendChild(row);
+
+  const checkRecord = isTeamA ? checkedA[currentIndex] : checkedB[currentIndex];
+
+  if (checkRecord) {
+    displayResultBadge(viewport, checkRecord.isCorrect);
+  }
+}
+
+function displayResultBadge(viewport, isCorrect) {
+  const badge = document.createElement('span');
+  badge.className = `status-badge ${isCorrect ? 'status-correct' : 'status-incorrect'}`;
+  badge.textContent = isCorrect ? '✓ Correct Kick' : '✗ Missed Kick';
+  viewport.appendChild(badge);
+}
+
+function loadTopicIndex(index) {
+  if (index < 0 || index >= parsedSections.length) return;
+  currentSectionIndex = index;
+  const section = parsedSections[index];
+  document.getElementById('sectionSelectorBtn').textContent = section.name;
+
+  currentSentencesRaw = section.text.split('\n').filter(Boolean);
+  
+  currentIndex = 0;
+  checkedA = new Array(currentSentencesRaw.length).fill(null);
+  checkedB = new Array(currentSentencesRaw.length).fill(null);
+  scoreA = 0;
+  scoreB = 0;
+
+  document.getElementById('nextSharedBtn').disabled = true;
+
+  pitchState.balls = [];
+  pitchState.particles = [];
+  pitchState.banners = [];
+  initPlayers();
+
+  renderSentenceForTeam('A');
+  renderSentenceForTeam('B');
+  updateScoreboardDisplays();
+}
+
+function autoEvaluateSentence(teamKey) {
+  const isTeamA = teamKey === 'A';
+  if (currentIndex >= currentSentencesRaw.length) return;
+  if (isTeamLocked(teamKey)) return;
+
+  const viewport = document.getElementById(isTeamA ? 'viewportTeamA' : 'viewportTeamB');
+  const userWords = Array.from(viewport.querySelectorAll('.word-tile')).map(t => t.textContent.trim());
+  const originalTokens = currentSentencesRaw[currentIndex].match(/[\w'-]+|[.,!?;:"“”‘’()]/g) || [];
+  const targetWords = originalTokens.filter(t => /\w/.test(t));
+
+  const isCorrect = userWords.length === targetWords.length &&
+                    userWords.every((w, wIdx) => w === targetWords[wIdx]);
+
+  if (isCorrect) {
+    if (isTeamA) {
+      checkedA[currentIndex] = { isCorrect: true };
+      const opponentAttack = pitchState.balls.find(b => b.defender === 'A' && !b.blocked && !b.resolved);
+      if (opponentAttack) {
+        attemptBlock('A');
+      } else {
+        kickBall('A');
+      }
+    } else {
+      checkedB[currentIndex] = { isCorrect: true };
+      const opponentAttack = pitchState.balls.find(b => b.defender === 'B' && !b.blocked && !b.resolved);
+      if (opponentAttack) {
+        attemptBlock('B');
+      } else {
+        kickBall('B');
+      }
+    }
+    displayResultBadge(viewport, true);
+    document.getElementById('nextSharedBtn').disabled = false;
+  }
+}
+
+function goToNextSentence() {
+  if (currentIndex < currentSentencesRaw.length) {
+    currentIndex++;
+    initPlayers();
+    renderSentenceForTeam('A');
+    renderSentenceForTeam('B');
+    document.getElementById('nextSharedBtn').disabled = true;
+  }
+}
+
+function updateScoreboardDisplays() {
+  const total = currentSentencesRaw.length;
+  const pctA = total ? Math.round((scoreA / total) * 100) : 0;
+  const pctB = total ? Math.round((scoreB / total) * 100) : 0;
+
+  document.getElementById('scoreDisplayA').textContent = `${scoreA} Goals (${pctA}%)`;
+  document.getElementById('scoreDisplayB').textContent = `${scoreB} Goals (${pctB}%)`;
+}
+
+function getScoreboardFilename(extension) {
+  const scoreOutput = document.getElementById('scrambleScoreOutput');
+  if (scoreOutput && scoreOutput.textContent.trim()) {
+    let firstLine = scoreOutput.textContent.split('\n')[0];
+    let baseName = firstLine.replace(/\|/g, '_').replace(/\s+/g, '_').replace(/[:\/]/g, '-');
+    return baseName + '.' + extension;
+  }
+  return 'football_match_scoreboard.' + extension;
+}
+
+async function submitFinalScores() {
+  const total = currentSentencesRaw.length;
+  if (total === 0) return;
+
+  const rawId = document.getElementById('scrambleId').value.trim() || 'Guest';
+  const sectionName = parsedSections[currentSectionIndex]?.name || 'Scramble';
+  const now = new Date();
+  const pad = n => n.toString().padStart(2,'0');
+  const dateStr = `${pad(now.getDate())}/${pad(now.getMonth()+1)}/${now.getFullYear()}`;
+  const timeStr = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  
+  const pctA = Math.round((scoreA / total) * 100) + '%';
+  const pctB = Math.round((scoreB / total) * 100) + '%';
+
+  const scoreText = `FootballMatch|${sectionName}|ID_${rawId}|${dateStr}|${timeStr}|TeamA_${scoreA}Goals_${pctA}|TeamB_${scoreB}Goals_${pctB}`;
+
+  const scoreOutput = document.getElementById('scrambleScoreOutput');
+  scoreOutput.textContent += (scoreOutput.textContent ? '\n' : '') + scoreText;
+  document.getElementById('scrambleScoreboardBox').style.display = 'block';
+
+  if (window.supabaseClient) {
+    try {
+      await window.supabaseClient.from("scoreboard_raw").insert([{ result_text: scoreText }]);
+    } catch(e) {
+      console.error("Supabase upload error:", e);
+    }
+  }
+}
+
+document.getElementById('scrambleCopyBtn').addEventListener('click', () => {
+  navigator.clipboard.writeText(document.getElementById('scrambleScoreOutput').textContent).then(() => alert('Copied to clipboard!'));
+});
+
+document.getElementById('scrambleDownloadTextBtn').addEventListener('click', () => {
+  const textContent = document.getElementById('scrambleScoreOutput').textContent;
+  const safeFilename = getScoreboardFilename('txt');
+  const blob = new Blob([textContent], { type: 'text/plain' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = safeFilename;
+  link.click();
+});
+
+document.getElementById('scrambleDownloadPngBtn').addEventListener('click', () => {
+  const resultEl = document.getElementById('scrambleScoreOutput');
+  const safeFilename = getScoreboardFilename('png');
+
+  const wrapper = document.createElement('div');
+  wrapper.style.background = '#1f2937';
+  wrapper.style.padding = '10px';
+  wrapper.style.display = 'inline-block';
+  wrapper.style.fontFamily = getComputedStyle(resultEl).fontFamily;
+  wrapper.style.fontSize = getComputedStyle(resultEl).fontSize;
+  wrapper.style.color = getComputedStyle(resultEl).color;
+
+  const clone = resultEl.cloneNode(true);
+  wrapper.appendChild(clone);
+  document.body.appendChild(wrapper);
+
+  html2canvas(wrapper, { backgroundColor: '#1f2937' }).then(canvas => {
+    const link = document.createElement('a');
+    link.href = canvas.toDataURL('image/png');
+    link.download = safeFilename;
+    link.click();
+    document.body.removeChild(wrapper);
+  });
+});
+
+const modalRoot = document.getElementById("sectionModalRoot");
+const listContainer = document.getElementById("sectionListContainer");
+
+function openSectionModal() {
+  listContainer.innerHTML = "";
+  parsedSections.forEach((sec, idx) => {
+    const item = document.createElement("div");
+    item.className = "section-item";
+    item.textContent = sec.name;
+    item.addEventListener("click", () => {
+      loadTopicIndex(idx);
+      closeSectionModal();
+    });
+    listContainer.appendChild(item);
+  });
+  modalRoot.style.display = "block";
+}
+
+function closeSectionModal() {
+  modalRoot.style.display = "none";
+}
+
+document.getElementById("sectionSelectorBtn").onclick = openSectionModal;
+document.getElementById("sectionModalClose").onclick = closeSectionModal;
+document.getElementById("sectionModalBackdrop").onclick = closeSectionModal;
+
+const instructionsRoot = document.getElementById("instructionsRoot");
+document.getElementById("instructionsBtn").onclick = () => {
+  document.getElementById("instructionsContent").innerHTML = `
+    <h3>Football Word Scramble Match</h3>
+    <p>• Assemble the scrambled sentence tiles for your team as quickly as possible.</p>
+    <p>• <strong>Instant Auto-Kick:</strong> Completing the correct sentence automatically shoots the ball!</p>
+    <p>• <strong>Defensive Block Mechanic:</strong> If the opposing team unscrambles correctly while a shot is in progress, their defenders block the shot! (The second team cannot score on that round).</p>
+    <p>• <strong>Auto-Advance:</strong> As soon as a goal is scored or a shot is blocked, the game automatically advances to the next sentence.</p>
+  `;
+  instructionsRoot.style.display = "block";
+};
+document.getElementById("instructionsBack").onclick = () => instructionsRoot.style.display = "none";
+document.getElementById("instructionsBackdrop").onclick = () => instructionsRoot.style.display = "none";
+
+document.getElementById('nextSharedBtn').onclick = goToNextSentence;
+document.getElementById('submitAllBtn').onclick = submitFinalScores;
+
+setupTrueMultiTouchInteractions(document.getElementById('viewportTeamA'), 'A');
+setupTrueMultiTouchInteractions(document.getElementById('viewportTeamB'), 'B');
+
+window.addEventListener('DOMContentLoaded', () => {
+  resizeCanvas(); // Forces correct layout metrics immediately on load
+  if (parsedSections.length > 0) {
+    loadTopicIndex(0);
+  }
+});
+
+</script>
+
+<script>
+window.supabaseClient = window.supabase?.createClient(
+  'https://etwwriloppklhhkmswpr.supabase.co',
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV0d3dyaWxvcHBrbGhoa21zd3ByIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg5NDM3NTcsImV4cCI6MjA5NDExOTc1N30.rmquTqYW6WqS7jZUbHM_gWecka3jkiWzYb14eJ10hpQ'
+);
+</script>
+<script>
+(function() {
+    'use strict';
+
+    document.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+    });
+
+    document.addEventListener('keydown', function(e) {
+        if (
+            e.key === 'F12' ||
+            (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'i' || e.key === 'J' || e.key === 'j' || e.key === 'C' || e.key === 'c')) ||
+            (e.ctrlKey && (e.key === 'U' || e.key === 'u' || e.key === 'S' || e.key === 's' || e.key === 'P' || e.key === 'p'))
+        ) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+    });
+
+    window.open = function() {
+        console.warn("Blocked a window.open() attempt.");
+        return null;
+    };
+
+    document.addEventListener('click', function(e) {
+        const link = e.target.closest('a');
+        if (link) {
+            link.setAttribute('target', '_self');
+        }
+    }, true);
+
+    document.addEventListener('auxclick', function(e) {
+        if (e.button === 1) {
+            e.preventDefault();
+        }
+    }, true);
+
+    document.addEventListener('dragstart', function(e) {
+        e.preventDefault();
+    });
+
+})();
+</script>
+
+<!-- ISOLATED ON-LOAD SIMULATION SCRIPT -->
+<script>
+(function() {
+    'use strict';
+
+    function initClassroomSampleAndBanner() {
+        // 1. Ensure first section auto-loads properly once parsed
+        if (typeof parsedSections !== 'undefined' && parsedSections.length > 0) {
+            if (typeof currentSectionIndex === 'undefined') {
+                currentSectionIndex = 0;
+            }
+            if (typeof loadTopicIndex === 'function') {
+                loadTopicIndex(0);
+            }
+            const sectionBtn = document.getElementById('sectionSelectorBtn');
+            if (sectionBtn) {
+                sectionBtn.textContent = 'Topics';
+            }
+        } else {
+            // Retry briefly if the section parser is still finishing up
+            setTimeout(initClassroomSampleAndBanner, 50);
+            return;
+        }
+
+        // 2. Stamp the clean, compact sample banner inside the app container above top controls
+        const appContainer = document.querySelector('.app-container');
+        if (appContainer && !document.getElementById('layoutSampleBanner')) {
+            const banner = document.createElement('div');
+            banner.id = 'layoutSampleBanner';
+            banner.style.cssText = `
+                position: relative;
+                z-index: 99999;
+                background: #f8fafc;
+                color: #000000;
+                border: 1px solid #cbd5e1;
+                border-radius: 4px;
+                padding: 6px 8px;
+                margin-bottom: 6px;
+                font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                font-size: 11.5px;
+                font-weight: 700;
+                text-align: center;
+                letter-spacing: 0.2px;
+                box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+                width: 100%;
+                box-sizing: border-box;
+                white-space: nowrap;
+                overflow: hidden;
+                flex-shrink: 0;
+            `;
+            banner.textContent = '⚠️ This is sample game. Select a topic to play. ⚠️';
+
+            const topBar = appContainer.querySelector('.top-bar-container');
+            if (topBar) {
+                appContainer.insertBefore(banner, topBar);
+            } else {
+                appContainer.prepend(banner);
+            }
+        }
+
+        // 3. Automatically remove the banner when any real topic is selected from the modal
+        const listContainer = document.getElementById('sectionListContainer');
+        if (listContainer && !listContainer.dataset.bannerListenerAttached) {
+            listContainer.dataset.bannerListenerAttached = 'true';
+            listContainer.addEventListener('click', (e) => {
+                const item = e.target.closest('.section-item');
+                if (item) {
+                    const banner = document.getElementById('layoutSampleBanner');
+                    if (banner) banner.remove();
+                }
+            });
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        window.addEventListener('DOMContentLoaded', initClassroomSampleAndBanner);
+    } else {
+        initClassroomSampleAndBanner();
+    }
+    
+    // Fallback trigger to guarantee execution after async data resolution
+    setTimeout(initClassroomSampleAndBanner, 200);
+})();
+</script>
+
+<style>
+.pdf-export-canvas {
+  background: #ffffff;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: #000000;
+  font-size: 10pt;
+  line-height: 1.35;
+  box-sizing: border-box;
+  width: 210mm;
+}
+.pdf-page {
+  width: 210mm;
+  min-height: 297mm;
+  max-height: 297mm;
+  padding: 6.35mm;
+  box-sizing: border-box;
+  position: relative;
+  background: #ffffff;
+  overflow: hidden;
+}
+.pdf-export-canvas h2 {
+  font-size: 10pt;
+  font-weight: bold;
+  color: #1976d2;
+  margin-bottom: 4px;
+  margin-top: 0;
+  padding-bottom: 2px;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+.pdf-export-canvas h3 {
+  font-size: 10pt;
+  font-weight: bold;
+  color: #1976d2;
+  margin-top: 4px;
+  margin-bottom: 4px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.pdf-export-canvas .quiz-exercise {
+  font-size: 10pt;
+  margin-bottom: 8px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+</style>
+
+<script>
+(function() {
+  'use strict';
+
+  let pdfModePrimed = false;
+  let libsLoadingPromise = null;
+
+  function loadScriptOnce(src) {
+    return new Promise((resolve, reject) => {
+      const existing = document.querySelector(`script[src="${src}"]`);
+      if (existing) {
+        if (existing.dataset.loaded === 'true') return resolve();
+        existing.addEventListener('load', () => resolve(), { once: true });
+        existing.addEventListener('error', () => reject(new Error(`Failed to load ${src}`)), { once: true });
+        return;
+      }
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.onload = () => {
+        s.dataset.loaded = 'true';
+        resolve();
+      };
+      s.onerror = () => reject(new Error(`Failed to load ${src}`));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function ensurePdfLibraries() {
+    if (typeof window.html2pdf === 'function' && window.pdfjsLib && window.PDFLib) {
+      return;
+    }
+    if (!libsLoadingPromise) {
+      libsLoadingPromise = Promise.all([
+        typeof window.html2pdf === 'function'
+          ? Promise.resolve()
+          : loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js'),
+        window.pdfjsLib
+          ? Promise.resolve()
+          : loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'),
+        window.PDFLib
+          ? Promise.resolve()
+          : loadScriptOnce('https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js')
+      ]);
+    }
+    await libsLoadingPromise;
+  }
+
+  function getSectionsList() {
+    if (Array.isArray(window.SCRAMBLE_SECTIONS) && window.SCRAMBLE_SECTIONS.length > 0) {
+      return window.SCRAMBLE_SECTIONS;
+    }
+    if (typeof parsedSections !== 'undefined' && Array.isArray(parsedSections) && parsedSections.length > 0) {
+      window.SCRAMBLE_SECTIONS = parsedSections;
+      return parsedSections;
+    }
+    return [];
+  }
+
+  function patchTopicModalItems() {
+    const listContainer = document.getElementById('sectionListContainer');
+    if (!listContainer) return;
+
+    const items = listContainer.querySelectorAll('.section-item');
+    items.forEach((item, idx) => {
+      if (!item.hasAttribute('data-index')) {
+        item.dataset.index = idx;
+      }
+    });
+  }
+
+  async function removeTrailingBlankPDFPages(pdfBlob) {
+    const pdfjs = window.pdfjsLib;
+    const PDFDocument = window.PDFLib && window.PDFLib.PDFDocument;
+
+    if (!pdfjs || !PDFDocument) {
+      throw new Error('PDF cleanup libraries failed to load.');
+    }
+
+    pdfjs.GlobalWorkerOptions.workerSrc =
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    const buffer = await pdfBlob.arrayBuffer();
+    const pdfjsData = new Uint8Array(buffer.slice(0));
+    const pdf = await pdfjs.getDocument({ data: pdfjsData }).promise;
+
+    const totalPages = pdf.numPages;
+    const blankPages = [];
+
+    for (let pageNum = totalPages; pageNum >= 1; pageNum--) {
+      const page = await pdf.getPage(pageNum);
+      const viewport = page.getViewport({ scale: 0.75 });
+
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      await page.render({
+        canvasContext: ctx,
+        viewport: viewport,
+        background: '#ffffff'
+      }).promise;
+
+      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      let visiblePixels = 0;
+
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i] < 245 || pixels[i + 1] < 245 || pixels[i + 2] < 245) {
+          visiblePixels++;
+          if (visiblePixels > 10) break;
+        }
+      }
+
+      if (visiblePixels <= 10) {
+        blankPages.push(pageNum - 1);
+      } else {
+        break;
+      }
+
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+
+    await pdf.destroy();
+
+    if (blankPages.length === 0 || blankPages.length >= totalPages) {
+      return pdfBlob;
+    }
+
+    const editablePDF = await PDFDocument.load(buffer.slice(0));
+    blankPages.forEach(pageIndex => {
+      editablePDF.removePage(pageIndex);
+    });
+
+    const cleanedBytes = await editablePDF.save();
+    return new Blob([cleanedBytes], { type: 'application/pdf' });
+  }
+
+  function resetPdfButton(pdfBtn) {
+    pdfBtn.style.background = '#e2e8f0';
+    pdfBtn.style.borderColor = '#cbd5e1';
+    pdfBtn.style.color = '#1e293b';
+    pdfBtn.innerHTML = '↓ PDF: <strong>OFF</strong>';
+  }
+
+  function setPdfButtonActive(pdfBtn) {
+    pdfBtn.style.background = '#dbeafe';
+    pdfBtn.style.borderColor = '#3b82f6';
+    pdfBtn.style.color = '#1e40af';
+    pdfBtn.innerHTML = '↓ PDF: <strong style="color: #1d4ed8;">ACTIVE</strong>';
+  }
+
+  function injectPdfButtonDirectly() {
+    const header = document.getElementById('sectionModalHeader');
+    if (!header) return;
+
+    patchTopicModalItems();
+
+    if (header.querySelector('.pdf-header-toggle')) return;
+
+    const pdfBtn = document.createElement('button');
+    pdfBtn.type = 'button';
+    pdfBtn.className = 'pdf-header-toggle';
+    pdfBtn.innerHTML = '↓ PDF: <strong>OFF</strong>';
+
+    pdfBtn.style.cssText = `
+      background: #e2e8f0;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-left: auto;
+      margin-right: 8px;
+      display: inline-flex;
+      align-items: center;
+      box-sizing: border-box;
+      transition: all 0.2s ease;
+    `;
+
+    const closeBtn = document.getElementById('sectionModalClose');
+    if (closeBtn) {
+      header.insertBefore(pdfBtn, closeBtn);
+    } else {
+      header.appendChild(pdfBtn);
+    }
+
+    pdfBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      pdfModePrimed = !pdfModePrimed;
+
+      if (pdfModePrimed) {
+        setPdfButtonActive(pdfBtn);
+      } else {
+        resetPdfButton(pdfBtn);
+      }
+    });
+  }
+
+  async function exportFullWorksheetToPDF(section) {
+    await ensurePdfLibraries();
+
+    let rawFilename = decodeURIComponent(window.location.pathname.split('/').pop() || 'file.html');
+    let cleanFilename = rawFilename
+      .replace(/\.html$/i, '')
+      .replace(/^[a-zA-Z0-9]+[_\-]*/, '')
+      .replace(/^[\d\-_]+/, '')
+      .replace(/_/g, ' ');
+
+    const exportContainer = document.createElement('div');
+    exportContainer.className = 'pdf-export-canvas';
+    exportContainer.style.cssText = 'width: 210mm; background: #ffffff; box-sizing: border-box;';
+
+    const currentYear = new Date().getFullYear();
+    const infoDiv = document.createElement('div');
+    infoDiv.style.cssText = 'margin-bottom: 8px; font-size: 10pt; page-break-inside: avoid;';
+    infoDiv.innerHTML = `
+      <div style="font-size: 10pt; font-weight: bold; color: #444; margin-bottom: 1px;">Perfectly Practical Printables</div>
+      <div style="font-size: 10pt; color: #666; margin-bottom: 1px;">PerfectlyPracticalEnglish@outlook.com</div>
+      <div style="font-size: 10pt; color: #666; margin-bottom: 6px;">&copy; ${currentYear} Perfectly Practical English</div>
+
+      <div style="font-size: 10pt; line-height: 1.5; margin-bottom: 8px;">
+        <div>Name ____________________</div>
+        <div>ID ____________________</div>
+        <div>Date ____________________</div>
+      </div>
+
+      <h2 style="font-size: 10pt; color: #1976d2; margin-bottom: 3px; padding-bottom: 0;">${cleanFilename}</h2>
+      <h2 style="font-size: 10pt; color: #1976d2; margin-bottom: 6px; padding-bottom: 2px;">${section.name}</h2>
+    `;
+
+    const qHeader = document.createElement('h3');
+    qHeader.style.cssText = 'font-size: 10pt; font-weight: bold; color: #1976d2; margin-top: 4px; margin-bottom: 4px; page-break-after: avoid;';
+    qHeader.textContent = 'Scramble Sentences';
+
+    const rawSentences = (section.text || '').split('\n').filter(Boolean);
+    const questionElements = [];
+    let qCount = 1;
+
+    rawSentences.forEach(s => {
+      const cleanSentenceText = s.replace(/\|/g, '');
+      const tokens = cleanSentenceText.match(/[\w'-]+|[.,!?;:"“”‘’()]/g) || [];
+      const words = tokens.filter(t => /\w/.test(t));
+
+      for (let i = words.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [words[i], words[j]] = [words[j], words[i]];
+      }
+
+      let scrambledLine = '';
+      tokens.forEach(tok => {
+        if (/\w/.test(tok)) {
+          scrambledLine += words.shift() + ' ';
+        } else {
+          scrambledLine += tok + ' ';
+        }
+      });
+
+      const exDiv = document.createElement('div');
+      exDiv.className = 'quiz-exercise';
+      exDiv.style.cssText = 'font-size: 10pt; margin-bottom: 10px; page-break-inside: avoid; break-inside: avoid;';
+      exDiv.innerHTML = `
+        <div style="font-weight: bold; margin-bottom: 2px;">${qCount}. ${scrambledLine.trim()}</div>
+        <div style="border-bottom: 1px dotted #94a3b8; height: 16px; margin-top: 2px;"></div>
+      `;
+
+      questionElements.push(exDiv);
+      qCount++;
+    });
+
+    const EXERCISES_PER_COLUMN = 10;
+    const exerciseChunks = [];
+    for (let i = 0; i < questionElements.length; i += EXERCISES_PER_COLUMN) {
+      exerciseChunks.push(questionElements.slice(i, i + EXERCISES_PER_COLUMN));
+    }
+
+    const pages = [];
+    let p1_col1 = [infoDiv, qHeader.cloneNode(true)];
+    if (exerciseChunks.length > 0) p1_col1 = p1_col1.concat(exerciseChunks[0]);
+
+    const p1_col2 = exerciseChunks.length > 1 ? [...exerciseChunks[1]] : [];
+    pages.push({ col1: p1_col1, col2: p1_col2 });
+
+    let chunkIdx = 2;
+    while (chunkIdx < exerciseChunks.length) {
+      pages.push({
+        col1: exerciseChunks[chunkIdx] || [],
+        col2: exerciseChunks[chunkIdx + 1] || []
+      });
+      chunkIdx += 2;
+    }
+
+    pages.forEach(pageData => {
+      const pageDiv = document.createElement('div');
+      pageDiv.className = 'pdf-page';
+      pageDiv.style.cssText = `
+        width: 210mm;
+        height: 297mm;
+        padding: 6.35mm;
+        box-sizing: border-box;
+        position: relative;
+        background: #ffffff;
+        overflow: hidden;
+        page-break-after: auto;
+        break-after: auto;
+      `;
+
+      const flexWrapper = document.createElement('div');
+      flexWrapper.style.cssText = 'display: flex; gap: 6mm; width: 197mm; height: 282mm; box-sizing: border-box; overflow: hidden;';
+
+      const col1Div = document.createElement('div');
+      col1Div.style.cssText = 'width: 95.5mm; height: 282mm; max-height: 282mm; overflow: hidden; box-sizing: border-box; font-size: 10pt; line-height: 1.35;';
+      pageData.col1.forEach(el => col1Div.appendChild(el.cloneNode(true)));
+      flexWrapper.appendChild(col1Div);
+
+      const col2Div = document.createElement('div');
+      col2Div.style.cssText = 'width: 95.5mm; height: 282mm; max-height: 282mm; overflow: hidden; box-sizing: border-box; font-size: 10pt; line-height: 1.35;';
+      pageData.col2.forEach(el => col2Div.appendChild(el.cloneNode(true)));
+      flexWrapper.appendChild(col2Div);
+
+      pageDiv.appendChild(flexWrapper);
+      exportContainer.appendChild(pageDiv);
+    });
+
+    exportContainer.querySelectorAll('.pdf-page').forEach(pageNode => {
+      const hasExercises = pageNode.querySelectorAll('.quiz-exercise').length > 0;
+      const hasHeadings = pageNode.querySelectorAll('h2, h3').length > 0;
+      const textContent = pageNode.innerText ? pageNode.innerText.trim() : '';
+      if (!hasExercises && !hasHeadings && textContent.length < 10) {
+        pageNode.remove();
+      }
+    });
+
+    if (window.fitPdfTextToColumns) {
+      window.fitPdfTextToColumns(exportContainer);
+    }
+
+    const opt = {
+      margin: 0,
+      filename: `EFL_Worksheet_${section.name.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`,
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2, useCORS: true, letterRendering: true },
+      pagebreak: { mode: [] },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait', putOnlyUsedFonts: true, floatPrecision: 16 }
+    };
+
+    try {
+      const pdfBlob = await window.html2pdf().set(opt).from(exportContainer).outputPdf('blob');
+      const cleanedPDF = await removeTrailingBlankPDFPages(pdfBlob);
+      const downloadURL = URL.createObjectURL(cleanedPDF);
+      const downloadLink = document.createElement('a');
+
+      downloadLink.href = downloadURL;
+      downloadLink.download = opt.filename;
+
+      document.body.appendChild(downloadLink);
+      downloadLink.click();
+      downloadLink.remove();
+
+      setTimeout(() => { URL.revokeObjectURL(downloadURL); }, 1000);
+    } catch (err) {
+      console.error('PDF Generation / Cleanup Error:', err);
+      alert('PDF ERROR:\n\n' + (err.message || err.toString()));
+    } finally {
+      exportContainer.remove();
+    }
+  }
+
+  document.addEventListener('click', (e) => {
+    const item = e.target.closest('.section-item');
+    if (!item || !pdfModePrimed) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    patchTopicModalItems();
+    const sections = getSectionsList();
+    const index = parseInt(item.dataset.index, 10);
+
+    if (isNaN(index) || !sections[index]) {
+      alert('Could not locate section data for PDF export.');
+      return;
+    }
+
+    const section = sections[index];
+    pdfModePrimed = false;
+    const pdfBtn = document.querySelector('.pdf-header-toggle');
+    if (pdfBtn) resetPdfButton(pdfBtn);
+
+    const modalRoot = document.getElementById('sectionModalRoot');
+    if (modalRoot) modalRoot.style.display = 'none';
+
+    exportFullWorksheetToPDF(section);
+  }, true);
+
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('#sectionSelectorBtn')) {
+      setTimeout(injectPdfButtonDirectly, 30);
+      setTimeout(injectPdfButtonDirectly, 100);
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', injectPdfButtonDirectly);
+  } else {
+    injectPdfButtonDirectly();
+  }
+
+  setInterval(injectPdfButtonDirectly, 400);
+})();
+</script>
+
+</body>
+</html>

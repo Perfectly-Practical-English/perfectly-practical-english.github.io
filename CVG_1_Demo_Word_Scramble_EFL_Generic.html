@@ -1,0 +1,2159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Classroom Smartboard Word Scramble Battle</title>
+<script defer src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --bg: #f4f7f6;
+  --blue: #1976d2;
+  --blue-hover: #1565c0;
+  --input-border-blue: #cfe2f7;
+  --team-a-bg: #eef6ff;
+  --team-a-border: #1976d2;
+  --team-b-bg: #fff5f5;
+  --team-b-border: #e53935;
+  --font-main: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html, body {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--bg);
+  font-family: var(--font-main);
+  color: #222;
+}
+
+/* App Container Layout */
+.app-container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+  padding: 8px;
+  box-sizing: border-box;
+}
+
+/* Top Navigation Bar */
+.top-bar-container {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 8px 8px;
+  flex-shrink: 0;
+}
+
+.top-bar-container input[type="text"],
+.top-bar-container button {
+  background: linear-gradient(145deg, #ffffff, #eaf6ff) !important;
+  color: var(--blue) !important;
+  border: 1px solid var(--input-border-blue) !important;
+  border-radius: 6px !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+  font-family: var(--font-main) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  height: 34px !important;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, transform 0.08s;
+}
+
+.top-bar-container input[type="text"] {
+  width: 100px;
+  cursor: text;
+  color: #000 !important;
+}
+
+.top-bar-container button:hover {
+  background: linear-gradient(145deg, #ffffff, #d0e8ff) !important;
+  border-color: var(--blue) !important;
+}
+
+.top-bar-container button:active {
+  transform: scale(0.96);
+}
+
+.btn-submit-all {
+  background: linear-gradient(145deg, #ff9800, #f57c00) !important;
+  color: white !important;
+}
+
+/* Main Split Arena (Landscape Split View) */
+.battle-arena {
+  display: flex;
+  flex: 1;
+  gap: 12px;
+  min-height: 0;
+}
+
+.team-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  border-radius: 8px;
+  padding: 12px;
+  box-sizing: border-box;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+  min-width: 0;
+}
+
+.team-panel.team-a {
+  border: 2px solid var(--team-a-border);
+  background: linear-gradient(180deg, #ffffff 0%, var(--team-a-bg) 100%);
+}
+
+.team-panel.team-b {
+  border: 2px solid var(--team-b-border);
+  background: linear-gradient(180deg, #ffffff 0%, var(--team-b-bg) 100%);
+}
+
+.team-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid rgba(0,0,0,0.08);
+  flex-shrink: 0;
+  justify-content: space-between;
+}
+
+.team-title {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.team-a .team-title { color: #1565c0; }
+.team-b .team-title { color: #c62828; }
+
+.sentence-tracker {
+  font-size: 13px;
+  font-weight: bold;
+  color: #666;
+  font-family: var(--font-mono);
+}
+
+.btn-stop {
+  background: #d32f2f;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 16px;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  transition: transform 0.1s, background 0.2s;
+}
+
+.btn-stop:hover:not(:disabled) {
+  background: #b71c1c;
+}
+
+.btn-stop:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.btn-stop:disabled {
+  background: #9e9e9e;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.exercise-viewport {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+  background: #ffffff;
+  border: 1px solid var(--input-border-blue);
+  border-radius: 8px;
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.sentence-row {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 90px;
+}
+
+.word-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 18px;
+  border: 2px solid var(--blue);
+  border-radius: 8px;
+  background: linear-gradient(145deg, #ffffff, #eaf6ff);
+  color: #1565c0;
+  font-size: 22px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: none;
+  box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+  transition: border-color 0.15s, transform 0.1s;
+  position: relative;
+}
+
+.word-tile.touch-dragging {
+  position: fixed;
+  z-index: 10000;
+  pointer-events: none;
+  opacity: 0.85;
+  transform: scale(1.1);
+  box-shadow: 0 8px 16px rgba(0,0,0,0.25);
+}
+
+.word-tile.selected {
+  background: #ffecb3;
+  border-color: #ffa000;
+  color: #000;
+  transform: scale(1.08);
+}
+
+.punctuation-span {
+  font-size: 24px;
+  font-weight: bold;
+  margin: 0 2px;
+  color: #333;
+}
+
+/* Result Feedback Badges */
+.status-badge {
+  display: block;
+  margin-top: 14px;
+  font-weight: bold;
+  font-size: 16px;
+  padding: 6px 16px;
+  border-radius: 6px;
+  text-align: center;
+}
+
+.status-correct { background: #e8f5e9; color: #2e7d32; border: 1px solid #a5d6a7; }
+.status-incorrect { background: #ffebee; color: #c62828; border: 1px solid #ef9a9a; }
+
+/* Bottom Control Panel & Scoreboard */
+.bottom-panel {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.scoreboard-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #fff;
+  border: 1px solid var(--input-border-blue);
+  border-radius: 8px;
+  padding: 8px 16px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+}
+
+.score-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.score-title {
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.score-val {
+  font-size: 20px;
+  font-weight: 800;
+  font-family: var(--font-mono);
+}
+
+.team-a-score { color: #1565c0; }
+.team-b-score { color: #c62828; }
+
+.bottom-actions {
+  display: flex;
+  justify-content: center;
+}
+
+.btn-next-shared {
+  width: 100%;
+  height: 42px;
+  background: linear-gradient(145deg, #4caf50, #388e3c);
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+  transition: transform 0.08s, background 0.2s;
+}
+
+.btn-next-shared:hover:not(:disabled) {
+  background: linear-gradient(145deg, #43a047, #2e7d32);
+}
+
+.btn-next-shared:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn-next-shared:disabled {
+  background: #ccc;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* Scoreboard Output Container */
+.scoreboard-output-box {
+  display: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  background: #fff;
+  border-radius: 6px;
+  padding: 8px;
+  border: 1px solid var(--input-border-blue);
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+#scrambleScoreOutput {
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  margin: 0;
+  padding: 0;
+  font-family: monospace;
+  font-weight: bold;
+}
+
+.action-buttons {
+  margin-top: 6px;
+  display: flex;
+  gap: 6px;
+}
+
+.action-buttons button {
+  flex: 1 1 0;
+  min-width: 0;
+  background: linear-gradient(145deg, #ffffff, #eaf6ff) !important;
+  color: var(--blue) !important;
+  border: 1px solid var(--input-border-blue) !important;
+  border-radius: 6px !important;
+  font-weight: bold;
+  height: 28px;
+  cursor: pointer;
+}
+
+/* Modals */
+#sectionModalRoot, #instructionsRoot {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+}
+
+#sectionModalBackdrop, #instructionsBackdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+#sectionModalContent, #instructionsModal {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(500px, 92vw);
+  max-height: min(80vh, calc(100dvh - 16px));
+  background: #fff;
+  border-radius: 12px;
+  padding: 18px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--input-border-blue);
+}
+
+#sectionModalHeader, #instructionsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--blue);
+}
+
+#sectionModalClose, #instructionsBack {
+  background: none;
+  border: none;
+  color: var(--blue);
+  font-size: 22px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#sectionListContainer, #instructionsContent {
+  overflow-y: auto;
+  flex: 1;
+}
+
+.section-item {
+  height: 32px;
+  padding: 0 10px;
+  margin-bottom: 6px;
+  background: #eaf6ff;
+  border: 1px solid var(--input-border-blue);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--blue);
+  display: flex;
+  align-items: center;
+}
+
+.section-item:hover {
+  background: #d0e8ff;
+}
+
+/* Green Neon Border */
+#green-border {
+  position: fixed;
+  inset: 0;
+  border: 10px solid #39FF14;
+  box-sizing: border-box;
+  z-index: 9999;
+  pointer-events: none;
+}
+
+#copyrightSection {
+  font-size: 10px;
+  color: #666;
+  text-align: center;
+  padding-top: 2px;
+}
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <!-- Top Navigation Bar -->
+  <div class="top-bar-container">
+    <input type="text" id="scrambleId" placeholder="ID">
+    <button id="sectionSelectorBtn" type="button">Topics</button>
+    <button id="instructionsBtn" type="button">Instructions</button>
+    <button class="btn-submit-all" id="submitAllBtn" type="button">Submit Final</button>
+  </div>
+
+  <!-- Battle Arena Split View -->
+  <div class="battle-arena">
+    <!-- Team A Panel -->
+    <div class="team-panel team-a">
+      <div class="team-header team-a-header">
+        <button class="btn-stop" id="stopTeamA" type="button">STOP A</button>
+        <span class="sentence-tracker" id="trackerA">Sent 1/10</span>
+        <span class="team-title">TEAM A</span>
+      </div>
+      <div class="exercise-viewport" id="viewportTeamA"></div>
+    </div>
+
+    <!-- Team B Panel -->
+    <div class="team-panel team-b">
+      <div class="team-header team-b-header">
+        <span class="team-title">TEAM B</span>
+        <span class="sentence-tracker" id="trackerB">Sent 1/10</span>
+        <button class="btn-stop" id="stopTeamB" type="button">STOP B</button>
+      </div>
+      <div class="exercise-viewport" id="viewportTeamB"></div>
+    </div>
+  </div>
+
+  <!-- Bottom Panel & Scoreboard -->
+  <div class="bottom-panel">
+    <div class="scoreboard-bar">
+      <div class="score-box">
+        <span class="score-title team-a-score">Team A Score:</span>
+        <span class="score-val team-a-score" id="scoreDisplayA">0 / 0 (0%)</span>
+      </div>
+      <div class="score-box">
+        <span class="score-title team-b-score">Team B Score:</span>
+        <span class="score-val team-b-score" id="scoreDisplayB">0 / 0 (0%)</span>
+      </div>
+    </div>
+
+    <div class="bottom-actions">
+      <button class="btn-next-shared" id="nextSharedBtn" type="button" disabled>Next Sentence</button>
+    </div>
+
+    <!-- Scoreboard Output Box -->
+    <div class="scoreboard-output-box" id="scrambleScoreboardBox">
+      <pre id="scrambleScoreOutput"></pre>
+      <div class="action-buttons" id="scoreboardBtns">
+        <button id="scrambleCopyBtn" type="button">Copy</button>
+        <button id="scrambleDownloadTextBtn" type="button">↓TXT</button>
+        <button id="scrambleDownloadPngBtn" type="button">↓PNG</button>
+      </div>
+    </div>
+
+    <div id="copyrightSection">
+      &copy; <span id="currentYear"></span> Perfectly Practical English
+    </div>
+  </div>
+</div>
+
+<!-- Section Selection Modal -->
+<div id="sectionModalRoot">
+  <div id="sectionModalBackdrop"></div>
+  <div id="sectionModalContent">
+    <div id="sectionModalHeader">
+      <span>Topics</span>
+      <button id="sectionModalClose" type="button">✕</button>
+    </div>
+    <div id="sectionListContainer"></div>
+  </div>
+</div>
+
+<!-- Instructions Modal -->
+<div id="instructionsRoot">
+  <div id="instructionsBackdrop"></div>
+  <div id="instructionsModal">
+    <div id="instructionsHeader">
+      <span>Instructions</span>
+      <button id="instructionsBack" type="button">✕</button>
+    </div>
+    <div id="instructionsContent"></div>
+  </div>
+</div>
+
+<script>
+  document.getElementById('currentYear').textContent = new Date().getFullYear();
+</script>
+
+<script>
+const scrambleQuestionsSource = `
+
+~Unit 6 Sports Collocations & Preferences
+I |go| swimming in the pool.
+We |play| basketball at school.
+She |does| yoga every morning.
+They |go| jogging in the park.
+He |plays| tennis with his friend.
+My sister |does| karate on Mondays.
+We |go| hiking in the mountains.
+They |play| volleyball on the court.
+I |do| dancing at home.
+He |goes| skiing in winter.
+We |play| table tennis after class.
+She |does| gymnastics very well.
+I |love| doing yoga. It's fun!
+He |can't stand| playing golf. It's boring for him.
+My friends and I |enjoy| going bowling.
+She is really |into| playing badminton.
+I |want| to try surfing this summer.
+We |prefer| football to cricket.
+I |don't| care about boxing.
+They have fun |going| sailing together.
+
+~Determiners
+I saw |a| cat in the garden.
+She wants |some| water.
+There isn’t |any| milk left.
+He bought |an| umbrella.
+We need |more| time.
+She has |few| friends here.
+I don’t have |much| money.
+They own |several| houses.
+He ate |the| apple.
+She found |this| book helpful.
+
+
+~Nouns
+The |dog| barked loudly.
+Her |happiness| was obvious.
+The |children| are playing.
+That |city| is very old.
+His |advice| was useful.
+The |team| is winning.
+She opened the |box|.
+We visited the |museum|.
+The |teacher| arrived early.
+Music gives me |joy|.
+
+
+~Pronouns
+|She| is my best friend.
+This gift is |mine|.
+I spoke to |him|.
+|They| are waiting outside.
+The book belongs to |her|.
+I hurt |myself|.
+|We| are ready.
+Give it to |them|.
+That seat is |yours|.
+He blamed |himself|.
+
+
+~Indefinite Pronouns
+|Everyone| was excited.
+|Someone| is at the door.
+|Nothing| makes sense.
+|Anybody| can join.
+|Each| has a ticket.
+|Nobody| knows the answer.
+|Something| smells strange.
+|All| were invited.
+|One| must be careful.
+|Everything| is ready.
+
+
+~Verbs
+I |run| every morning.
+She |wrote| a letter.
+They |are playing| outside.
+He |has finished| his work.
+We |eat| dinner at six.
+She |opened| the door.
+I |will call| you later.
+They |were waiting| patiently.
+He |fixes| cars.
+We |have seen| it before.
+
+
+~State Verbs
+I |know| the answer.
+She |likes| chocolate.
+He |believes| you.
+We |own| this house.
+I |understand| the problem.
+She |hates| noise.
+They |prefer| coffee.
+He |needs| help.
+I |remember| her name.
+She |loves| music.
+
+
+~Present Simple
+I |work| on Mondays.
+She |teaches| English.
+They |live| nearby.
+He |plays| chess.
+We |study| at night.
+She |reads| daily.
+I |wake| early.
+They |watch| TV often.
+He |drives| carefully.
+We |eat| together.
+
+
+~Have Got
+I |have got| a bike.
+She |has got| a dog.
+We |have got| time.
+He |has got| an idea.
+They |have got| tickets.
+I |haven’t got| money.
+She |hasn’t got| keys.
+Have you |got| a pen?
+He |has got| a cold.
+We |have got| plans.
+
+
+~Verb To Be
+I |am| ready.
+She |is| happy.
+They |are| here.
+He |was| tired.
+We |were| late.
+It |is| cold.
+I |am not| angry.
+She |isn’t| home.
+They |aren’t| ready.
+He |wasn’t| sure.
+
+
+~State-of-Being Linking Verbs
+She |is| calm.
+He |seems| tired.
+They |remain| silent.
+I |feel| confident.
+The room |looks| clean.
+She |became| angry.
+He |stayed| quiet.
+The food |tastes| good.
+She |appears| nervous.
+The plan |sounds| risky.
+
+
+~Sensory Linking Verbs
+The soup |smells| good.
+She |looks| happy.
+The music |sounds| loud.
+The cake |tastes| sweet.
+The fabric |feels| soft.
+He |looks| tired.
+The air |smells| fresh.
+The idea |sounds| strange.
+The pillow |feels| hard.
+The coffee |tastes| bitter.
+
+
+~Present Continuous
+I |am studying| now.
+She |is cooking| dinner.
+They |are playing| outside.
+He |is working| late.
+We |are waiting| here.
+She |is reading| quietly.
+I |am listening| carefully.
+They |are watching| TV.
+He |is driving| fast.
+We |are learning| grammar.
+
+
+~Present Perfect
+I |have finished| my work.
+She |has visited| Rome.
+They |have seen| it.
+He |has broken| it.
+We |have learned| a lot.
+She |has lost| her keys.
+I |have eaten| already.
+They |have arrived| early.
+He |has written| a book.
+We |have tried| that.
+
+
+~Present Perfect Continuous
+I |have been studying| all day.
+She |has been working| hard.
+They |have been waiting| long.
+He |has been running| outside.
+We |have been learning| English.
+She |has been cooking| since noon.
+I |have been reading| for hours.
+They |have been traveling| a lot.
+He |has been fixing| cars.
+We |have been practicing| daily.
+
+
+~Past Simple
+I |walked| home.
+She |called| me.
+They |left| early.
+He |won| the game.
+We |studied| together.
+She |found| it.
+I |ate| lunch.
+They |watched| TV.
+He |drove| fast.
+We |slept| well.
+
+~Past Continuous
+I |was walking| home.
+She |was cooking| dinner.
+They |were playing| outside.
+He |was working| late.
+We |were studying| together.
+She |was reading| quietly.
+I |was listening| carefully.
+They |were waiting| patiently.
+He |was driving| fast.
+We |were sleeping| deeply.
+
+
+~Past Perfect
+I |had finished| before noon.
+She |had left| early.
+They |had seen| it before.
+He |had eaten| already.
+We |had studied| enough.
+She |had forgotten| his name.
+I |had cleaned| the room.
+They |had arrived| early.
+He |had written| the letter.
+We |had decided| already.
+
+
+~Future Simple
+I |will call| you later.
+She |will help| us.
+They |will arrive| soon.
+He |will finish| today.
+We |will start| tomorrow.
+She |will explain| everything.
+I |will try| again.
+They |will win| easily.
+He |will return| soon.
+We |will meet| later.
+
+
+~Going to for the Future
+I |am going to study| tonight.
+She |is going to travel| abroad.
+They |are going to move| soon.
+He |is going to start| work.
+We |are going to eat| out.
+She |is going to buy| a car.
+I |am going to rest| today.
+They |are going to visit| us.
+He |is going to fix| it.
+We |are going to learn| more.
+
+
+~Adjectives
+It is a |big| house.
+She has |beautiful| eyes.
+They bought a |new| car.
+He wore a |black| jacket.
+We saw an |interesting| movie.
+She felt |happy| today.
+It was a |cold| night.
+He gave a |quick| answer.
+They live in a |quiet| area.
+She made a |delicious| meal.
+
+
+~Intensifiers
+It is |very| cold.
+She is |extremely| tired.
+They are |really| happy.
+He was |too| angry.
+We are |quite| ready.
+She felt |so| excited.
+It is |absolutely| perfect.
+They were |very| late.
+He spoke |really| loudly.
+She was |too| nervous.
+
+
+~Yes/No Questions
+|Are| you ready?
+|Is| she home?
+|Did| they arrive?
+|Was| he late?
+|Have| we finished?
+|Can| you help?
+|Will| she come?
+|Do| they know?
+|Has| he left?
+|Were| we wrong?
+
+
+~Wh-Questions
+|What| is your name?
+|Where| do you live?
+|When| did they arrive?
+|Why| are you late?
+|Who| called you?
+|How| does it work?
+|Which| one is yours?
+|Whose| bag is this?
+|How many| students came?
+|What time| is it?
+
+
+~Conjunctions
+I stayed home |because| it rained.
+She called |and| apologized.
+He was tired |but| happy.
+We waited |so| we were late.
+They tried |although| it was hard.
+I ran |and| fell.
+She studied |because| she cared.
+He wanted tea |but| chose coffee.
+We hurried |so| we wouldn’t miss it.
+They stayed |although| it was late.
+
+
+~Modal Verbs
+I |can| swim.
+She |must| leave now.
+They |should| listen.
+He |may| arrive late.
+We |have to| work.
+She |could| help.
+I |might| go later.
+They |must| finish today.
+He |should| apologize.
+We |can| try again.
+
+
+~Conditionals
+If it rains, I |will stay| home.
+If I study, I |will pass|.
+If she calls, we |will answer|.
+If they hurry, they |will arrive| early.
+If he tries, he |will succeed|.
+If we leave now, we |will be| on time.
+If you ask, I |will help|.
+If it breaks, we |will fix| it.
+If she agrees, we |will start|.
+If they win, they |will celebrate|.
+
+
+~Passive Voice
+The letter |was written| yesterday.
+The cake |was eaten| quickly.
+The room |was cleaned| well.
+The song |was sung| loudly.
+The car |was fixed| today.
+The book |was read| twice.
+The window |was broken| accidentally.
+The work |was finished| early.
+The house |was built| recently.
+The rules |were explained| clearly.
+
+
+~Question Tags
+You are ready, |aren’t you|?
+She is here, |isn’t she|?
+They arrived late, |didn’t they|?
+He can swim, |can’t he|?
+We were right, |weren’t we|?
+She likes it, |doesn’t she|?
+They will come, |won’t they|?
+He finished early, |didn’t he|?
+We can start, |can’t we|?
+She was tired, |wasn’t she|?
+
+
+~Cause/Effect
+I stayed home |because| it rained.
+She studied hard, |so| she passed.
+They were tired |because| they worked late.
+He missed the bus, |so| he was late.
+We left early |because| it was dark.
+She practiced, |so| she improved.
+They stayed inside |because| it snowed.
+He forgot, |so| he apologized.
+We rushed |because| time was short.
+She smiled, |so| we relaxed.
+
+
+~Contrast/Contradiction
+He tried, |but| failed.
+She was tired, |yet| continued.
+They left early |although| it was fun.
+I like coffee, |but| prefer tea.
+She smiled |although| she was sad.
+He studied, |but| didn’t pass.
+They stayed, |yet| complained.
+We went out |although| it rained.
+She agreed, |but| hesitated.
+He helped, |yet| complained.
+
+
+~Frequency
+I |always| wake early.
+She |usually| eats lunch.
+They |often| travel.
+He |sometimes| forgets.
+We |rarely| argue.
+She |never| lies.
+I |often| read.
+They |usually| arrive on time.
+He |sometimes| cooks.
+We |always| try.
+
+
+~Intensity/Emphasis
+I |do| understand.
+She |did| try hard.
+They |really| care.
+He |does| know the answer.
+We |absolutely| agree.
+She |so| wants this.
+I |really| mean it.
+They |definitely| tried.
+He |truly| believes.
+We |certainly| agree.
+
+
+~Focus/Limitation
+I |only| asked once.
+She |just| arrived.
+They |only| wanted help.
+He |just| finished.
+We |only| need time.
+She |just| called.
+I |only| meant well.
+They |just| left.
+He |only| tried once.
+We |just| started.
+
+
+~Certainty/Probability
+It |must| be true.
+She |might| come later.
+They |will| arrive soon.
+He |could| be right.
+We |may| win.
+She |must| know.
+I |might| try.
+They |probably| forgot.
+He |will| succeed.
+We |could| help.
+
+
+~Deduction
+He |must| be tired.
+She |can’t| be serious.
+They |must| have left.
+He |can’t| know yet.
+We |must| be late.
+She |can’t| have done it.
+They |must| be home.
+He |can’t| understand.
+We |must| be careful.
+She |can’t| forget.
+
+
+~Obligation/Permission/Ability
+I |must| finish this.
+She |can| leave now.
+They |have to| work.
+He |may| stay.
+We |can| help.
+She |must| obey.
+I |am able to| swim.
+They |may| enter.
+He |has to| decide.
+We |can| try.
+
+
+~Similarity/Difference
+This is |like| that.
+She acts |similar to| her sister.
+They think |differently|.
+He works |unlike| me.
+We reacted |the same way|.
+She looks |like| her mother.
+They behave |differently|.
+He answered |similarly|.
+We think |differently|.
+She dresses |like| me.
+
+
+~Manner
+She spoke |politely|.
+He worked |carefully|.
+They moved |slowly|.
+I answered |honestly|.
+She smiled |warmly|.
+He reacted |quickly|.
+We listened |attentively|.
+They walked |quietly|.
+I drove |carefully|.
+She replied |calmly|.
+
+
+~Direction/Movement
+He walked |toward| me.
+She ran |into| the room.
+They moved |away from| danger.
+I went |to| school.
+He climbed |up| the hill.
+We walked |through| the park.
+She jumped |over| the fence.
+They came |back| home.
+I moved |forward|.
+He ran |across| the field.
+
+
+~Place/Location
+The keys are |on| the table.
+She lives |in| Paris.
+They met |at| school.
+The cat is |under| the chair.
+He stayed |inside| the house.
+We waited |outside|.
+The bag is |next to| the door.
+She stood |near| me.
+They sat |behind| us.
+I stayed |here|.
+
+
+~Adding Ideas
+She sings |and| dances.
+I like coffee |and| tea.
+He called |and| apologized.
+We studied |and| practiced.
+She bought apples |and| oranges.
+They laughed |and| talked.
+I wrote |and| revised.
+He cooked |and| cleaned.
+We planned |and| prepared.
+She listened |and| learned.
+
+`;
+
+let parsedSections = [];
+let currentSectionIndex = 0;
+let currentSentencesRaw = [];
+
+let currentIndex = 0;
+let checkedA = [];
+let checkedB = [];
+let scoreA = 0;
+let scoreB = 0;
+
+function parseSections(raw) {
+  return raw
+    .split(/\n(?=~)/)
+    .map(b => b.trim())
+    .filter(b => b.startsWith("~"))
+    .map(block => {
+      const lines = block.split('\n');
+      const name = lines.shift().replace(/^~+/, '').trim();
+      const text = lines.join('\n').trim();
+      return { name, text };
+    });
+}
+
+parsedSections = parseSections(scrambleQuestionsSource);
+
+// True Independent Multi-Touch Drag-and-Drop & Tap-Swap Support
+function setupTrueMultiTouchInteractions(container, teamKey) {
+  const activeTouches = new Map(); // touchId -> { tile, clone, offsetX, offsetY }
+
+  container.addEventListener('touchstart', (e) => {
+    if (isTeamLocked(teamKey)) return;
+    
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const touch = e.changedTouches[i];
+      const tile = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('.word-tile');
+      
+      if (tile && container.contains(tile)) {
+        e.preventDefault();
+        const rect = tile.getBoundingClientRect();
+        
+        // Store active touch state for this specific finger
+        activeTouches.set(touch.identifier, {
+          tile: tile,
+          startX: touch.clientX,
+          startY: touch.clientY,
+          hasMoved: false,
+          clone: null,
+          rect: rect
+        });
+      }
+    }
+  }, { passive: false });
+
+  container.addEventListener('touchmove', (e) => {
+    if (isTeamLocked(teamKey)) return;
+
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const touch = e.changedTouches[i];
+      const state = activeTouches.get(touch.identifier);
+      if (!state) continue;
+
+      e.preventDefault();
+      const dx = touch.clientX - state.startX;
+      const dy = touch.clientY - state.startY;
+
+      // If moved past threshold, create floating drag clone
+      if (!state.hasMoved && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
+        state.hasMoved = true;
+        state.tile.style.opacity = '0.4';
+
+        const clone = state.tile.cloneNode(true);
+        clone.className = 'word-tile touch-dragging';
+        clone.style.width = state.rect.width + 'px';
+        clone.style.height = state.rect.height + 'px';
+        clone.style.left = (state.rect.left) + 'px';
+        clone.style.top = (state.rect.top) + 'px';
+        document.body.appendChild(clone);
+        state.clone = clone;
+      }
+
+      if (state.hasMoved && state.clone) {
+        state.clone.style.left = (state.rect.left + dx) + 'px';
+        state.clone.style.top = (state.rect.top + dy) + 'px';
+      }
+    }
+  }, { passive: false });
+
+  const handleTouchEndOrCancel = (e) => {
+    if (isTeamLocked(teamKey)) return;
+
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const touch = e.changedTouches[i];
+      const state = activeTouches.get(touch.identifier);
+      if (!state) continue;
+
+      if (state.hasMoved) {
+        // Find drop target under finger
+        const dropTarget = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('.word-tile');
+        if (dropTarget && dropTarget !== state.tile && container.contains(dropTarget)) {
+          const tmp = state.tile.textContent;
+          state.tile.textContent = dropTarget.textContent;
+          dropTarget.textContent = tmp;
+        }
+        state.tile.style.opacity = '1';
+        if (state.clone) state.clone.remove();
+      } else {
+        // Tap-to-swap behavior for precise touch selection
+        const allTilesInRow = Array.from(container.querySelectorAll('.word-tile'));
+        const currentlySelected = container.querySelector('.word-tile.selected');
+
+        if (!currentlySelected) {
+          state.tile.classList.add('selected');
+        } else if (currentlySelected === state.tile) {
+          state.tile.classList.remove('selected');
+        } else {
+          const tmp = currentlySelected.textContent;
+          currentlySelected.textContent = state.tile.textContent;
+          state.tile.textContent = tmp;
+          currentlySelected.classList.remove('selected');
+        }
+      }
+
+      activeTouches.delete(touch.identifier);
+    }
+  };
+
+  container.addEventListener('touchend', handleTouchEndOrCancel);
+  container.addEventListener('touchcancel', handleTouchEndOrCancel);
+
+  // Mouse support fallback for desktop testing
+  let selectedTile = null;
+  container.addEventListener('click', (e) => {
+    if (isTeamLocked(teamKey)) return;
+    const tile = e.target.closest('.word-tile');
+    if (!tile) return;
+
+    if (!selectedTile) {
+      selectedTile = tile;
+      tile.classList.add('selected');
+    } else if (selectedTile === tile) {
+      selectedTile.classList.remove('selected');
+      selectedTile = null;
+    } else {
+      const tmp = selectedTile.textContent;
+      selectedTile.textContent = tile.textContent;
+      tile.textContent = tmp;
+      selectedTile.classList.remove('selected');
+      selectedTile = null;
+    }
+  });
+}
+
+function isTeamLocked(teamKey) {
+  return teamKey === 'A' ? !!checkedA[currentIndex] : !!checkedB[currentIndex];
+}
+
+function renderSentenceForTeam(teamKey) {
+  const isTeamA = teamKey === 'A';
+  const viewport = document.getElementById(isTeamA ? 'viewportTeamA' : 'viewportTeamB');
+  const tracker = document.getElementById(isTeamA ? 'trackerA' : 'trackerB');
+  const stopBtn = document.getElementById(isTeamA ? 'stopTeamA' : 'stopTeamB');
+
+  tracker.textContent = `Sent ${Math.min(currentIndex + 1, currentSentencesRaw.length)}/${currentSentencesRaw.length}`;
+  viewport.innerHTML = "";
+
+  if (currentIndex >= currentSentencesRaw.length) {
+    viewport.innerHTML = `<div style="font-size:18px; font-weight:bold; color:#4caf50;">Section Finished!</div>`;
+    stopBtn.disabled = true;
+    return;
+  }
+
+  const sentenceText = currentSentencesRaw[currentIndex];
+  const row = document.createElement('div');
+  row.className = 'sentence-row';
+
+  const tokens = sentenceText.match(/[\w'-]+|[.,!?;:"“”‘’()]/g) || [];
+  const wordTokens = tokens.filter(t => /\w/.test(t));
+  const scrambledWords = [...wordTokens].sort((a, b) => a.localeCompare(b));
+
+  tokens.forEach(tok => {
+    if (/\w/.test(tok)) {
+      const tile = document.createElement('span');
+      tile.className = 'word-tile';
+      tile.textContent = scrambledWords.shift();
+      row.appendChild(tile);
+    } else {
+      const punct = document.createElement('span');
+      punct.className = 'punctuation-span';
+      punct.textContent = tok;
+      row.appendChild(punct);
+    }
+  });
+
+  viewport.appendChild(row);
+
+  const checkRecord = isTeamA ? checkedA[currentIndex] : checkedB[currentIndex];
+  stopBtn.disabled = !!checkRecord;
+
+  if (checkRecord) {
+    displayResultBadge(viewport, checkRecord.isCorrect);
+  }
+}
+
+function displayResultBadge(viewport, isCorrect) {
+  const badge = document.createElement('span');
+  badge.className = `status-badge ${isCorrect ? 'status-correct' : 'status-incorrect'}`;
+  badge.textContent = isCorrect ? '✓ Correct' : '✗ Incorrect';
+  viewport.appendChild(badge);
+}
+
+function loadTopicIndex(index) {
+  if (index < 0 || index >= parsedSections.length) return;
+  currentSectionIndex = index;
+  const section = parsedSections[index];
+  document.getElementById('sectionSelectorBtn').textContent = section.name;
+
+  currentSentencesRaw = section.text.split('\n').filter(Boolean);
+  
+  currentIndex = 0;
+  checkedA = new Array(currentSentencesRaw.length).fill(null);
+  checkedB = new Array(currentSentencesRaw.length).fill(null);
+  scoreA = 0;
+  scoreB = 0;
+
+  document.getElementById('nextSharedBtn').disabled = true;
+
+  renderSentenceForTeam('A');
+  renderSentenceForTeam('B');
+  updateScoreboardDisplays();
+}
+
+function evaluateCurrentSentence(teamKey) {
+  const isTeamA = teamKey === 'A';
+  if (currentIndex >= currentSentencesRaw.length) return;
+
+  const viewport = document.getElementById(isTeamA ? 'viewportTeamA' : 'viewportTeamB');
+  const userWords = Array.from(viewport.querySelectorAll('.word-tile')).map(t => t.textContent.trim());
+  const originalTokens = currentSentencesRaw[currentIndex].match(/[\w'-]+|[.,!?;:"“”‘’()]/g) || [];
+  const targetWords = originalTokens.filter(t => /\w/.test(t));
+
+  const isCorrect = userWords.length === targetWords.length &&
+                    userWords.every((w, wIdx) => w === targetWords[wIdx]);
+
+  if (isTeamA) {
+    checkedA[currentIndex] = { isCorrect };
+    if (isCorrect) scoreA++;
+  } else {
+    checkedB[currentIndex] = { isCorrect };
+    if (isCorrect) scoreB++;
+  }
+
+  document.getElementById(isTeamA ? 'stopTeamA' : 'stopTeamB').disabled = true;
+  displayResultBadge(viewport, isCorrect);
+  updateScoreboardDisplays();
+
+  const evaluatedA = !!checkedA[currentIndex];
+  const evaluatedB = !!checkedB[currentIndex];
+  const correctA = checkedA[currentIndex]?.isCorrect;
+  const correctB = checkedB[currentIndex]?.isCorrect;
+
+  if (correctA || correctB || (evaluatedA && evaluatedB)) {
+    document.getElementById('nextSharedBtn').disabled = false;
+  }
+}
+
+function goToNextSentence() {
+  if (currentIndex < currentSentencesRaw.length) {
+    currentIndex++;
+    renderSentenceForTeam('A');
+    renderSentenceForTeam('B');
+    document.getElementById('nextSharedBtn').disabled = true;
+  }
+}
+
+function updateScoreboardDisplays() {
+  const total = currentSentencesRaw.length;
+  const pctA = total ? Math.round((scoreA / total) * 100) : 0;
+  const pctB = total ? Math.round((scoreB / total) * 100) : 0;
+
+  document.getElementById('scoreDisplayA').textContent = `${scoreA} / ${total} (${pctA}%)`;
+  document.getElementById('scoreDisplayB').textContent = `${scoreB} / ${total} (${pctB}%)`;
+}
+
+function getScoreboardFilename(extension) {
+  const scoreOutput = document.getElementById('scrambleScoreOutput');
+  if (scoreOutput && scoreOutput.textContent.trim()) {
+    let firstLine = scoreOutput.textContent.split('\n')[0];
+    let baseName = firstLine
+      .replace(/\|/g, '_')
+      .replace(/\s+/g, '_')
+      .replace(/[:\/]/g, '-');
+    return baseName + '.' + extension;
+  }
+  return 'scoreboard.' + extension;
+}
+
+async function submitFinalScores() {
+  const total = currentSentencesRaw.length;
+  if (total === 0) return;
+
+  const currentFile = window.location.pathname.split('/').pop() || 'unknown.html';
+  const filenameWithoutExt = currentFile.replace(/\.[^/.]+$/, "").split('?')[0];
+
+  const rawId = document.getElementById('scrambleId').value.trim() || 'Guest';
+  const sectionName = parsedSections[currentSectionIndex]?.name || 'Scramble';
+  const now = new Date();
+  const pad = n => n.toString().padStart(2,'0');
+  const dateStr = `${pad(now.getDate())}/${pad(now.getMonth()+1)}/${now.getFullYear()}`;
+  const timeStr = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  
+  const pctA = Math.round((scoreA / total) * 100) + '%';
+  const pctB = Math.round((scoreB / total) * 100) + '%';
+
+  const scoreText = `${filenameWithoutExt}|${sectionName}|ID_${rawId}|${dateStr}|${timeStr}|TeamA_${scoreA}/${total}_${pctA}|TeamB_${scoreB}/${total}_${pctB}`;
+
+  const scoreOutput = document.getElementById('scrambleScoreOutput');
+  scoreOutput.textContent += (scoreOutput.textContent ? '\n' : '') + scoreText;
+  document.getElementById('scrambleScoreboardBox').style.display = 'block';
+
+  if (window.supabaseClient) {
+    try {
+      await window.supabaseClient.from("scoreboard_raw").insert([{ result_text: scoreText }]);
+    } catch(e) {
+      console.error("Supabase upload error:", e);
+    }
+  }
+}
+
+document.getElementById('scrambleCopyBtn').addEventListener('click', () => {
+  navigator.clipboard.writeText(document.getElementById('scrambleScoreOutput').textContent).then(() => alert('Copied to clipboard!'));
+});
+
+document.getElementById('scrambleDownloadTextBtn').addEventListener('click', () => {
+  const textContent = document.getElementById('scrambleScoreOutput').textContent;
+  const safeFilename = getScoreboardFilename('txt');
+  const blob = new Blob([textContent], { type: 'text/plain' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = safeFilename;
+  link.click();
+});
+
+document.getElementById('scrambleDownloadPngBtn').addEventListener('click', () => {
+  const resultEl = document.getElementById('scrambleScoreOutput');
+  const safeFilename = getScoreboardFilename('png');
+
+  const wrapper = document.createElement('div');
+  wrapper.style.background = '#ffffff';
+  wrapper.style.padding = '10px';
+  wrapper.style.display = 'inline-block';
+  wrapper.style.fontFamily = getComputedStyle(resultEl).fontFamily;
+  wrapper.style.fontSize = getComputedStyle(resultEl).fontSize;
+  wrapper.style.color = getComputedStyle(resultEl).color;
+
+  const clone = resultEl.cloneNode(true);
+  wrapper.appendChild(clone);
+  document.body.appendChild(wrapper);
+
+  html2canvas(wrapper, { backgroundColor: '#ffffff' }).then(canvas => {
+    const link = document.createElement('a');
+    link.href = canvas.toDataURL('image/png');
+    link.download = safeFilename;
+    link.click();
+    document.body.removeChild(wrapper);
+  });
+});
+
+const modalRoot = document.getElementById("sectionModalRoot");
+const listContainer = document.getElementById("sectionListContainer");
+
+function openSectionModal() {
+  listContainer.innerHTML = "";
+  parsedSections.forEach((sec, idx) => {
+    const item = document.createElement("div");
+    item.className = "section-item";
+    item.textContent = sec.name;
+    item.addEventListener("click", () => {
+      loadTopicIndex(idx);
+      closeSectionModal();
+    });
+    listContainer.appendChild(item);
+  });
+  modalRoot.style.display = "block";
+}
+
+function closeSectionModal() {
+  modalRoot.style.display = "none";
+}
+
+document.getElementById("sectionSelectorBtn").onclick = openSectionModal;
+document.getElementById("sectionModalClose").onclick = closeSectionModal;
+document.getElementById("sectionModalBackdrop").onclick = closeSectionModal;
+
+const instructionsRoot = document.getElementById("instructionsRoot");
+document.getElementById("instructionsBtn").onclick = () => {
+  document.getElementById("instructionsContent").innerHTML = `
+    <h3>Classroom Smartboard Scramble Battle</h3>
+    <p>• True Multi-Touch: Multiple students can drag and swap tiles simultaneously on both sides.</p>
+    <p>• Team A's <strong>STOP A</strong> button is conveniently located on the far left.</p>
+    <p>• Click <strong>STOP A</strong> or <strong>STOP B</strong> to check the current sentence.</p>
+    <p>• The shared <strong>Next Sentence</strong> button unlocks once a correct answer is given.</p>
+  `;
+  instructionsRoot.style.display = "block";
+};
+document.getElementById("instructionsBack").onclick = () => instructionsRoot.style.display = "none";
+document.getElementById("instructionsBackdrop").onclick = () => instructionsRoot.style.display = "none";
+
+document.getElementById('stopTeamA').onclick = () => evaluateCurrentSentence('A');
+document.getElementById('stopTeamB').onclick = () => evaluateCurrentSentence('B');
+
+document.getElementById('nextSharedBtn').onclick = goToNextSentence;
+document.getElementById('submitAllBtn').onclick = submitFinalScores;
+
+// Attach True Multi-Touch Handlers to Viewports
+setupTrueMultiTouchInteractions(document.getElementById('viewportTeamA'), 'A');
+setupTrueMultiTouchInteractions(document.getElementById('viewportTeamB'), 'B');
+
+window.addEventListener('DOMContentLoaded', () => {
+  if (parsedSections.length > 0) {
+    loadTopicIndex(0);
+  }
+});
+</script>
+
+<script>
+window.supabaseClient = window.supabase?.createClient(
+  'https://etwwriloppklhhkmswpr.supabase.co',
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV0d3dyaWxvcHBrbGhoa21zd3ByIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg1NDM3NTcsImV4cCI6MjA5NDExOTc1N30.rmquTqYW6WqS7jZUbHM_gWecka3jkiWzYb14eJ10hpQ'
+);
+</script>
+
+<script>
+const borderDiv = document.createElement("div");
+borderDiv.id = "green-border";
+document.body.appendChild(borderDiv);
+</script>
+
+<script>
+(function() {
+    'use strict';
+
+    function initClassroomSampleAndBanner() {
+        // 1. Ensure first section auto-loads properly once parsed
+        if (typeof parsedSections !== 'undefined' && parsedSections.length > 0) {
+            if (typeof currentSectionIndex === 'undefined') {
+                currentSectionIndex = 0;
+            }
+            if (typeof loadTopicIndex === 'function') {
+                loadTopicIndex(0);
+            }
+            const sectionBtn = document.getElementById('sectionSelectorBtn');
+            if (sectionBtn) {
+                sectionBtn.textContent = 'Topics';
+            }
+        } else {
+            // Retry briefly if the section parser is still finishing up
+            setTimeout(initClassroomSampleAndBanner, 50);
+            return;
+        }
+
+        // 2. Stamp the clean, compact sample banner inside the app container above top controls
+        const appContainer = document.querySelector('.app-container');
+        if (appContainer && !document.getElementById('layoutSampleBanner')) {
+            const banner = document.createElement('div');
+            banner.id = 'layoutSampleBanner';
+            banner.style.cssText = `
+                position: relative;
+                z-index: 99999;
+                background: #f8fafc;
+                color: #000000;
+                border: 1px solid #cbd5e1;
+                border-radius: 4px;
+                padding: 6px 8px;
+                margin-bottom: 6px;
+                font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                font-size: 11.5px;
+                font-weight: 700;
+                text-align: center;
+                letter-spacing: 0.2px;
+                box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+                width: 100%;
+                box-sizing: border-box;
+                white-space: nowrap;
+                overflow: hidden;
+                flex-shrink: 0;
+            `;
+            banner.textContent = '⚠️ This is sample game. Select a topic to play. ⚠️';
+
+            const topBar = appContainer.querySelector('.top-bar-container');
+            if (topBar) {
+                appContainer.insertBefore(banner, topBar);
+            } else {
+                appContainer.prepend(banner);
+            }
+        }
+
+        // 3. Automatically remove the banner when any real topic is selected from the modal
+        const listContainer = document.getElementById('sectionListContainer');
+        if (listContainer && !listContainer.dataset.bannerListenerAttached) {
+            listContainer.dataset.bannerListenerAttached = 'true';
+            listContainer.addEventListener('click', (e) => {
+                const item = e.target.closest('.section-item');
+                if (item) {
+                    const banner = document.getElementById('layoutSampleBanner');
+                    if (banner) banner.remove();
+                }
+            });
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        window.addEventListener('DOMContentLoaded', initClassroomSampleAndBanner);
+    } else {
+        initClassroomSampleAndBanner();
+    }
+    
+    // Fallback trigger to guarantee execution after async data resolution
+    setTimeout(initClassroomSampleAndBanner, 200);
+})();
+</script>
+
+<script>
+(function() {
+    'use strict';
+
+    // 1. Block Right-Click Context Menus
+    document.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+    });
+
+    // 2. Block Keyboard Shortcuts (F12, Ctrl+Shift+I, Ctrl+Shift+J, Ctrl+U, Ctrl+S, Ctrl+P)
+    document.addEventListener('keydown', function(e) {
+        if (
+            e.key === 'F12' ||
+            (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'i' || e.key === 'J' || e.key === 'j' || e.key === 'C' || e.key === 'c')) ||
+            (e.ctrlKey && (e.key === 'U' || e.key === 'u' || e.key === 'S' || e.key === 's' || e.key === 'P' || e.key === 'p'))
+        ) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+    });
+
+    // 3. Intercept and block programmatic window.open popups
+    window.open = function() {
+        console.warn("Blocked a window.open() attempt.");
+        return null;
+    };
+
+    // 4. Force all links to open in the same window (_self) and block middle-clicks
+    document.addEventListener('click', function(e) {
+        const link = e.target.closest('a');
+        if (link) {
+            link.setAttribute('target', '_self');
+        }
+    }, true);
+
+    document.addEventListener('auxclick', function(e) {
+        if (e.button === 1) { // Middle click
+            e.preventDefault();
+        }
+    }, true);
+
+    // 5. Prevent dragging elements outside of the app window
+    document.addEventListener('dragstart', function(e) {
+        e.preventDefault();
+    });
+
+})();
+</script>
+
+<style>
+.pdf-export-canvas {
+  background: #ffffff;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: #000000;
+  font-size: 10pt;
+  line-height: 1.35;
+  box-sizing: border-box;
+  width: 210mm;
+}
+.pdf-page {
+  width: 210mm;
+  min-height: 297mm;
+  max-height: 297mm;
+  padding: 6.35mm;
+  box-sizing: border-box;
+  position: relative;
+  background: #ffffff;
+  overflow: hidden;
+}
+.pdf-export-canvas h2 {
+  font-size: 10pt;
+  font-weight: bold;
+  color: #1976d2;
+  margin-bottom: 4px;
+  margin-top: 0;
+  padding-bottom: 2px;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+.pdf-export-canvas h3 {
+  font-size: 10pt;
+  font-weight: bold;
+  color: #1976d2;
+  margin-top: 4px;
+  margin-bottom: 4px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.pdf-export-canvas .quiz-exercise {
+  font-size: 10pt;
+  margin-bottom: 8px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+</style>
+
+<script>
+(function() {
+  'use strict';
+
+  let pdfModePrimed = false;
+  let libsLoadingPromise = null;
+
+  function loadScriptOnce(src) {
+    return new Promise((resolve, reject) => {
+      const existing = document.querySelector(`script[src="${src}"]`);
+      if (existing) {
+        if (existing.dataset.loaded === 'true') return resolve();
+        existing.addEventListener('load', () => resolve(), { once: true });
+        existing.addEventListener('error', () => reject(new Error(`Failed to load ${src}`)), { once: true });
+        return;
+      }
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.onload = () => {
+        s.dataset.loaded = 'true';
+        resolve();
+      };
+      s.onerror = () => reject(new Error(`Failed to load ${src}`));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function ensurePdfLibraries() {
+    if (typeof window.html2pdf === 'function' && window.pdfjsLib && window.PDFLib) {
+      return;
+    }
+    if (!libsLoadingPromise) {
+      libsLoadingPromise = Promise.all([
+        typeof window.html2pdf === 'function'
+          ? Promise.resolve()
+          : loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js'),
+        window.pdfjsLib
+          ? Promise.resolve()
+          : loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'),
+        window.PDFLib
+          ? Promise.resolve()
+          : loadScriptOnce('https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js')
+      ]);
+    }
+    await libsLoadingPromise;
+  }
+
+  function getSectionsList() {
+    if (Array.isArray(window.SCRAMBLE_SECTIONS) && window.SCRAMBLE_SECTIONS.length > 0) {
+      return window.SCRAMBLE_SECTIONS;
+    }
+    if (typeof parsedSections !== 'undefined' && Array.isArray(parsedSections) && parsedSections.length > 0) {
+      window.SCRAMBLE_SECTIONS = parsedSections;
+      return parsedSections;
+    }
+    return [];
+  }
+
+  function patchTopicModalItems() {
+    const listContainer = document.getElementById('sectionListContainer');
+    if (!listContainer) return;
+
+    const items = listContainer.querySelectorAll('.section-item');
+    items.forEach((item, idx) => {
+      if (!item.hasAttribute('data-index')) {
+        item.dataset.index = idx;
+      }
+    });
+  }
+
+  async function removeTrailingBlankPDFPages(pdfBlob) {
+    const pdfjs = window.pdfjsLib;
+    const PDFDocument = window.PDFLib && window.PDFLib.PDFDocument;
+
+    if (!pdfjs || !PDFDocument) {
+      throw new Error('PDF cleanup libraries failed to load.');
+    }
+
+    pdfjs.GlobalWorkerOptions.workerSrc =
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    const buffer = await pdfBlob.arrayBuffer();
+    const pdfjsData = new Uint8Array(buffer.slice(0));
+    const pdf = await pdfjs.getDocument({ data: pdfjsData }).promise;
+
+    const totalPages = pdf.numPages;
+    const blankPages = [];
+
+    for (let pageNum = totalPages; pageNum >= 1; pageNum--) {
+      const page = await pdf.getPage(pageNum);
+      const viewport = page.getViewport({ scale: 0.75 });
+
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      await page.render({
+        canvasContext: ctx,
+        viewport: viewport,
+        background: '#ffffff'
+      }).promise;
+
+      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      let visiblePixels = 0;
+
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i] < 245 || pixels[i + 1] < 245 || pixels[i + 2] < 245) {
+          visiblePixels++;
+          if (visiblePixels > 10) break;
+        }
+      }
+
+      if (visiblePixels <= 10) {
+        blankPages.push(pageNum - 1);
+      } else {
+        break;
+      }
+
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+
+    await pdf.destroy();
+
+    if (blankPages.length === 0 || blankPages.length >= totalPages) {
+      return pdfBlob;
+    }
+
+    const editablePDF = await PDFDocument.load(buffer.slice(0));
+    blankPages.forEach(pageIndex => {
+      editablePDF.removePage(pageIndex);
+    });
+
+    const cleanedBytes = await editablePDF.save();
+    return new Blob([cleanedBytes], { type: 'application/pdf' });
+  }
+
+  function resetPdfButton(pdfBtn) {
+    pdfBtn.style.background = '#e2e8f0';
+    pdfBtn.style.borderColor = '#cbd5e1';
+    pdfBtn.style.color = '#1e293b';
+    pdfBtn.innerHTML = '↓ PDF: <strong>OFF</strong>';
+  }
+
+  function setPdfButtonActive(pdfBtn) {
+    pdfBtn.style.background = '#dbeafe';
+    pdfBtn.style.borderColor = '#3b82f6';
+    pdfBtn.style.color = '#1e40af';
+    pdfBtn.innerHTML = '↓ PDF: <strong style="color: #1d4ed8;">ACTIVE</strong>';
+  }
+
+  function injectPdfButtonDirectly() {
+    const header = document.getElementById('sectionModalHeader');
+    if (!header) return;
+
+    patchTopicModalItems();
+
+    if (header.querySelector('.pdf-header-toggle')) return;
+
+    const pdfBtn = document.createElement('button');
+    pdfBtn.type = 'button';
+    pdfBtn.className = 'pdf-header-toggle';
+    pdfBtn.innerHTML = '↓ PDF: <strong>OFF</strong>';
+
+    pdfBtn.style.cssText = `
+      background: #e2e8f0;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-left: auto;
+      margin-right: 8px;
+      display: inline-flex;
+      align-items: center;
+      box-sizing: border-box;
+      transition: all 0.2s ease;
+    `;
+
+    const closeBtn = document.getElementById('sectionModalClose');
+    if (closeBtn) {
+      header.insertBefore(pdfBtn, closeBtn);
+    } else {
+      header.appendChild(pdfBtn);
+    }
+
+    pdfBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      pdfModePrimed = !pdfModePrimed;
+
+      if (pdfModePrimed) {
+        setPdfButtonActive(pdfBtn);
+      } else {
+        resetPdfButton(pdfBtn);
+      }
+    });
+  }
+
+  async function exportFullWorksheetToPDF(section) {
+    await ensurePdfLibraries();
+
+    let rawFilename = decodeURIComponent(window.location.pathname.split('/').pop() || 'file.html');
+    let cleanFilename = rawFilename
+      .replace(/\.html$/i, '')
+      .replace(/^[a-zA-Z0-9]+[_\-]*/, '')
+      .replace(/^[\d\-_]+/, '')
+      .replace(/_/g, ' ');
+
+    const exportContainer = document.createElement('div');
+    exportContainer.className = 'pdf-export-canvas';
+    exportContainer.style.cssText = 'width: 210mm; background: #ffffff; box-sizing: border-box;';
+
+    const currentYear = new Date().getFullYear();
+    const infoDiv = document.createElement('div');
+    infoDiv.style.cssText = 'margin-bottom: 8px; font-size: 10pt; page-break-inside: avoid;';
+    infoDiv.innerHTML = `
+      <div style="font-size: 10pt; font-weight: bold; color: #444; margin-bottom: 1px;">Perfectly Practical Printables</div>
+      <div style="font-size: 10pt; color: #666; margin-bottom: 1px;">PerfectlyPracticalEnglish@outlook.com</div>
+      <div style="font-size: 10pt; color: #666; margin-bottom: 6px;">&copy; ${currentYear} Perfectly Practical English</div>
+
+      <div style="font-size: 10pt; line-height: 1.5; margin-bottom: 8px;">
+        <div>Name ____________________</div>
+        <div>ID ____________________</div>
+        <div>Date ____________________</div>
+      </div>
+
+      <h2 style="font-size: 10pt; color: #1976d2; margin-bottom: 3px; padding-bottom: 0;">${cleanFilename}</h2>
+      <h2 style="font-size: 10pt; color: #1976d2; margin-bottom: 6px; padding-bottom: 2px;">${section.name}</h2>
+    `;
+
+    const qHeader = document.createElement('h3');
+    qHeader.style.cssText = 'font-size: 10pt; font-weight: bold; color: #1976d2; margin-top: 4px; margin-bottom: 4px; page-break-after: avoid;';
+    qHeader.textContent = 'Scramble Sentences';
+
+    const rawSentences = (section.text || '').split('\n').filter(Boolean);
+    const questionElements = [];
+    let qCount = 1;
+
+    rawSentences.forEach(s => {
+      const cleanSentenceText = s.replace(/\|/g, '');
+      const tokens = cleanSentenceText.match(/[\w'-]+|[.,!?;:"“”‘’()]/g) || [];
+      const words = tokens.filter(t => /\w/.test(t));
+
+      for (let i = words.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [words[i], words[j]] = [words[j], words[i]];
+      }
+
+      let scrambledLine = '';
+      tokens.forEach(tok => {
+        if (/\w/.test(tok)) {
+          scrambledLine += words.shift() + ' ';
+        } else {
+          scrambledLine += tok + ' ';
+        }
+      });
+
+      const exDiv = document.createElement('div');
+      exDiv.className = 'quiz-exercise';
+      exDiv.style.cssText = 'font-size: 10pt; margin-bottom: 10px; page-break-inside: avoid; break-inside: avoid;';
+      exDiv.innerHTML = `
+        <div style="font-weight: bold; margin-bottom: 2px;">${qCount}. ${scrambledLine.trim()}</div>
+        <div style="border-bottom: 1px dotted #94a3b8; height: 16px; margin-top: 2px;"></div>
+      `;
+
+      questionElements.push(exDiv);
+      qCount++;
+    });
+
+    const EXERCISES_PER_COLUMN = 10;
+    const exerciseChunks = [];
+    for (let i = 0; i < questionElements.length; i += EXERCISES_PER_COLUMN) {
+      exerciseChunks.push(questionElements.slice(i, i + EXERCISES_PER_COLUMN));
+    }
+
+    const pages = [];
+    let p1_col1 = [infoDiv, qHeader.cloneNode(true)];
+    if (exerciseChunks.length > 0) p1_col1 = p1_col1.concat(exerciseChunks[0]);
+
+    const p1_col2 = exerciseChunks.length > 1 ? [...exerciseChunks[1]] : [];
+    pages.push({ col1: p1_col1, col2: p1_col2 });
+
+    let chunkIdx = 2;
+    while (chunkIdx < exerciseChunks.length) {
+      pages.push({
+        col1: exerciseChunks[chunkIdx] || [],
+        col2: exerciseChunks[chunkIdx + 1] || []
+      });
+      chunkIdx += 2;
+    }
+
+    pages.forEach(pageData => {
+      const pageDiv = document.createElement('div');
+      pageDiv.className = 'pdf-page';
+      pageDiv.style.cssText = `
+        width: 210mm;
+        height: 297mm;
+        padding: 6.35mm;
+        box-sizing: border-box;
+        position: relative;
+        background: #ffffff;
+        overflow: hidden;
+        page-break-after: auto;
+        break-after: auto;
+      `;
+
+      const flexWrapper = document.createElement('div');
+      flexWrapper.style.cssText = 'display: flex; gap: 6mm; width: 197mm; height: 282mm; box-sizing: border-box; overflow: hidden;';
+
+      const col1Div = document.createElement('div');
+      col1Div.style.cssText = 'width: 95.5mm; height: 282mm; max-height: 282mm; overflow: hidden; box-sizing: border-box; font-size: 10pt; line-height: 1.35;';
+      pageData.col1.forEach(el => col1Div.appendChild(el.cloneNode(true)));
+      flexWrapper.appendChild(col1Div);
+
+      const col2Div = document.createElement('div');
+      col2Div.style.cssText = 'width: 95.5mm; height: 282mm; max-height: 282mm; overflow: hidden; box-sizing: border-box; font-size: 10pt; line-height: 1.35;';
+      pageData.col2.forEach(el => col2Div.appendChild(el.cloneNode(true)));
+      flexWrapper.appendChild(col2Div);
+
+      pageDiv.appendChild(flexWrapper);
+      exportContainer.appendChild(pageDiv);
+    });
+
+    exportContainer.querySelectorAll('.pdf-page').forEach(pageNode => {
+      const hasExercises = pageNode.querySelectorAll('.quiz-exercise').length > 0;
+      const hasHeadings = pageNode.querySelectorAll('h2, h3').length > 0;
+      const textContent = pageNode.innerText ? pageNode.innerText.trim() : '';
+      if (!hasExercises && !hasHeadings && textContent.length < 10) {
+        pageNode.remove();
+      }
+    });
+
+    if (window.fitPdfTextToColumns) {
+      window.fitPdfTextToColumns(exportContainer);
+    }
+
+    const opt = {
+      margin: 0,
+      filename: `EFL_Worksheet_${section.name.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`,
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2, useCORS: true, letterRendering: true },
+      pagebreak: { mode: [] },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait', putOnlyUsedFonts: true, floatPrecision: 16 }
+    };
+
+    try {
+      const pdfBlob = await window.html2pdf().set(opt).from(exportContainer).outputPdf('blob');
+      const cleanedPDF = await removeTrailingBlankPDFPages(pdfBlob);
+      const downloadURL = URL.createObjectURL(cleanedPDF);
+      const downloadLink = document.createElement('a');
+
+      downloadLink.href = downloadURL;
+      downloadLink.download = opt.filename;
+
+      document.body.appendChild(downloadLink);
+      downloadLink.click();
+      downloadLink.remove();
+
+      setTimeout(() => { URL.revokeObjectURL(downloadURL); }, 1000);
+    } catch (err) {
+      console.error('PDF Generation / Cleanup Error:', err);
+      alert('PDF ERROR:\n\n' + (err.message || err.toString()));
+    } finally {
+      exportContainer.remove();
+    }
+  }
+
+  document.addEventListener('click', (e) => {
+    const item = e.target.closest('.section-item');
+    if (!item || !pdfModePrimed) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    patchTopicModalItems();
+    const sections = getSectionsList();
+    const index = parseInt(item.dataset.index, 10);
+
+    if (isNaN(index) || !sections[index]) {
+      alert('Could not locate section data for PDF export.');
+      return;
+    }
+
+    const section = sections[index];
+    pdfModePrimed = false;
+    const pdfBtn = document.querySelector('.pdf-header-toggle');
+    if (pdfBtn) resetPdfButton(pdfBtn);
+
+    const modalRoot = document.getElementById('sectionModalRoot');
+    if (modalRoot) modalRoot.style.display = 'none';
+
+    exportFullWorksheetToPDF(section);
+  }, true);
+
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('#sectionSelectorBtn')) {
+      setTimeout(injectPdfButtonDirectly, 30);
+      setTimeout(injectPdfButtonDirectly, 100);
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', injectPdfButtonDirectly);
+  } else {
+    injectPdfButtonDirectly();
+  }
+
+  setInterval(injectPdfButtonDirectly, 400);
+})();
+</script>
+
+</body>
+</html>

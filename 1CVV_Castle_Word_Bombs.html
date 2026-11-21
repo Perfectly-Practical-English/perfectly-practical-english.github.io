@@ -1,0 +1,3470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Medieval Castle Word Bomb Battle</title>
+<script defer src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --bg: #121820;
+  --blue: #1976d2;
+  --input-border-blue: #3a4454;
+  --team-a-bg: rgba(25, 118, 210, 0.15);
+  --team-a-border: #1976d2;
+  --team-b-bg: rgba(229, 57, 53, 0.15);
+  --team-b-border: #e53935;
+  --font-main: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html, body {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--bg);
+  font-family: var(--font-main);
+  color: #f0f2f5;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+  padding: 6px;
+  gap: 6px;
+}
+
+/* Top Banner */
+#layoutSampleBanner {
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid #f59e0b;
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+/* Top Navigation Bar */
+.top-bar-container {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  flex-shrink: 0;
+}
+
+.top-bar-container input[type="text"],
+.top-bar-container button {
+  background: #2a313d;
+  color: #61afef;
+  border: 1px solid var(--input-border-blue);
+  border-radius: 6px;
+  font-family: var(--font-main);
+  font-size: 12px;
+  font-weight: 600;
+  height: 30px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+  white-space: nowrap;
+}
+
+.top-bar-container input[type="text"] {
+  width: 80px;
+  cursor: text;
+  color: #fff;
+}
+
+.top-bar-container button:hover {
+  background: #353f4f;
+  border-color: #61afef;
+}
+
+.btn-submit-all {
+  background: #d19a66 !important;
+  color: #fff !important;
+}
+
+/* Canvas Viewport */
+.battlefield-container {
+  width: 100%;
+  height: 180px;
+  background: linear-gradient(to bottom, #1b2433 0%, #11161d 65%, #1a202c 100%);
+  border: 2px solid #3a4454;
+  border-radius: 8px;
+  position: relative;
+  flex-shrink: 0;
+  overflow: hidden;
+  box-shadow: inset 0 0 25px rgba(0,0,0,0.8);
+}
+
+#battlefieldCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Main Split Arena */
+.battle-arena {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  min-height: 0;
+}
+
+.team-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  border-radius: 8px;
+  padding: 6px;
+  background: #252c38;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  min-width: 0;
+}
+
+.team-panel.team-a {
+  border: 2px solid var(--team-a-border);
+  background: linear-gradient(180deg, #252c38 0%, #1a2332 100%);
+}
+
+.team-panel.team-b {
+  border: 2px solid var(--team-b-border);
+  background: linear-gradient(180deg, #252c38 0%, #321a1a 100%);
+}
+
+.team-header {
+  display: none;
+  align-items: center;
+  margin-bottom: 4px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+  flex-shrink: 0;
+  justify-content: space-between;
+}
+
+.team-title {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.team-a .team-title { color: #61afef; }
+.team-b .team-title { color: #e06c75; }
+
+/* Falling Word Viewport */
+.game-area {
+  position: relative;
+  flex: 1;
+  background: linear-gradient(to bottom, #11161d 0%, #1a212d 100%);
+  border: 1px solid var(--input-border-blue);
+  border-radius: 6px;
+  overflow: hidden;
+  min-height: 120px;
+}
+
+.word {
+  position: absolute;
+  font-size: 16px;
+  font-weight: 800;
+  white-space: nowrap;
+  user-select: none;
+  pointer-events: none;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.9);
+  background: rgba(30, 36, 48, 0.9);
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid #4b5263;
+}
+
+.letter {
+  display: inline-block;
+  color: #abb2bf;
+  transition: color 0.1s ease;
+}
+
+.letter-space {
+  display: inline-block;
+  width: 8px;
+}
+
+.typed {
+  color: #e06c75 !important;
+  text-shadow: 0 0 6px rgba(224,108,117,0.8);
+}
+
+.exploding {
+  animation: explodeAnim 0.35s ease forwards;
+}
+
+@keyframes explodeAnim {
+  0% { transform: scale(1) rotate(0deg); opacity: 1; }
+  100% { transform: scale(2.2) rotate(360deg); opacity: 0; }
+}
+
+/* Fixed Compact On-Screen Keyboard */
+.fake-keyboard {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 6px;
+  flex-shrink: 0;
+  padding: 2px;
+  background: rgba(18, 24, 32, 0.4);
+  border-radius: 6px;
+}
+
+.kb-row {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+}
+
+.kb-key {
+  flex: 1;
+  height: 26px;
+  min-width: 0;
+  background: #282c34;
+  border: 1px solid #3a4454;
+  border-radius: 3px;
+  font-family: var(--font-main);
+  font-size: 11px;
+  font-weight: 700;
+  color: #abb2bf;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.1s, transform 0.05s;
+  padding: 0;
+}
+
+.kb-key:active {
+  background: #4b5263;
+  transform: scale(0.92);
+  color: #fff;
+}
+
+.kb-key.backspace {
+  flex: 1.5;
+  font-size: 10px;
+  background: #3b2326;
+  color: #e06c75;
+  border-color: #8a373d;
+}
+
+.kb-key.spacekey {
+  flex: 2;
+  font-size: 10px;
+  background: #21252b;
+  color: #61afef;
+  border-color: #3a4454;
+}
+
+/* Bottom Panel & Scoreboard */
+.bottom-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.scoreboard-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #252c38;
+  border: 1px solid var(--input-border-blue);
+  border-radius: 6px;
+  padding: 4px 12px;
+}
+
+.score-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.score-title {
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.score-val {
+  font-size: 14px;
+  font-weight: 800;
+  font-family: var(--font-mono);
+}
+
+.team-a-score { color: #61afef; }
+.team-b-score { color: #e06c75; }
+
+.scoreboard-output-box {
+  display: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: #1b212c;
+  border-radius: 6px;
+  padding: 6px;
+  border: 1px solid var(--input-border-blue);
+}
+
+#scrambleScoreOutput {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: monospace;
+  font-weight: bold;
+  color: #98c379;
+}
+
+.action-buttons {
+  margin-top: 4px;
+  display: flex;
+  gap: 4px;
+}
+
+.action-buttons button {
+  flex: 1;
+  background: #2a313d !important;
+  color: #61afef !important;
+  border: 1px solid var(--input-border-blue) !important;
+  border-radius: 4px !important;
+  font-weight: bold;
+  height: 24px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+#copyrightSection {
+  font-size: 10px;
+  color: #7f8c8d;
+  text-align: center;
+}
+
+/* Modals */
+#sectionModalRoot, #instructionsRoot {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+}
+
+#sectionModalBackdrop, #instructionsBackdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+}
+
+#sectionModalContent, #instructionsModal {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(500px, 92vw);
+  max-height: min(80vh, 600px);
+  background: #21252b;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  border: 1px solid #3a4454;
+}
+
+#sectionModalHeader, #instructionsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #61afef;
+}
+
+#sectionModalClose, #instructionsBack {
+  background: none;
+  border: none;
+  color: #61afef;
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#sectionListContainer, #instructionsContent {
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.section-item {
+  height: 32px;
+  padding: 0 10px;
+  background: #282c34;
+  border: 1px solid #3a4454;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #61afef;
+  display: flex;
+  align-items: center;
+  transition: background 0.15s;
+}
+
+.section-item:hover {
+  background: #323842;
+}
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <div id="layoutSampleBanner" style="position:relative;z-index:99999;background:#f8fafc;color:#000000;border:1px solid #cbd5e1;border-radius:4px;padding:6px 8px;margin-bottom:6px;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:11.5px;font-weight:700;text-align:center;letter-spacing:0.2px;box-shadow:0 1px 2px rgba(0,0,0,0.05);width:100%;box-sizing:border-box;white-space:nowrap;overflow:hidden;flex-shrink:0;">⚠️ This is sample game. Select a topic to play. ⚠️</div>
+
+  <!-- Top Navigation Bar -->
+<script>
+  (function() {
+    const app = document.querySelector('.app-container');
+    const topBar = document.querySelector('.top-bar-container');
+    if (app && topBar && !document.getElementById('simBanner')) {
+      const b = document.createElement('div');
+      b.id = 'simBanner';
+      b.textContent = '⚠️ Simulation in progress: Select a Topic to play a full match! ⚠️';
+      b.style.cssText = 'display:block;width:100%;background:#fffbeb;color:#b45309;border:1px solid #f59e0b;border-radius:4px;padding:4px 8px;font-size:11px;font-weight:700;text-align:center;flex-shrink:0;z-index:50;';
+      app.insertBefore(b, topBar);
+    }
+    const list = document.getElementById('sectionListContainer');
+    if (list) {
+      list.addEventListener('click', (e) => {
+        if (e.target.closest('.section-item')) {
+          document.getElementById('simBanner')?.remove();
+        }
+      }, true);
+    }
+  })();
+  </script>
+
+  <!-- Top Navigation Bar -->
+  <!-- Top Navigation Bar -->
+  <div class="top-bar-container">
+    <input type="text" id="studentId" placeholder="ID">
+    <button id="sectionSelectorBtn" type="button">Topics</button>
+    <button id="instructionsBtn" type="button">Instructions</button>
+    <button class="btn-submit-all" id="submitBtn" type="button">Submit Final</button>
+  </div>
+
+  <!-- Medieval Canvas Battlefield Viewport -->
+  <div class="battlefield-container">
+    <canvas id="battlefieldCanvas"></canvas>
+  </div>
+
+  <!-- Battle Arena Split View -->
+  <div class="battle-arena">
+    <!-- Team A Panel -->
+    <div class="team-panel team-a">
+      <div class="team-header">
+        <span class="team-title">TEAM A</span>
+      </div>
+      <div class="game-area" id="gameAreaA"></div>
+      <div class="fake-keyboard" id="keyboardA"></div>
+    </div>
+
+    <!-- Team B Panel -->
+    <div class="team-panel team-b">
+      <div class="team-header">
+        <span class="team-title">TEAM B</span>
+      </div>
+      <div class="game-area" id="gameAreaB"></div>
+      <div class="fake-keyboard" id="keyboardB"></div>
+    </div>
+  </div>
+
+  <!-- Bottom Panel & Scoreboard -->
+  <div class="bottom-panel">
+    <div class="scoreboard-bar">
+      <div class="score-box">
+        <span class="score-title team-a-score">Team A Score:</span>
+        <span class="score-val team-a-score" id="scoreDisplayA">0 / 0 (0%)</span>
+      </div>
+      <div class="score-box">
+        <span class="score-title team-b-score">Team B Score:</span>
+        <span class="score-val team-b-score" id="scoreDisplayB">0 / 0 (0%)</span>
+      </div>
+    </div>
+
+    <!-- Scoreboard Output Box -->
+    <div class="scoreboard-output-box" id="scrambleScoreboardBox">
+      <pre id="scrambleScoreOutput"></pre>
+      <div class="action-buttons">
+        <button id="copyBtn" type="button">Copy</button>
+        <button id="downloadTxtBtn" type="button">↓TXT</button>
+        <button id="downloadPngBtn" type="button">↓PNG</button>
+      </div>
+    </div>
+
+    <div id="copyrightSection">
+      &copy; <span id="currentYear"></span> Perfectly Practical English - Castle Word Bomb Battle
+    </div>
+  </div>
+</div>
+
+<!-- Section Selection Modal -->
+<div id="sectionModalRoot">
+  <div id="sectionModalBackdrop"></div>
+  <div id="sectionModalContent">
+    <div id="sectionModalHeader">
+      <span>Topics</span>
+      <button id="sectionModalClose" type="button">✕</button>
+    </div>
+    <div id="sectionListContainer"></div>
+  </div>
+</div>
+
+<!-- Instructions Modal -->
+<div id="instructionsRoot">
+  <div id="instructionsBackdrop"></div>
+  <div id="instructionsModal">
+    <div id="instructionsHeader">
+      <span>Instructions</span>
+      <button id="instructionsBack" type="button">✕</button>
+    </div>
+    <div id="instructionsContent">
+      <p>• Select a vocabulary topic from the <strong>Topics</strong> menu.</p>
+      <p>• Type falling words using physical keys or on-screen QWERTY buttons.</p>
+      <p>• <strong>Every correctly typed word pops the bomb AND auto-fires a cannon!</strong></p>
+      <p>• Castle destruction is calculated to complete when the last word drops.</p>
+      <p>• Click <strong>Submit Final</strong> when finished to generate scoreboard reports.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.getElementById('currentYear').textContent = new Date().getFullYear();
+</script>
+
+<script>
+/* Web Audio API Sound Effects */
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+function playSound(type) {
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+  const now = audioCtx.currentTime;
+
+  if (type === 'cannon') {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(150, now);
+    osc.frequency.exponentialRampToValueAtTime(30, now + 0.35);
+    gain.gain.setValueAtTime(1, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.35);
+  } else if (type === 'pop') {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(400, now);
+    osc.frequency.exponentialRampToValueAtTime(800, now + 0.1);
+    gain.gain.setValueAtTime(0.8, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.1);
+  }
+}
+
+/* Multi-Topic Vocabulary Database */
+const wordListText = `
+~Unit 6 GAME LIST TEMP
+• biking – bike riding, bicycling
+• believed – thought that something was true or real - thought, considered, was sure
+• competition – an event where people try to win against others
+• explained – made something clear by giving information or details
+• described – clarified, made clear
+• individual – one single person or thing, not a group
+• became – started to be something or changed into something
+• success – achieving something that you wanted to do
+• achievement – victory, accomplishment
+• got – received, obtained, or acquired something
+• received – acquired, obtained
+• had – possessed, experienced, or owned something
+• went – moved from one place to another
+• traveled – departed, moved
+• said – expressed in words; spoke
+• stated – remarked, uttered
+• began – started something; came into being
+• talked – spoke or conversed with someone
+• chatted – conversed, spoke
+• did – performed or executed an action
+• completed – executed, performed
+• badminton – a sport played with rackets and a shuttlecock over a net shuttlecock game, racquet sport 
+• basketball – a game where players throw a ball through a high hoop hoop sport, court game 
+• climbing – the sport or activity of ascending mountains or rock walls rock climbing, mountaineering, scaling 
+• climbed – went up or ascended a steep slope or structure ascended, scaled, mounted 
+• reached – arrived at or got to a certain destination or point arrived at, attained – achieved 
+• thought – used the mind to consider or reason about something considered, contemplated, pondered 
+• stopped – ceased moving or operating halted, paused, ended 
+• tried – made an attempt or effort to do something attempted, endeavoured, tested 
+• ate – put food in the mouth and swallowed it consumed, devoured, dined 
+
+~Unit 1 Official
+• exercise – physical activity that helps keep your body healthy and strong
+• workout – physical activity, training
+• museum – a building where people can see interesting old or important things
+• exhibition center, gallery, collection
+• awesome – very good, exciting, or impressive
+• amazing – fantastic, excellent
+• information – facts or details about something
+• facts – details, knowledge
+• interested in – wanting to know more about something or enjoy doing it
+• keen on – curious about, fascinated by
+• musical instrument – an object you play to make music
+• guitar – piano, drum, violin
+• always – happening every time or on every occasion
+• all the time, every time, constantly
+• uncle – the brother of your mother or father, or the husband of your aunt
+• relative – family member
+• magazine – a book with articles and pictures that comes out regularly
+• periodical, publication, journal
+• parents – your mother and father
+• mother and father, mum and dad, family
+~Unit 2 Official
+• crisps – thin slices of potato that are cooked until they are hard and crunchy
+• potato chips, chips, snack
+• mayonnaise – a thick, creamy sauce often used in sandwiches
+• mayo – creamy sauce, sandwich spread
+• packet – a small bag or container that holds something
+• pack – package, bag
+• ingredients – the foods or things used to make a meal or dish
+• food items, components, recipe items
+• dessert – sweet food that people usually eat after a meal
+• sweet – pudding, after-dinner treat
+• vegetarian – a person who does not eat meat or fish
+• meat-free – plant-based eater
+• fresh – recently made, picked, or prepared; not old
+• new – recently picked, not frozen
+• prepare – to get food ready to cook or eat
+• make – get ready, arrange
+• taste – the flavour of food or drink; also, to try a little of something
+• flavour – sample, try
+• recommend – to say that something is good and that someone should try it
+• suggest – advise, encourage
+~Unit 3 Official
+• duty – something that you must do because it is your job or responsibility
+• task – responsibility, obligation
+• responsible – having a duty to do something and making sure it is done properly
+• reliable – dependable, trustworthy
+• earn – to get money by working or doing something
+• make money – receive payment, get paid
+• language – a system of words that people use to speak or write
+• speech – communication, tongue
+• education – the process of learning at school, college, or university
+• learning – schooling, teaching
+• experience – knowledge or skill that you get by doing or seeing something
+• practice – knowledge, understanding
+• fascinating – extremely interesting and making you want to know more
+• interesting – exciting, amazing
+• volunteer – a person who works or helps without getting paid
+• helper – unpaid worker, supporter
+• plumber – a person whose job is to install and repair water pipes and toilets
+• pipe worker – repair worker
+• engineer – a person who designs or builds machines, roads, bridges, or other structures
+• designer – technical expert, builder
+~Unit 4 Official
+• generous – happy to give money, help, or things to other people
+• giving – kind, unselfish
+• personality – the way a person thinks, feels, and behaves
+• character – nature, temperament
+• appearance – the way someone or something looks
+• look, style – physical features
+• creative – good at making new things or thinking of original ideas
+• imaginative – inventive, artistic
+• unfriendly – not kind or pleasant towards other people
+• unkind – cold, unpleasant
+• energetic – having a lot of energy and being active
+• active – lively, full of energy
+• well-built – having a strong and solid body
+• strong – muscular, broad-shouldered
+• humour – the ability to make people laugh or enjoy funny things
+• fun – comedy, wit
+• flexible – able to change or bend easily; willing to change plans or ideas
+• adaptable – adjustable, easy-going
+• confident – feeling sure about yourself and your abilities
+• self-assured – positive, certain
+~Unit 5 Official
+• university – a big school you go to after finishing high school to get a degree
+• college – higher education, institute
+• chemistry – the science study of what things are made of and how they mix
+• chemical science, substance study
+• kindergarten – a school for very young children, usually aged 3 to 5
+• preschool – nursery school, playgroup
+• library – a room or building with lots of books you can read or borrow
+• book house, resource center, study hall
+• physics – the science study of energy, forces, motion, and how things work
+• natural science, physical science
+• lesson – a period of time when you learn something at school
+• class – period, session
+• experiment – a scientific test to see what happens and learn something new
+• test – trial, practical examination
+• concentrate – to give all your attention to what you are doing
+• focus – pay attention, direct attention
+• canteen – a place at school where students buy and eat lunch
+• cafeteria – dining hall, lunchroom
+• geography – the study of countries, mountains, rivers, and maps
+• earth science – topography, map study
+~Unit 6 Official
+• cycling – the activity of riding a bicycle
+• biking – bike riding, bicycling
+• stretching – moving your body or muscles to make them longer and more flexible
+• warm-up – muscle exercise, flexibility exercise
+• martial arts – fighting sports that use special movements and techniques
+• karate – judo, taekwondo, kung fu
+• believed – thought that something was true
+• thought – considered, was sure
+• competition – an event where people try to win against others
+• contest – match, tournament
+• explained – made something clear by giving information or details
+• described – clarified, made clear
+• individual – one person or thing, not a group
+• person – single member, one
+• became – started to be something or changed into something
+• turned into – grew to be, changed into
+• success – achieving something that you wanted to do
+• achievement – victory, accomplishment
+• karate – a Japanese martial art that uses punches, kicks, and blocks
+• martial art – fighting style, self-defence
+~Unit 7 Official
+• transport – a way of moving people or things from one place to another
+• transportation – travel, vehicles
+• flight – a journey through the air in an aircraft
+• air journey – plane trip, flying
+• adventure – an exciting or unusual experience, often involving something new exciting experience, exploration, journey
+• reservation – an arrangement to keep a room, seat, or place for you
+• booking – appointment, arrangement
+• passenger – a person who travels in a car, bus, train, or plane but does not drive it
+• traveller – rider, customer
+• tourist – a person who travels to visit interesting places for fun
+• visitor – traveller, holidaymaker
+• destination – the place where someone is going
+• goal – final place, endpoint
+• luggage – the bags and cases you take when you travel
+• baggage – suitcases, travel bags
+• trip abroad – a journey to another country
+• foreign holiday – overseas trip, international travel
+• youth hostel – a cheap place where young people and travellers can stay
+• hostel – budget accommodation, travellers' hostel
+~Unit 8 Official
+• pollution – harmful things that make air, water, or land dirty
+• contamination, dirty air, environmental damage
+• climate – the usual weather conditions of a place over a long time
+• weather patterns, typical weather
+• global – relating to the whole world
+• worldwide, international, worldwide in scope
+• environment – the natural world around us, including air, water, plants, and animals
+• nature – surroundings, ecosystem
+• toxic – poisonous or harmful to living things
+• poisonous – dangerous, harmful
+• habitat – the natural home of an animal or plant
+• home, natural environment, living place
+• continent – one of the world's very large areas of land
+• landmass – major land area
+• disappear – to stop being seen or to no longer exist
+• vanish – go missing, fade away
+• energy – the power needed to make things work or move
+• power – strength, electricity
+• rubbish – things that people throw away because they do not want them
+• trash – garbage, waste
+~Unit 1 LONG LIST
+• always – happening every time or on every occasion all the time, every time, constantly 
+• never – not at any time or on no occasion not ever, at no time 
+• usually – under normal conditions; most of the time normally, generally, typically 
+• sometimes – occasionally; now and then at times, occasionally, from time to time 
+• often – many times; on frequent occasions frequently, regularly, repeatedly 
+• rarely – not often; on rare occasions seldom, hardly ever, infrequently 
+• hardly ever – almost never seldom, rarely, almost not at all 
+• rollerblading – the activity of moving on shoes with small wheels attached inline skating, skating, wheeled sport 
+• musical instrument – an object you play to make music guitar, piano, drum, violin 
+• magazines – books with articles and pictures that come out regularly periodicals, publications, journals 
+• dance class – a lesson or session where people learn to dance dancing lesson, choreography session 
+• acrobatics – spectacular gymnastic feats and balancing acts gymnastics, tumbling, balancing acts 
+• exercise – physical activity that helps keep your body healthy and strong workout, physical activity, training 
+• museums – buildings where people can see interesting old or important things exhibition centers, galleries, collections 
+• be keen on – wanting to do something very much or be very interested in it be enthusiastic about, be fond of, be eager for 
+• interested in – wanting to know more about something or enjoy doing it keen on, curious about, fascinated by 
+• parents – your mother and father mother and father, mum and dad, family 
+• cousin – a child of your uncle or aunt relative, family member 
+• aunt – the sister of your mother or father, or the wife of your uncle relative, family member 
+• uncle – the brother of your mother or father, or the husband of your aunt relative, family member 
+• typical – having the usual qualities or features of a particular group or thing characteristic, usual, normal 
+• awesome – very good, exciting, or impressive amazing, fantastic, excellent 
+• brilliant – very bright, clever, or extremely good outstanding, excellent, superb 
+• experimental – based on or used as an experiment trial, exploratory, test-based 
+• information – facts or details about something facts, details, knowledge 
+~Unit 2 LONG LIST
+• onions – round vegetables with layers and a strong, sharp taste and smell bulb vegetables, cooking vegetables, kitchen staples 
+• potatoes – round root vegetables with brown or red skin that grow underground spuds, root vegetables, tubers 
+• sugar – a sweet, crystalline substance used to sweeten food and drinks sweetener, sucrose, crystal sugar 
+• ketchup – a thick, cold sauce made from tomatoes, vinegar, and sugar tomato sauce, condiment, relish 
+• lemonade – a sweet drink made from lemons, water, and sugar citrus drink, soda, summer beverage 
+• butter – a yellowish fat made from milk or cream, used for cooking and spreading dairy fat, spread, cooking oil alternative 
+• mayonnaise – a thick, creamy sauce often used in sandwiches mayo, creamy sauce, sandwich spread 
+• crisps – thin slices of potato that are cooked until they are hard and crunchy potato chips, chips, snack 
+• carton – a small box or container made of cardboard or plastic box, container, paper pack 
+• jar – a glass container with a wide opening, used for storing food glass container, pot, vessel 
+• loaf – a shaped mass of baked bread bread block, block of bread, bread shape 
+• packet – a small bag or container that holds something pack, package, bag 
+• tub – a small, wide, open container used for holding food container, pot, bowl 
+• take out – prepared food bought from a restaurant to be eaten elsewhere takeaway, delivery food, to-go food 
+• boil – to heat a liquid until it starts to turn into gas and bubbles vigorously cook in water, bubble, heat up 
+• chop – to cut something into smaller pieces with a sharp tool cut up, slice, dice 
+• fry – to cook food in hot oil or fat in a pan pan-fry, sizzle, cook in oil 
+• heat – to make something become warm or hot warm up, make hot, raise temperature 
+• yummy – tasting extremely good and delicious delicious, tasty, delectable 
+• fresh – recently made, picked, or prepared; not old new, recently picked, not frozen 
+• spicy – tasting strongly of hot spices that burn the mouth hot, peppery, seasoned 
+• ingredients – the foods or things used to make a meal or dish food items, components, recipe items 
+• dessert – sweet food that people usually eat after a meal sweet, pudding, after-dinner treat 
+• prepare – to get food ready to cook or eat make, get ready, arrange 
+• olive oil – oil obtained from olives, used in cooking and dressings cooking oil, plant oil, salad oil 
+• taste – the flavour of food or drink; also, to try a little of something flavour, sample, try 
+• grilled – cooked on a metal grill over or under a heat source barbecued, broiled, char-grilled 
+• vegetarian – a person who does not eat meat or fish meat-free, plant-based eater 
+• recommend – to say that something is good and that someone should try it suggest, advise, encourage 
+• unhealthy – not good for your health or body bad for health, harmful, poor for wellbeing 
+~Unit 3 LONG LIST
+• accountant – a person whose job is to keep or inspect financial accounts bookkeeper, financial officer, auditor 
+• architect – a person who designs buildings and supervises their construction building designer, planner, creator 
+• astronaut – a person who is trained to travel in a spacecraft spaceman, space explorer, cosmonaut 
+• builder – a person whose job is to build and repair houses and other structures construction worker, mason, contractor 
+• engineer – a person who designs or builds machines, roads, bridges, or other structures designer, technical expert, builder 
+• hairdresser – a person whose job is to cut, wash, and style hair stylist, barber, coiffeur 
+• journalist – a person who writes news stories for newspapers, magazines, or TV reporter, writer, correspondent 
+• lawyer – a person who practises or studies law and represents clients in court attorney, legal expert, advocate 
+• plumber – a person whose job is to install and repair water pipes and toilets pipe worker, repair worker, pipefitter 
+• receptionist – a person who welcomes visitors and answers phones at an office front desk clerk, secretary, host 
+• volunteer – a person who works or helps without getting paid helper, unpaid worker, supporter 
+• profession – a paid occupation, especially one that involves advanced education career, job, employment 
+• company – a commercial business organization that makes or sells goods or services firm, business, corporation 
+• fascinating – extremely interesting and making you want to know more interesting, exciting, amazing 
+• duty – something that you must do because it is your job or responsibility task, responsibility, obligation 
+• earn money – to receive payment through work or labour make money, receive salary, get paid 
+• responsible – having a duty to do something and making sure it is done properly reliable, dependable, trustworthy 
+• education – the process of learning at school, college, or university learning, schooling, teaching 
+• colleague – a person with whom one works in a profession or business coworker, workmate, associate 
+• life experience – knowledge or skill gained through living and doing things over time practical wisdom, personal history, lived experience 
+• language – a system of words and grammar that people use to speak or write speech, communication, tongue 
+~Unit 4 LONG LIST
+• personality – the way a person thinks, feels, and behaves character, nature, temperament 
+• unfriendly – not kind or pleasant towards other people unkind, cold, unpleasant 
+• unkind – not kind or sympathetic; harsh and hurtful mean, cruel, harsh 
+• unsociable – not wanting to enjoy the company of other people antisocial, withdrawn, introverted 
+• flexible – able to change or bend easily; willing to adapt to new plans adaptable, adjustable, easy-going 
+• calm – not showing or feeling nervousness, anger, or other strong emotions peaceful, relaxed, tranquil 
+• cheerful – noticeably happy and optimistic joyful, upbeat, bright 
+• negative – expressing refusal, gloom, or lacking enthusiasm pessimistic, gloomy, downbeat 
+• sense of humour – the ability to make people laugh or appreciate funny things wit, comedy, amusement 
+• creative – good at making new things or thinking of original ideas imaginative, inventive, artistic 
+• energetic – having a lot of energy and being active active, lively, full of life 
+• generous – happy to give money, help, or things to other people giving, kind, unselfish 
+• confident – feeling sure about yourself and your abilities self-assured, positive, certain 
+• appearance – the way someone or something looks look, style, physical features 
+• good-looking – pleasant to look at; attractive attractive, handsome, pretty 
+• bald – having little or no hair on the head hairless, smooth-headed 
+• ugly – very unattractive or unpleasant to look at unattractive, unsightly, hideous 
+• well-built – having a strong and solid body strong, muscular, broad-shouldered 
+• curly – curving in spirals or having curls of hair wavy, ringlety, coiled 
+• wavy – having curves rather than being straight curled, rippled, undulating 
+• straight – extending in one direction without bending or curling unbent, direct, flat 
+• spiky – having sharp, thin points or tufts standing up pointy, bristly, prickly 
+• ponytail – a hairstyle where hair is pulled back and tied to hang down tail, hair tie, pony tail 
+• shaved – having had the hair completely cut off with a razor smooth-shaved, clipped, trimmed close 
+~Unit 5 LONG LIST
+• kindergarten – a school for very young children, usually aged 3 to 5 preschool, nursery school, playgroup 
+• primary school – a school for children aged about 5 to 11 elementary school, grade school, junior school 
+• secondary school – a school for young people, usually between the ages of 11 and 18 high school, middle school, intermediate school 
+• university – a big school you go to after finishing high school to get a degree college, higher education, institute 
+• library – a room or building with lots of books you can read or borrow book house, resource center, study hall 
+• canteen – a place at school where students buy and eat lunch cafeteria, dining hall, lunchroom 
+• corridor – a long passage inside a building with doors on each side hallway, passage, gallery 
+• lessons – periods of time when you learn something at school classes, periods, sessions 
+• on time – arriving or happening at the expected correct time punctual, prompt, timely 
+• late – arriving or happening after the expected time delayed, overdue, behind time 
+• Chemistry – the science study of what things are made of and how they mix chemical science, substance study, matter science 
+• Physics – the science study of energy, forces, motion, and how things work natural science, physical science, mechanics 
+• Biology – the science study of living things, including plants and animals life science, study of life, living science 
+• Geography – the study of countries, mountains, rivers, and maps earth science, topography, map study 
+• experiments – scientific tests to see what happens and learn something new tests, trials, practical examinations 
+• concentrate – to give all your attention to what you are doing focus, pay attention, direct attention 
+• professor – a university teacher of the highest rank academic, lecturer, instructor 
+• grades – marks or scores that show how well a student has done in school marks, scores, evaluations 
+• was – the past form of am and is for singular subjects existed, used to be, occurred 
+• were – the past form of are for plural subjects existed, used to be, took place 
+• could – used to talk about past ability or something that was possible was able to, had the capacity to, might 
+~Unit 6 SHORT LONG LIST
+• cycling – the activity of riding a bicycle
+• biking, bike riding, bicycling
+• stretching – moving your body or muscles to make them longer and more flexible
+• warm-up, muscle exercise, flexibility exercise
+• martial arts – fighting sports that use special movements and techniques
+• combat sports, fighting styles, self-defence disciplines
+• believed – thought that something was true or real
+• thought, considered, was sure
+• competition – an event where people try to win against others
+• contest, match, tournament
+• explained – made something clear by giving information or details
+• described, clarified, made clear
+• individual – one single person or thing, not a group
+• person, single member, lone entity
+• became – started to be something or changed into something
+• turned into, grew to be, changed into
+• success – achieving something that you wanted to do
+• achievement, victory, accomplishment
+• karate – a Japanese martial art that uses punches, kicks, and blocks
+• martial art, fighting style, self-defence
+• got – received, obtained, or acquired something
+• received, acquired, obtained
+• had – possessed, experienced, or owned something
+• owned, possessed, experienced
+• went – moved from one place to another
+• traveled, departed, moved
+• said – expressed in words; spoke
+• stated, remarked, uttered
+• took – got hold of something; carried it somewhere
+• grabbed, seized, carried
+• left – went away from a place
+• departed, exited, abandoned
+• began – started something; came into being
+• started, commenced, initiated
+• met – came face to face with someone by arrangement or chance
+• encountered, gathered, greeted
+• talked – spoke or conversed with someone
+• chatted, conversed, spoke
+• did – performed or executed an action
+• completed, executed, performed
+~Unit 6 Long List
+• success – achieving something that you wanted to do achievement, victory, accomplishment 
+• badminton – a sport played with rackets and a shuttlecock over a net shuttlecock game, racquet sport 
+• basketball – a game where players throw a ball through a high hoop hoop sport, court game 
+• climbing – the sport or activity of ascending mountains or rock walls rock climbing, mountaineering, scaling 
+• cycling – the activity of riding a bicycle biking, bike riding, bicycling 
+• stretching – moving your body or muscles to make them longer and flexible warm-up, muscle exercise, flexibility exercise 
+• yoga – a Hindu spiritual and ascetic discipline for health and relaxation stretching exercise, mindfulness practice, pose routine 
+• karate – a Japanese martial art that uses punches, kicks, and blocks martial art, fighting style, self-defence 
+• kung fu – a Chinese martial art and system of self-defense martial art, Chinese boxing, fighting art 
+• martial arts – fighting sports that use special movements and techniques combat sports, fighting styles, self-defence disciplines 
+• skiing – the sport or activity of sliding on snow using skis snow sport, winter sport, glide sport 
+• kayaking – the sport or activity of paddling a small boat called a kayak paddling, boating, water sport 
+• sailing – the sport or activity of traveling in a boat with sails yachting, wind-surfing, boat travel 
+• skating – the sport or activity of gliding on ice or roller skates ice skating, roller skating, glide sport 
+• gymnast – a person trained in gymnastics and acrobatic feats acrobat, tumbler, competitor 
+• competition – an event where people try to win against others contest, match, tournament 
+• explained – made something clear by giving information or details described, clarified, made clear 
+• got – received, obtained, or acquired something received, acquired, obtained 
+• died – stopped living; passed away perished, passed away, expired 
+• climbed – went up or ascended a steep slope or structure ascended, scaled, mounted 
+• fell – moved downward rapidly and freely without control dropped, plummeted, tumbled 
+• believed – thought that something was true or real thought, considered, was sure 
+• reached – arrived at or got to a certain destination or point arrived at, attained, achieved 
+• thought – used the mind to consider or reason about something considered, contemplated, pondered 
+• phoned – called someone by telephone called, dialed, telephoned 
+• stopped – ceased moving or operating halted, paused, ended 
+• tried – made an attempt or effort to do something attempted, endeavoured, tested 
+• became – started to be something or changed into something turned into, grew to be, changed into 
+• went – moved from one place to another traveled, departed, moved 
+• drank – swallowed liquid consumed, imbibed, guzzled 
+• had – possessed, experienced, or owned something owned, possessed, experienced 
+• ran – moved fast on foot using quick steps jogged, sprinted, raced 
+• said – expressed in words; spoke stated, remarked, uttered 
+• took – got hold of something; carried it somewhere grabbed, seized, carried 
+• left – went away from a place departed, exited, abandoned 
+• ate – put food in the mouth and swallowed it consumed, devoured, dined 
+• began – started something; came into being started, commenced, initiated 
+• met – came face to face with someone by arrangement or chance encountered, gathered, greeted 
+• talked – spoke or conversed with someone chatted, conversed, spoke 
+• did – performed or executed an action completed, executed, performed 
+• individual – one single person or thing, not a group person, single member, lone entity 
+
+~Unit 6 GAME LIST
+• biking – bike riding, bicycling
+• believed – thought that something was true or real - thought, considered, was sure
+• competition – an event where people try to win against others
+• explained – made something clear by giving information or details
+• described – clarified, made clear
+• individual – one single person or thing, not a group
+• became – started to be something or changed into something
+• success – achieving something that you wanted to do
+• achievement, victory, accomplishment
+• got – received, obtained, or acquired something
+• received, acquired, obtained
+• had – possessed, experienced, or owned something
+• went – moved from one place to another
+• traveled – departed, moved
+• said – expressed in words; spoke
+• stated – remarked, uttered
+• began – started something; came into being
+• talked – spoke or conversed with someone
+• chatted – conversed, spoke
+• did – performed or executed an action
+• completed – executed, performed
+• badminton – a sport played with rackets and a shuttlecock over a net shuttlecock game, racquet sport 
+• basketball – a game where players throw a ball through a high hoop hoop sport, court game 
+• climbing – the sport or activity of ascending mountains or rock walls rock climbing, mountaineering, scaling 
+• climbed – went up or ascended a steep slope or structure ascended, scaled, mounted 
+• reached – arrived at or got to a certain destination or point arrived at, attained, achieved 
+• thought – used the mind to consider or reason about something considered, contemplated, pondered 
+• stopped – ceased moving or operating halted, paused, ended 
+• tried – made an attempt or effort to do something attempted, endeavoured, tested 
+• ate – put food in the mouth and swallowed it consumed, devoured, dined 
+
+
+~Unit 7 LONG LIST
+• activity – a thing that a person does or takes part in pursuit, action, pastime 
+• adventure – an exciting or unusual experience, often involving exploration exciting experience, exploration, journey 
+• backpacking – traveling or hiking carrying your belongings in a backpack trekking, hiking, adventure travel 
+• book a flight – to reserve a seat on an airplane journey in advance reserve tickets, arrange travel, book travel 
+• accommodation – a place where someone lives, stays, or works temporarily lodging, housing, shelter 
+• excursion – a short trip or outing, usually for pleasure or education trip, outing, tour 
+• transport – a way of moving people or things from one place to another transportation, travel, vehicles 
+• reservation – an arrangement to keep a room, seat, or place for you booking, appointment, arrangement 
+• arrangements – plans or preparations for a future event or journey plans, preparations, organization 
+• package tour – a holiday in which travel and accommodation are booked together all-inclusive trip, guided tour, bundle holiday 
+• see the sights – to visit famous or interesting places as a tourist sightsee, tour, explore landmarks 
+• check in desk – a counter at an airport where passengers report their arrival registration desk, airport counter, terminal desk 
+• foreign country – a country that is not your own homeland overseas land, alien nation, external state 
+• trip abroad – a journey to another country for holiday or business foreign holiday, overseas trip, international travel 
+• announcement – a public and formal notice or statement broadcast, proclamation, notice 
+• luggage – the bags and cases you take when you travel baggage, suitcases, travel bags 
+• brochure – a small book or magazine containing pictures and information pamphlet, booklet, leaflet 
+• passenger – a person who travels in a vehicle but does not drive it traveller, rider, customer 
+• tourist – a person who travels to visit interesting places for fun visitor, traveller, holidaymaker 
+• destination – the place where someone is going goal, final place, endpoint 
+• youth hostel – a cheap place where young people and travellers can stay hostel, budget accommodation, travellers' resting house 
+~Unit 8 LONG LIST
+• pollution – harmful things that make air, water, or land dirty contamination, dirty air, environmental damage 
+• climate change – a long-term change in the earth's weather patterns and temperature global shift, weather pattern change, environmental shift 
+• global warming – the gradual increase in the overall temperature of the earth's atmosphere earth heating, greenhouse effect, planetary warming 
+• protect the environment – to keep the natural world safe from harm and damage conserve nature, guard the ecosystem, preserve surroundings 
+• toxic waste – poisonous unwanted byproducts of industrial activity poisonous refuse, hazardous material, dangerous garbage 
+• recycling – converting waste into reusable material reusing, waste recovery, reprocessing 
+• habitat – the natural home or environment of an animal or plant home, natural environment, living place 
+• wildlife – wild animals collectively; the native fauna of a region wild animals, nature fauna, creatures 
+• disappear – to stop being seen or to no longer exist vanish, go missing, fade away 
+• hunt – to pursue and kill wild animals for food or sport pursue, track, chase 
+• melt – to make or become liquid by heating thaw, dissolve, soften 
+• predict – to say or estimate that a specified thing will happen in the future forecast, foresee, anticipate 
+• rubbish – things that people throw away because they do not want them trash, garbage, waste 
+• public transport – buses, trains, and other forms of transport available to the public mass transit, community travel, public system 
+• solve problems – to find an answer or solution to a difficult situation resolve issues, figure out, clear up 
+• temperature – a measure of how hot or cold a place or thing is heat level, thermal reading, degree 
+• degree – a unit of measurement for temperature or angles unit, grade, measure 
+• continent – one of the world's very large areas of land landmass, major land area, mainland 
+• energy – the power needed to make things work, move, or heat up power, strength, electricity 
+• intelligent – having or showing good mental capacity; clever smart, bright, brilliant 
+• evolution – the process by which different kinds of living organisms develop development, progression, natural selection
+• 
+
+
+~Hobbies
+
+• activity – something you do for enjoyment or interest
+pastime, action, leisure activity
+
+• achievement – something you succeed in doing well
+success, accomplishment, goal
+
+• fun – enjoyment or pleasure
+enjoyment, pleasure
+
+• game – an activity with rules played for fun
+match, competition
+
+• hobby – an activity you do in your free time
+pastime, leisure interest
+
+• interest – something you like or care about
+liking, curiosity
+
+• practice – time spent learning or improving a skill
+training, repetition
+
+• skill – an ability to do something well
+ability, talent
+
+• sport – a physical competitive activity
+athletic activity, competition
+
+• time – hours or moments spent doing something
+period, moment
+
+• do – to perform an activity
+perform, carry out
+
+• enjoy – to like something and feel pleasure
+like, take pleasure in
+
+• have – to take part in or experience something
+experience, take part
+
+• like – to feel good about something
+enjoy, appreciate
+
+• learn – to gain knowledge or a new skill
+study, pick up
+
+• make – to create or produce something
+create, build
+
+• play – to take part in a game or activity
+participate, take part
+
+• practice – to repeat something to improve
+train, rehearse
+
+• try – to attempt to do something new
+attempt, test
+
+• watch – to look at something for enjoyment
+observe, view
+
+• easy – not difficult to do
+simple, not hard
+
+• exciting – making you feel interested or happy
+thrilling, stimulating
+
+• fun – enjoyable and pleasant
+enjoyable, pleasant
+
+• interesting – holding your attention
+engaging, fascinating
+
+• relaxing – helping you feel calm
+calming, restful
+
+• carefully – in a slow and thoughtful way
+cautiously, attentively
+
+• easily – without difficulty
+simply, effortlessly
+
+• smoothly – without problems or stops
+effortlessly, without trouble
+
+• well – in a good or correct way
+properly, correctly
+
+• slowly – not fast
+gradually, at a low speed
+
+~Helping Others
+
+• action – something done to help someone
+step, effort
+
+• family – people you are related to
+relatives, household
+
+• friend – a person you like and trust
+buddy, companion
+
+• help – support or assistance
+aid, assistance
+
+• kindness – being friendly and caring
+compassion, generosity
+
+• moment – a short time
+instant, short time
+
+• need – something required or wanted
+necessity, requirement
+
+• person – a human being
+individual, human
+
+• support – help given to someone
+assistance, backing
+
+• time – when something happens
+period, moment
+
+• assist – to help someone
+aid, support
+
+• care – to feel concern for someone
+look after, care for
+
+• give – to provide something
+offer, provide
+
+• help – to make something easier for someone
+assist, support
+
+• listen – to pay attention to someone speaking
+hear, pay attention
+
+• lend – to give something for a short time
+loan, let someone use
+
+• share – to give part of something to others
+divide, give
+
+• support – to help someone emotionally or physically
+encourage, back
+
+• talk – to speak with someone
+speak, chat
+
+• teach – to help someone learn
+instruct, educate
+
+• friendly – kind and pleasant
+welcoming, nice
+
+• good – kind or helpful
+kind, positive
+
+• helpful – ready to help
+supportive, useful
+
+• kind – caring and thoughtful
+caring, gentle
+
+• nice – pleasant and friendly
+pleasant, kind
+
+• carefully – with attention
+cautiously, attentively
+
+• kindly – in a gentle way
+gently, politely
+
+• easily – without difficulty
+simply, without trouble
+
+• patiently – calmly waiting or helping
+calmly, without rushing
+
+• well – in a good way
+properly, correctly
+
+~Heroes
+
+• advice – helpful ideas or suggestions
+guidance, recommendation
+
+• friend – someone who supports you
+companion, ally
+
+• hero – a person who helps or saves others
+role model, protector
+
+• help – support given to others
+aid, assistance
+
+• kindness – caring behavior
+compassion, generosity
+
+• mentor – a person who guides others
+guide, coach
+
+• person – a human being
+individual, human
+
+• support – help and encouragement
+assistance, encouragement
+
+• teacher – someone who helps others learn
+educator, instructor
+
+• wisdom – knowledge and good judgment
+understanding, insight
+
+• care – to look after others
+protect, look after
+
+• give – to offer help or support
+provide, offer
+
+• guide – to lead or show the way
+lead, direct
+
+• help – to assist someone
+aid, assist
+
+• inspire – to make others feel motivated
+motivate, encourage
+
+• protect – to keep someone safe
+guard, defend
+
+• show – to demonstrate something
+demonstrate, display
+
+• support – to stand by someone
+back, stand by
+
+• teach – to help someone learn
+educate, instruct
+
+• encourage – to give confidence
+motivate, support
+
+• brave – not afraid
+fearless, courageous
+
+• good – kind and helpful
+kind, positive
+
+• kind – caring and nice
+caring, gentle
+
+• strong – powerful or brave
+powerful, tough
+
+• wise – showing good judgment
+smart, thoughtful
+
+• always – at all times
+forever, constantly
+
+• bravely – in a courageous way
+courageously, fearlessly
+
+• helpfully – in a useful way
+usefully, supportively
+
+• kindly – in a caring way
+gently, politely
+
+• patiently – without rushing
+calmly, steadily
+
+~My Best Friend
+
+• bond – a close connection
+connection, tie
+
+• friend – someone you like and trust
+buddy, companion
+
+• friendship – a close relationship
+bond, connection
+
+• memory – something you remember
+recollection, experience
+
+• person – a human being
+individual, human
+
+• relationship – a connection between people
+connection, bond
+
+• support – help and care
+help, encouragement
+
+• time – moments spent together
+period, moments
+
+• trust – belief in someone
+confidence, faith
+
+• laugh – a sound of happiness
+giggle, chuckle
+
+• care – to like and protect someone
+look after, protect
+
+• laugh – to show happiness
+smile, giggle
+
+• like – to enjoy someone
+enjoy, appreciate
+
+• love – strong caring feelings
+affection, care
+
+• meet – to see someone
+see, get together
+
+• play – to do fun activities
+have fun, spend time
+
+• share – to give something to another
+give, exchange
+
+• talk – to speak with someone
+chat, speak
+
+• trust – to believe in someone
+rely on, believe in
+
+• best – better than all others
+closest, favorite
+
+• close – having a strong connection
+near, connected
+
+• friendly – kind and pleasant
+nice, welcoming
+
+• fun – enjoyable
+enjoyable, pleasant
+
+• good – kind or nice
+kind, positive
+
+• really – very
+very, truly
+
+• together – with each other
+with one another, jointly
+
+• carefully – with thought
+gently, attentively
+
+• openly – honestly and freely
+honestly, freely
+
+• well – in a good way
+properly, nicely
+
+~Dream Job
+
+• career – a long-term job path
+profession, working life
+
+• dream – a strong hope for the future
+wish, hope
+
+• future – time after now
+later, coming time
+
+• goal – something you want to achieve
+aim, target
+
+• job – paid work
+employment, position
+
+• plan – an idea for the future
+idea, strategy
+
+• task – a piece of work
+duty, assignment
+
+• work – effort done for a job
+labor, effort
+
+• company – a business organization
+business, firm
+
+• become – to change into something
+turn into, grow into
+
+• decide – to choose
+choose, make a decision
+
+• dream – to hope for something
+hope, imagine
+
+• enjoy – to like doing something
+like, take pleasure in
+
+• help – to assist others
+support, aid
+
+• like – to feel good about something
+enjoy, appreciate
+
+• plan – to prepare for the future
+prepare, organize
+
+• want – to wish for something
+wish, hope for
+
+• work – to do your job
+do your job, labor
+
+• exciting – making you feel interested
+thrilling, stimulating
+
+• fun – enjoyable
+enjoyable, pleasant
+
+• good – positive or nice
+positive, helpful
+
+• important – having value
+necessary, valuable
+
+• interesting – holding attention
+engaging, fascinating
+
+• efficiently – in a fast and smart way
+effectively, productively
+
+• hard – with a lot of effort
+intensely, with effort
+
+• really – very
+very, truly
+
+• slowly – not fast
+gradually, little by little
+
+• well – in a good way
+properly, correctly
+
+~Healthy Food
+
+• dish – prepared food
+meal, serving
+
+• food – things people eat
+nourishment, meals
+
+• fruit – sweet healthy food from plants
+produce, fresh fruit
+
+• health – the state of being well
+wellness, fitness
+
+• lunch – a midday meal
+midday meal
+
+• meal – food eaten at one time
+serving, course
+
+• recipe – instructions for cooking
+instructions, method
+
+• snack – small amount of food
+bite, light meal
+
+• taste – the flavor of food
+flavor, quality
+
+• vegetable – healthy plant food
+greens, produce
+
+• cook – to prepare food
+prepare, heat
+
+• eat – to have food
+consume, have
+
+• enjoy – to like food
+like, appreciate
+
+• make – to prepare food
+prepare, create
+
+• prepare – to get food ready
+ready, organize
+
+• serve – to give food to others
+offer, present
+
+• taste – to try food
+sample, try
+
+• try – to test food
+sample, taste
+
+• delicious – very tasty
+tasty, flavorful
+
+• fresh – newly made
+new, crisp
+
+• good – healthy or nice
+healthy, beneficial
+
+• healthy – good for the body
+nutritious, good for you
+
+• tasty – having a good flavor
+flavorful, delicious
+
+• carefully – with attention
+gently, attentively
+
+• happily – with joy
+gladly, cheerfully
+
+• simply – in an easy way
+easily, plainly
+
+• slowly – not fast
+calmly, gradually
+
+• well – in a good way
+properly, nicely
+
+~Famous Places
+
+• city – a large town
+large town, urban area
+
+• country – a nation
+nation, state
+
+• dream – a place you want to visit
+wish, hope
+
+• journey – a long trip
+trip, travel
+
+• location – where something is
+place, position
+
+• place – a specific area
+spot, location
+
+• trip – a short journey
+journey, travel
+
+• vacation – time off for travel
+holiday, break
+
+• visit – a short stay
+stay, trip
+
+• enjoy – to like an experience
+like, appreciate
+
+• explore – to discover places
+discover, travel around
+
+• feel – to have emotions
+experience, sense
+
+• go – to move somewhere
+travel, move
+
+• learn – to gain knowledge
+study, find out
+
+• look – to see
+watch, view
+
+• see – to notice with your eyes
+view, notice
+
+• travel – to go to places
+journey, move around
+
+• visit – to go see a place
+see, go to
+
+• want – to wish for something
+wish, hope for
+
+• beautiful – very nice to look at
+pretty, attractive
+
+• big – large in size
+large, huge
+
+• exciting – fun and interesting
+thrilling, stimulating
+
+• famous – known by many people
+well-known, popular
+
+• interesting – making you curious
+engaging, fascinating
+
+• easily – without trouble
+simply, smoothly
+
+• really – very
+very, truly
+
+• smoothly – without problems
+easily, without trouble
+
+• well – in a good way
+properly, nicely
+
+• carefully – with attention
+cautiously, attentively
+
+~The Future
+
+• change – becoming different
+difference, transformation
+
+• family – people related to you
+relatives, household
+
+• friends – people you like
+buddies, companions
+
+• future – time that has not happened yet
+later, coming time
+
+• house – a place to live
+home, building
+
+• life – being alive
+living, existence
+
+• technology – machines and tools
+tech, machines
+
+• work – jobs and effort
+employment, labor
+
+• world – the Earth and its people
+Earth, globe
+
+• be – to exist or become
+exist, remain
+
+• change – to become different
+transform, alter
+
+• decide – to choose
+choose, select
+
+• grow – to develop
+develop, increase
+
+• help – to assist
+support, aid
+
+• live – to have a life
+exist, reside
+
+• make – to create
+create, produce
+
+• see – to understand or notice
+notice, realize
+
+• start – to begin
+begin, launch
+
+• work – to do a job
+labor, work at
+
+• different – not the same
+not the same, changed
+
+• exciting – interesting and fun
+thrilling, stimulating
+
+• important – having value
+necessary, valuable
+
+• new – not old
+fresh, recent
+
+• big – large or important
+large, major
+
+• carefully – with thought
+thoughtfully, attentively
+
+• easily – without difficulty
+simply, smoothly
+
+• really – very
+very, truly
+
+• smoothly – without problems
+easily, steadily
+
+• well – in a good way
+properly, correctly
+
+~Survival
+
+• danger – risk of harm
+risk, threat
+
+• decision – a choice
+choice, decision-making
+
+• help – support or aid
+assistance, aid
+
+• life – being alive
+living, existence
+
+• moment – a short time
+instant, short time
+
+• person – a human being
+individual, human
+
+• risk – chance of danger
+danger, threat
+
+• situation – what is happening
+condition, circumstance
+
+• time – when something happens
+moment, period
+
+• escape – to get away
+flee, get away
+
+• face – to deal with something
+confront, deal with
+
+• fight – to struggle
+battle, struggle
+
+• help – to assist
+aid, support
+
+• decide – to choose
+choose, make a choice
+
+• run – to move fast
+hurry, sprint
+
+• save – to protect from harm
+rescue, protect
+
+• survive – to stay alive
+stay alive, live
+
+• think – to use your mind
+consider, reflect
+
+• avoid – to stay away from
+prevent, keep away from
+
+• brave – not afraid
+fearless, courageous
+
+• dangerous – not safe
+risky, unsafe
+
+• hard – very difficult
+tough, challenging
+
+• important – very necessary
+necessary, vital
+
+• scary – causing fear
+frightening, fearful
+
+• bravely – with courage
+courageously, fearlessly
+
+• carefully – with caution
+cautiously, attentively
+
+• quickly – very fast
+fast, rapidly
+
+• safely – without danger
+securely, without harm
+
+• slowly – not fast
+gradually, carefully
+
+~Tourists
+
+• activity – something done for fun
+event, pastime
+
+• adventure – an exciting experience
+journey, experience
+
+• city – a large town
+large town, urban area
+
+• festival – a special celebration
+celebration, event
+
+• food – things to eat
+meals, dishes
+
+• location – where something is
+place, position
+
+• market – place to buy things
+shop, marketplace
+
+• place – a location
+spot, area
+
+• temple – a religious building
+shrine, place of worship
+
+• trip – a journey
+travel, journey
+
+• eat – to have food
+consume, have
+
+• enjoy – to like something
+like, appreciate
+
+• explore – to discover places
+discover, look around
+
+• go – to move somewhere
+travel, move
+
+• like – to enjoy something
+enjoy, appreciate
+
+• see – to look at
+view, notice
+
+• try – to test something new
+attempt, sample
+
+• visit – to go to a place
+see, go to
+
+• learn – to gain knowledge
+study, find out
+
+• beautiful – nice to look at
+pretty, attractive
+
+• big – large
+large, huge
+
+• exciting – fun and interesting
+thrilling, stimulating
+
+• fun – enjoyable
+enjoyable, pleasant
+
+• interesting – holding attention
+engaging, fascinating
+
+• carefully – with attention
+cautiously, attentively
+
+• eagerly – with excitement
+excitedly, enthusiastically
+
+• really – very
+very, truly
+
+• smoothly – without problems
+easily, steadily
+
+• happily – with joy
+cheerfully, gladly
+
+~Cryptids
+
+• creature – a living being, often unknown or unusual
+cryptid, monster, beast, animal, being, entity
+
+• sightings – moments when a cryptid is seen or reported
+sighting, encounter, report, observation, witness account
+
+• habitat – the place where a cryptid is believed to live
+forest, lake, swamp, mountains, cave, river, wilderness
+
+• behavior – the way a cryptid acts
+nocturnal, shy, aggressive, elusive, mysterious, territorial
+
+• evidence – proof or signs that suggest existence
+footprint, track, hair, photograph, video, sound
+
+• myth / legend – traditional stories about cryptids
+legend, myth, folklore, tale, story, lore
+
+• investigation – the study or search for cryptids
+research, expedition, tracking, study, observation
+
+• hoax / skepticism – doubt or false information
+hoax, fake, fraud, disbelief, doubt, unverified
+
+• classification – ways cryptids are grouped or described
+humanoid, aquatic, reptilian, winged, animal-like, hybrid
+
+• folklore regions – places known for cryptid stories
+north america, asia, europe, africa, remote areas, wilderness
+
+~Signal Words
+
+• Time – words that tell when something happens
+on, at, in, before, after, since, until, during, for, now, yesterday, today, tomorrow, later, then, when, while, once
+
+• Addition – words that add ideas together
+and, also, too, plus, as well as, not only...but also, both...and
+
+• Cause / Effect – words that show a reason or result
+because, so, since, because of, due to, as a result, therefore, that’s why
+
+• Comparison / Similarity / Difference – words that compare things
+like, as, as...as, than, similar to, different from, more than, less than, the most, just as...so, whereas, in contrast to
+
+• Contrast / Opposition – words that show differences
+but, although, though, even though, however, yet, still, despite, instead, whereas, while, on the other hand
+
+• Frequency – words that tell how often something happens
+always, usually, often, sometimes, occasionally, rarely, never, every day, once a week, hardly ever, from time to time
+
+• Possibility / Certainty – words that show how possible or sure something is
+maybe, probably, possibly, must, might, may, could, can, definitely, certainly
+
+• Advice / Obligation / Permission – words that tell rules or give guidance
+must, must not, have to, don’t have to, should, ought to, had better, can, cannot, may, could
+
+• Manner – words that tell how something is done
+quickly, slowly, carefully, easily, well, badly, with, by, in a...way, as
+
+• Place / Location – words that tell where something is
+in, on, at, under, above, between, near, next to, here, there, everywhere, anywhere
+
+• Condition – words that show something depends on something else
+if, unless, in case, on condition that
+
+• Emphasis / Focus – words that make something stronger or more important
+only, just, even, especially, mainly, particularly
+
+• Questions (Interrogatives) – words used to ask questions
+how, when, where, why
+
+• Relative Words – words that connect ideas about time, place, reason, or manner
+when, where, why, how
+
+• Direction / Movement – words that show movement or direction
+to, from, toward, away from, up, down, forward, back
+
+• Affirmative and Negative – words that show yes or no
+yes, no
+`;
+
+function parseSections(raw) {
+  const sections = [];
+  const blocks = raw.split(/^\s*~\s*/m).map(b => b.trim()).filter(Boolean);
+  blocks.forEach(block => {
+    const lines = block.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    if (!lines.length) return;
+    const name = lines[0];
+    const entries = [];
+    lines.forEach(line => {
+      if (!line.startsWith('•')) return;
+      const entry = line.replace(/^•\s*/, '').split(/[–-]/)[0].trim().toLowerCase();
+      if (entry) entries.push(entry);
+    });
+    if (entries.length) sections.push({ name, entries });
+  });
+  return sections;
+}
+
+const parsedSections = parseSections(wordListText);
+
+/* Canvas Battlefield Setup */
+const canvas = document.getElementById('battlefieldCanvas');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas() {
+  const parent = canvas.parentElement;
+  if (parent) {
+    canvas.width = parent.clientWidth;
+    canvas.height = parent.clientHeight;
+    if (typeof initCastles === 'function' && castleState) {
+      initCastles();
+    }
+  }
+}
+window.addEventListener('resize', resizeCanvas);
+
+const castleState = {
+  teamA: { health: 100, blocks: [], flagHeightProgress: 0, totalInitialBlocks: 0 },
+  teamB: { health: 100, blocks: [], flagHeightProgress: 0, totalInitialBlocks: 0 },
+  projectiles: [],
+  particles: []
+};
+
+let reactionTimerA = 0;
+let reactionTimerB = 0;
+let lastScorer = null;
+
+function initCastles() {
+  if (canvas.width === 300 && canvas.parentElement) {
+    canvas.width = canvas.parentElement.clientWidth;
+    canvas.height = canvas.parentElement.clientHeight;
+  }
+  castleState.teamA.health = 100;
+  castleState.teamA.blocks = generateDetailedCastle('left');
+  castleState.teamA.totalInitialBlocks = castleState.teamA.blocks.length;
+castleState.teamA.flagHeightProgress = 0;
+castleState.teamA.wordsHit = 0;
+
+castleState.teamB.health = 100;
+castleState.teamB.blocks = generateDetailedCastle('right');
+castleState.teamB.totalInitialBlocks = castleState.teamB.blocks.length;
+castleState.teamB.flagHeightProgress = 0;
+castleState.teamB.wordsHit = 0;
+
+  castleState.projectiles = [];
+  castleState.particles = [];
+  reactionTimerA = 0;
+  reactionTimerB = 0;
+  lastScorer = null;
+}
+
+function generateDetailedCastle(side) {
+  const blocks = [];
+  const blockW = 16;
+  const blockH = 10;
+  const cols = 8;
+  const rows = 8;
+  
+  const castleWidth = cols * blockW;
+  const startX = side === 'left' ? 30 : canvas.width - castleWidth - 30;
+  const baseY = canvas.height - 20;
+
+  const stoneShades = ['#6e7681', '#57606a', '#8b949e', '#484f58', '#30363d'];
+
+  for (let r = 0; r < rows; r++) {
+    const isEvenRow = r % 2 === 0;
+    const rowCols = isEvenRow ? cols : cols - 1;
+    const xOffset = isEvenRow ? 0 : blockW / 2;
+
+    for (let c = 0; c < rowCols; c++) {
+      if (r < 3 && c >= 2 && c <= 5) continue;
+      if (r === rows - 1 && c % 2 === 1) continue;
+
+      blocks.push({
+        x: startX + xOffset + c * blockW,
+        y: baseY - (r + 1) * blockH,
+        baseX: startX + xOffset + c * blockW,
+        baseY: baseY - (r + 1) * blockH,
+        w: blockW - 1,
+        h: blockH - 1,
+        intact: true,
+        falling: false,
+        vx: 0,
+        vy: 0,
+        rotation: 0,
+        vRot: 0,
+        color: stoneShades[(r * cols + c) % stoneShades.length]
+      });
+    }
+  }
+  return blocks;
+}
+
+function fireCannon(shooterSide) {
+  playSound('cannon');
+  const isA = shooterSide === 'A';
+  const startX = isA ? 150 : canvas.width - 150;
+  const startY = canvas.height - 25;
+  const targetX = isA ? canvas.width - 95 : 95;
+  const targetY = canvas.height - 55;
+
+  castleState.projectiles.push({
+    x: startX,
+    y: startY,
+    startX: startX,
+    startY: startY,
+    targetX: targetX,
+    targetY: targetY,
+    progress: 0,
+    speed: 0.025,
+    targetSide: isA ? 'B' : 'A'
+  });
+}
+
+function triggerExplosion(targetSide, impactX, impactY) {
+
+  for (let i = 0; i < 35; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = Math.random() * 7 + 2;
+
+    castleState.particles.push({
+      x: impactX,
+      y: impactY,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      radius: Math.random() * 3 + 1.5,
+      color: Math.random() > 0.3
+        ? (Math.random() > 0.5 ? '#e06c75' : '#d19a66')
+        : '#f39c12',
+      alpha: 1,
+      decay: Math.random() * 0.03 + 0.015
+    });
+  }
+
+  const castleObj = targetSide === 'B'
+    ? castleState.teamB
+    : castleState.teamA;
+
+  const castleBlocks = castleObj.blocks;
+
+  // Total entries in the selected raw-text section.
+  const totalWords = Math.max(1, wordList.length);
+
+  // Total original castle blocks.
+  const totalBlocks = castleObj.totalInitialBlocks;
+
+  // Record another successfully completed word.
+  castleObj.wordsHit++;
+
+  // Calculate cumulative destruction.
+  const progress = Math.min(
+    1,
+    castleObj.wordsHit / totalWords
+  );
+
+  // Number of blocks that should have been destroyed by now.
+  const targetDestroyed = Math.floor(
+    totalBlocks * progress
+  );
+
+  // Count blocks already destroyed or currently falling.
+  const alreadyDamaged = castleBlocks.filter(
+    b => !b.intact || b.falling
+  ).length;
+
+  // Only destroy the additional blocks earned.
+  const destroyCount = Math.max(
+    0,
+    targetDestroyed - alreadyDamaged
+  );
+
+  const intactBlocks = castleBlocks.filter(
+    b => b.intact && !b.falling
+  );
+
+  for (let i = 0; i < destroyCount; i++) {
+
+    if (!intactBlocks.length) break;
+
+    const randIdx = Math.floor(
+      Math.random() * intactBlocks.length
+    );
+
+    const block = intactBlocks[randIdx];
+
+    block.falling = true;
+    block.vx = (Math.random() - 0.5) * 7;
+    block.vy = -Math.random() * 5 - 2;
+    block.vRot = (Math.random() - 0.5) * 0.2;
+
+    intactBlocks.splice(randIdx, 1);
+  }
+
+  // Update flag destruction progress.
+  castleObj.flagHeightProgress = progress;
+}
+function updateAndRenderBattlefield() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (reactionTimerA > 0) reactionTimerA--;
+  if (reactionTimerB > 0) reactionTimerB--;
+
+  // Draw Ground & Horizon
+  ctx.fillStyle = '#161b22';
+  ctx.fillRect(0, canvas.height - 20, canvas.width, 20);
+  ctx.beginPath();
+  ctx.moveTo(0, canvas.height - 20);
+  ctx.lineTo(canvas.width, canvas.height - 20);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#3a4454';
+  ctx.stroke();
+
+  // Draw Castles with Characters & Flags
+  drawCastleWithDetails(castleState.teamA.blocks, 'left', 'king', castleState.teamA.flagHeightProgress, 'A');
+  drawCastleWithDetails(castleState.teamB.blocks, 'right', 'pirate', castleState.teamB.flagHeightProgress, 'B');
+
+  // Draw Cannons
+  drawBrassCannonWithWoodenCarriage(140, canvas.height - 20, false);
+  drawBrassCannonWithWoodenCarriage(canvas.width - 140, canvas.height - 20, true);
+
+  // Projectiles
+  for (let i = castleState.projectiles.length - 1; i >= 0; i--) {
+    const p = castleState.projectiles[i];
+    p.progress += p.speed;
+    
+    const currentX = p.startX + (p.targetX - p.startX) * p.progress;
+    const baseCurveY = p.startY + (p.targetY - p.startY) * p.progress;
+    const arcHeight = Math.sin(p.progress * Math.PI) * -90;
+    const currentY = baseCurveY + arcHeight;
+
+    if (Math.random() > 0.3) {
+      castleState.particles.push({
+        x: currentX,
+        y: currentY,
+        vx: (Math.random() - 0.5) * 1,
+        vy: (Math.random() - 0.5) * 1,
+        radius: Math.random() * 2.5 + 1,
+        color: '#abb2bf',
+        alpha: 0.6,
+        decay: 0.04
+      });
+    }
+
+    ctx.beginPath();
+    ctx.arc(currentX, currentY, 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#21262d';
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#6e7681';
+    ctx.stroke();
+
+    if (p.progress >= 1) {
+      triggerExplosion(p.targetSide, p.targetX, p.targetY);
+      castleState.projectiles.splice(i, 1);
+    }
+  }
+
+  // Debris
+  for (let i = castleState.particles.length - 1; i >= 0; i--) {
+    const pt = castleState.particles[i];
+    pt.x += pt.vx;
+    pt.y += pt.vy;
+    pt.alpha -= pt.decay;
+
+    if (pt.alpha <= 0) {
+      castleState.particles.splice(i, 1);
+      continue;
+    }
+
+    ctx.save();
+    ctx.globalAlpha = pt.alpha;
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
+    ctx.fillStyle = pt.color;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  requestAnimationFrame(updateAndRenderBattlefield);
+}
+
+function drawCastleWithDetails(blocks, side, characterType, flagProgress, teamKey) {
+  blocks.forEach(b => {
+    if (!b.intact && !b.falling) return;
+
+    if (b.falling) {
+      b.vy += 0.4;
+      b.x += b.vx;
+      b.y += b.vy;
+      b.rotation += b.vRot;
+
+      if (b.y >= canvas.height - 20 - b.h) {
+        b.y = canvas.height - 20 - b.h;
+        b.vx *= 0.6;
+        b.vy = -b.vy * 0.3;
+        b.vRot *= 0.5;
+        if (Math.abs(b.vy) < 0.5) {
+          b.falling = false;
+          b.intact = false;
+        }
+      }
+    }
+
+    ctx.save();
+    ctx.translate(b.x + b.w / 2, b.y + b.h / 2);
+    ctx.rotate(b.rotation);
+
+    ctx.fillStyle = b.color;
+    ctx.beginPath();
+    ctx.roundRect(-b.w / 2, -b.h / 2, b.w, b.h, 2);
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#21262d';
+    ctx.stroke();
+
+    ctx.restore();
+  });
+
+  const intactTopBlocks = blocks.filter(b => b.intact && !b.falling);
+  if (intactTopBlocks.length === 0) return;
+
+  let minX = Math.min(...intactTopBlocks.map(b => b.x));
+  let maxX = Math.max(...intactTopBlocks.map(b => b.x + b.w));
+  let minY = Math.min(...intactTopBlocks.map(b => b.y));
+  const castleCenterX = (minX + maxX) / 2;
+
+  // Character animation states
+  const idleTime = Date.now() * 0.003;
+  let jumpOffsetY = Math.sin(idleTime) * 1.0;
+  let jumpOffsetX = 0;
+  let tiltAngle = Math.sin(idleTime * 0.5) * 0.02;
+  let isDuckDown = false;
+
+  const timer = (teamKey === 'A') ? reactionTimerA : reactionTimerB;
+  const isWinner = (lastScorer === teamKey && timer > 0);
+  const isLoser = (lastScorer && lastScorer !== teamKey && timer > 0);
+
+  if (timer > 0) {
+    const totalDuration = 45;
+    const elapsed = totalDuration - timer;
+    if (isWinner) {
+      const jumpProgress = elapsed / totalDuration;
+      jumpOffsetY = -Math.sin(jumpProgress * Math.PI) * 12;
+    } else if (isLoser) {
+      isDuckDown = true;
+      jumpOffsetY = 8;
+    }
+  }
+
+  // Draw Character Atop Castle
+  ctx.save();
+  ctx.translate(Math.round(jumpOffsetX), Math.round(jumpOffsetY));
+  drawCharacter(castleCenterX - 12, minY - 22, characterType, tiltAngle, isDuckDown);
+  ctx.restore();
+
+  // Draw Flagpole & Flag
+  const poleX = castleCenterX + 12;
+  const poleBaseY = minY;
+  const poleTopY = poleBaseY - 38;
+  const maxDrop = 32;
+  const currentFlagY = poleTopY + (flagProgress * maxDrop);
+
+  ctx.strokeStyle = '#8b949e';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(poleX, poleBaseY);
+  ctx.lineTo(poleX, poleTopY - 4);
+  ctx.stroke();
+
+  drawFlag(poleX, currentFlagY, side === 'left' ? 'british' : 'pirate');
+}
+
+function drawCharacter(x, y, type, tiltAngle, isDuckDown) {
+  ctx.save();
+  ctx.translate(x + 6, y + 10);
+  ctx.rotate(tiltAngle);
+  if (isDuckDown) ctx.scale(1, 0.65);
+  ctx.translate(-6, -10);
+
+  if (type === 'king') {
+    ctx.fillStyle = '#b71c1c';
+    ctx.beginPath();
+    ctx.roundRect(1, isDuckDown ? 12 : 8, 14, isDuckDown ? 8 : 14, 3);
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffcc80';
+    ctx.beginPath();
+    ctx.arc(8, isDuckDown ? 10 : 5, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffd700';
+    ctx.beginPath();
+    ctx.moveTo(3, isDuckDown ? 7 : 2);
+    ctx.lineTo(4, isDuckDown ? 2 : -2);
+    ctx.lineTo(6, isDuckDown ? 5 : 0);
+    ctx.lineTo(8, isDuckDown ? 1 : -3);
+    ctx.lineTo(10, isDuckDown ? 5 : 0);
+    ctx.lineTo(12, isDuckDown ? 2 : -2);
+    ctx.lineTo(13, isDuckDown ? 7 : 2);
+    ctx.closePath();
+    ctx.fill();
+  } else {
+    ctx.fillStyle = '#1e3a8a';
+    ctx.beginPath();
+    ctx.roundRect(1, isDuckDown ? 13 : 9, 14, isDuckDown ? 7 : 13, 3);
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffcc80';
+    ctx.beginPath();
+    ctx.arc(8, isDuckDown ? 11 : 6, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#0a0a0a';
+    ctx.beginPath();
+    ctx.moveTo(0, isDuckDown ? 9 : 4);
+    ctx.lineTo(16, isDuckDown ? 9 : 4);
+    ctx.lineTo(13, isDuckDown ? 3 : -2);
+    ctx.lineTo(3, isDuckDown ? 3 : -2);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function drawFlag(x, y, flagType) {
+  ctx.save();
+  ctx.translate(x, y);
+
+  const time = Date.now() * 0.008;
+  const wave1 = Math.sin(time) * 2.5;
+  const wave2 = Math.cos(time * 1.2) * 1.5;
+
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(22, wave1);
+  ctx.lineTo(22, 13 + wave2);
+  ctx.lineTo(0, 13);
+  ctx.closePath();
+
+  if (flagType === 'pirate') {
+    ctx.fillStyle = '#0a0a0a';
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(11, 6 + wave1 * 0.5, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.fillStyle = '#012169';
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+
+    ctx.strokeStyle = '#c8102e';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, 6.5 + wave1 * 0.5); ctx.lineTo(22, 6.5 + wave2 * 0.5);
+    ctx.moveTo(11, 0); ctx.lineTo(11, 13);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawBrassCannonWithWoodenCarriage(x, groundY, flipped) {
+  ctx.save();
+  ctx.translate(x, groundY);
+  if (flipped) ctx.scale(-1, 1);
+
+  // Carriage
+  ctx.fillStyle = '#8b5a2b';
+  ctx.beginPath();
+  ctx.moveTo(-20, -5);
+  ctx.lineTo(14, -5);
+  ctx.lineTo(17, -13);
+  ctx.lineTo(-17, -13);
+  ctx.closePath();
+  ctx.fill();
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = '#5c4033';
+  ctx.stroke();
+
+  // Cannon Barrel
+  ctx.save();
+  ctx.translate(-2, -22);
+  ctx.rotate(-0.18);
+
+  const brassGrad = ctx.createLinearGradient(0, -6, 0, 6);
+  brassGrad.addColorStop(0, '#ffe082');
+  brassGrad.addColorStop(0.5, '#ffb300');
+  brassGrad.addColorStop(1, '#e65100');
+
+  ctx.fillStyle = brassGrad;
+  ctx.beginPath();
+  ctx.moveTo(-20, -4.5);
+  ctx.lineTo(22, -3.5);
+  ctx.lineTo(24, -5.5);
+  ctx.lineTo(24, 4.5);
+  ctx.lineTo(22, 3.5);
+  ctx.lineTo(-20, 4.5);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+
+  // Wheels
+  function drawWoodenWheel(wheelX, wheelY, radius) {
+    ctx.fillStyle = '#654321';
+    ctx.beginPath();
+    ctx.arc(wheelX, wheelY, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#3e2723';
+    ctx.stroke();
+  }
+
+  drawWoodenWheel(-10, -9, 9);
+  drawWoodenWheel(8, -9, 9);
+
+  ctx.restore();
+}
+
+/* Typing Game Logic */
+let gameStarted = false;
+let gameStopped = false;
+let gameInterval = null;
+let currentSectionIndex = -1;
+let currentSectionName = "Sample Game";
+let wordList = ['activity', 'fun', 'game', 'hobby', 'interest', 'practice', 'skill', 'sport'];
+let sharedNextIdx = 0;
+
+const teamA = { area: document.getElementById('gameAreaA'), activeWords: [], currentTypedWord: null, score: 0, total: 0 };
+const teamB = { area: document.getElementById('gameAreaB'), activeWords: [], currentTypedWord: null, score: 0, total: 0 };
+
+function buildKeyboard(containerId, teamObj, teamKey) {
+  const kbContainer = document.getElementById(containerId);
+  kbContainer.innerHTML = "";
+  const rows = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
+  rows.forEach((rowChars, rIdx) => {
+    const rowEl = document.createElement('div');
+    rowEl.className = 'kb-row';
+    for (let ch of rowChars) {
+      const keyBtn = document.createElement('button');
+      keyBtn.type = 'button';
+      keyBtn.className = 'kb-key';
+      keyBtn.textContent = ch.toUpperCase();
+      keyBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        handleTeamInput(teamObj, teamKey, ch);
+      });
+      rowEl.appendChild(keyBtn);
+    }
+    if (rIdx === 2) {
+      const spaceBtn = document.createElement('button');
+      spaceBtn.type = 'button';
+      spaceBtn.className = 'kb-key spacekey';
+      spaceBtn.textContent = 'SPACE';
+      spaceBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        handleTeamInput(teamObj, teamKey, ' ');
+      });
+      rowEl.appendChild(spaceBtn);
+
+      const backBtn = document.createElement('button');
+      backBtn.type = 'button';
+      backBtn.className = 'kb-key backspace';
+      backBtn.textContent = '⌫';
+      backBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        handleTeamBackspace(teamObj);
+      });
+      rowEl.appendChild(backBtn);
+    }
+    kbContainer.appendChild(rowEl);
+  });
+}
+
+buildKeyboard('keyboardA', teamA, 'A');
+buildKeyboard('keyboardB', teamB, 'B');
+
+window.addEventListener('keydown', (e) => {
+  if (gameStopped) return;
+  if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+
+  const key = e.key.toLowerCase();
+  if (key === 'backspace') {
+    handleTeamBackspace(teamA);
+    handleTeamBackspace(teamB);
+  } else if (key === ' ') {
+    e.preventDefault();
+    handleTeamInput(teamA, 'A', ' ');
+    handleTeamInput(teamB, 'B', ' ');
+  } else if (/^[a-z]$/.test(key)) {
+    handleTeamInput(teamA, 'A', key);
+    handleTeamInput(teamB, 'B', key);
+  }
+});
+
+function handleTeamInput(team, teamKey, char) {
+  if (gameStopped || team.activeWords.length === 0) return;
+
+  const canType = w => !w.exploded && w.typedIndex < w.text.length && w.text[w.typedIndex].toLowerCase() === char;
+
+  let wordToType = team.currentTypedWord;
+
+  // If current word can't take this char, search all active words for any match
+  if (!wordToType || !canType(wordToType)) {
+    const candidate = team.activeWords.find(w => canType(w));
+    if (candidate) {
+      team.currentTypedWord = candidate;
+      wordToType = candidate;
+    } else {
+      // Optional: If no word matches at all, you can clear the current lock 
+      // so the player isn't stuck on a dead-end word.
+      team.currentTypedWord = null;
+      return;
+    }
+  }
+
+  wordToType.typedIndex++;
+  updateTypedColors(wordToType);
+  if (wordToType.typedIndex === wordToType.text.length) {
+    explodeWord(team, teamKey, wordToType, true);
+  }
+}
+function handleTeamBackspace(team) {
+  if (gameStopped) return;
+  if (team.currentTypedWord && team.currentTypedWord.typedIndex > 0) {
+    team.currentTypedWord.typedIndex--;
+    updateTypedColors(team.currentTypedWord);
+    if (team.currentTypedWord.typedIndex === 0) {
+      team.currentTypedWord = null;
+    }
+  }
+}
+
+function createWordElement(area, word) {
+  const span = document.createElement('span');
+  span.className = 'word';
+  for (let ch of word) {
+    const letterSpan = document.createElement('span');
+    if (ch === ' ') {
+      letterSpan.className = 'letter letter-space';
+      letterSpan.innerHTML = '&nbsp;';
+    } else {
+      letterSpan.textContent = ch;
+      letterSpan.className = 'letter';
+    }
+    span.appendChild(letterSpan);
+  }
+  area.appendChild(span);
+  return span;
+}
+
+function spawnSynchronizedWordPair() {
+  if (sharedNextIdx >= wordList.length) return;
+
+  const text = wordList[sharedNextIdx];
+  sharedNextIdx++;
+
+  const containerWidth = teamA.area.clientWidth || 200;
+  const randomLeft = Math.max(10, Math.random() * (containerWidth - 90));
+  const sharedSpeed = 0.15 + Math.random() * 0.1;
+
+  [teamA, teamB].forEach(team => {
+    const element = createWordElement(team.area, text);
+    element.style.left = `${randomLeft}px`;
+    element.style.top = `-30px`;
+    team.activeWords.push({
+      text,
+      y: -30,
+      speed: sharedSpeed,
+      element,
+      typedIndex: 0,
+      exploded: false
+    });
+  });
+}
+
+function updateTypedColors(wordObj) {
+  if (!wordObj || !wordObj.element) return;
+  const letters = wordObj.element.querySelectorAll('.letter');
+  letters.forEach((letter, i) => {
+    letter.classList.toggle('typed', i < wordObj.typedIndex);
+  });
+}
+
+function explodeWord(team, teamKey, wordObj, success) {
+  if (wordObj.exploded) return;
+  wordObj.exploded = true;
+  playSound('pop');
+
+  wordObj.element.classList.add('exploding');
+  if (success) {
+    team.score++;
+    lastScorer = teamKey;
+    if (teamKey === 'A') reactionTimerA = 45;
+    if (teamKey === 'B') reactionTimerB = 45;
+    fireCannon(teamKey);
+  }
+  updateScoreDisplays();
+
+  setTimeout(() => {
+    if (wordObj.element.parentNode) wordObj.element.remove();
+  }, 350);
+
+  if (team.currentTypedWord === wordObj) team.currentTypedWord = null;
+}
+
+function updateScoreDisplays() {
+  const total = wordList.length || 1;
+  const pctA = Math.round((teamA.score / total) * 100);
+  const pctB = Math.round((teamB.score / total) * 100);
+
+  document.getElementById('scoreDisplayA').textContent = `${teamA.score} / ${total} (${pctA}%)`;
+  document.getElementById('scoreDisplayB').textContent = `${teamB.score} / ${total} (${pctB}%)`;
+}
+
+function gameLoop() {
+  if (gameStopped) return;
+
+  [teamA, teamB].forEach((team, idx) => {
+    const teamKey = idx === 0 ? 'A' : 'B';
+    team.activeWords.forEach(w => {
+      if (w.exploded) return;
+      w.y += w.speed;
+      if (w.y + w.element.offsetHeight >= team.area.clientHeight) {
+        explodeWord(team, teamKey, w, false);
+      } else {
+        w.element.style.top = `${w.y}px`;
+      }
+    });
+    team.activeWords = team.activeWords.filter(w => !w.exploded);
+  });
+
+  const teamADone = teamA.activeWords.length === 0;
+  const teamBDone = teamB.activeWords.length === 0;
+
+  if (teamADone && teamBDone && sharedNextIdx < wordList.length) {
+    spawnSynchronizedWordPair();
+  }
+}
+
+function startGame() {
+  const banner = document.getElementById('layoutSampleBanner');
+  if (banner) banner.remove();
+
+  clearInterval(gameInterval);
+  teamA.area.innerHTML = "";
+  teamB.area.innerHTML = "";
+
+  [teamA, teamB].forEach(t => {
+    t.activeWords = [];
+    t.currentTypedWord = null;
+    t.score = 0;
+    t.total = wordList.length;
+  });
+
+  sharedNextIdx = 0;
+  document.getElementById('scrambleScoreboardBox').style.display = 'none';
+
+  gameStarted = true;
+  gameStopped = false;
+
+  initCastles();
+  updateScoreDisplays();
+  spawnSynchronizedWordPair();
+
+  gameInterval = setInterval(gameLoop, 20);
+}
+
+/* Modal Controllers */
+const modalRoot = document.getElementById("sectionModalRoot");
+const listContainer = document.getElementById("sectionListContainer");
+
+function openSectionModal() {
+  listContainer.innerHTML = "";
+  parsedSections.forEach((sec, idx) => {
+    const item = document.createElement("div");
+    item.className = "section-item";
+    item.textContent = sec.name;
+    item.addEventListener("click", () => {
+      currentSectionIndex = idx;
+      currentSectionName = sec.name;
+      wordList = sec.entries.slice();
+      document.getElementById('sectionSelectorBtn').textContent = sec.name;
+      closeSectionModal();
+      startGame();
+    });
+    listContainer.appendChild(item);
+  });
+  modalRoot.style.display = "block";
+}
+
+function closeSectionModal() { modalRoot.style.display = "none"; }
+
+document.getElementById("sectionSelectorBtn").onclick = openSectionModal;
+document.getElementById("sectionModalClose").onclick = closeSectionModal;
+document.getElementById("sectionModalBackdrop").onclick = closeSectionModal;
+
+const instructionsRoot = document.getElementById("instructionsRoot");
+document.getElementById("instructionsBtn").onclick = () => instructionsRoot.style.display = "block";
+document.getElementById("instructionsBack").onclick = () => instructionsRoot.style.display = "none";
+document.getElementById("instructionsBackdrop").onclick = () => instructionsRoot.style.display = "none";
+
+/* Score Export Functions */
+async function submitFinalScores() {
+  gameStopped = true;
+  clearInterval(gameInterval);
+
+  const total = wordList.length;
+  const rawId = document.getElementById('studentId').value.trim() || 'Guest';
+  const now = new Date();
+  const pad = n => n.toString().padStart(2,'0');
+  const dateStr = `${pad(now.getDate())}/${pad(now.getMonth()+1)}/${now.getFullYear()}`;
+  const timeStr = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+
+  const pctA = Math.round((teamA.score / total) * 100) + '%';
+  const pctB = Math.round((teamB.score / total) * 100) + '%';
+
+  const scoreText = `CastleWordBombs|${currentSectionName}|ID_${rawId}|${dateStr}|${timeStr}|TeamA_${teamA.score}/${total}_${pctA}|TeamB_${teamB.score}/${total}_${pctB}`;
+
+  const scoreOutput = document.getElementById('scrambleScoreOutput');
+  scoreOutput.textContent = scoreText;
+  document.getElementById('scrambleScoreboardBox').style.display = 'block';
+
+  if (window.supabaseClient) {
+    try {
+      await window.supabaseClient.from("scoreboard_raw").insert([{ result_text: scoreText }]);
+    } catch(e) {}
+  }
+}
+
+document.getElementById('submitBtn').onclick = submitFinalScores;
+
+document.getElementById('copyBtn').addEventListener('click', () => {
+  navigator.clipboard.writeText(document.getElementById('scrambleScoreOutput').textContent).then(() => alert('Copied to clipboard!'));
+});
+
+document.getElementById('downloadTxtBtn').addEventListener('click', () => {
+  const textContent = document.getElementById('scrambleScoreOutput').textContent;
+  const blob = new Blob([textContent], { type: 'text/plain' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'castle_battle_scoreboard.txt';
+  link.click();
+});
+
+document.getElementById('downloadPngBtn').addEventListener('click', () => {
+  const resultEl = document.getElementById('scrambleScoreOutput');
+  html2canvas(resultEl, { backgroundColor: '#1b212c' }).then(c => {
+    const link = document.createElement('a');
+    link.href = c.toDataURL('image/png');
+    link.download = 'castle_battle_scoreboard.png';
+    link.click();
+  });
+});
+
+window.supabaseClient = window.supabase?.createClient(
+  'https://etwwriloppklhhkmswpr.supabase.co',
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV0d3dyaWxvcHBrbGhoa21zd3ByIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg1NDM3NTcsImV4cCI6IZ0.rmquTqYW6WqS7jZUbHM_gWecka3jkiWzYb14eJ10hpQ'
+);
+
+window.onload = () => {
+  resizeCanvas();
+  initCastles();
+  requestAnimationFrame(updateAndRenderBattlefield);
+  startGame();
+};
+</script>
+
+<script>
+(function() {
+  'use strict';
+
+  const WORD_MAX_MS = 30000;
+  const ROUND_END_GRACE_MS = 700;
+
+  let wordTimerId = null;
+  let roundEndTimerId = null;
+  let lastScoreA = 0;
+  let lastScoreB = 0;
+  let firstPopsA = 0;
+  let firstPopsB = 0;
+  let roundActive = false;
+  let sawAnyWordInRound = false;
+  let winnerDeclared = false;
+  let isSimulating = false;
+
+  function clearWordTimer() {
+    if (wordTimerId !== null) {
+      clearTimeout(wordTimerId);
+      wordTimerId = null;
+    }
+  }
+
+  function clearRoundEndTimer() {
+    if (roundEndTimerId !== null) {
+      clearTimeout(roundEndTimerId);
+      roundEndTimerId = null;
+    }
+  }
+
+  function clearAllWords() {
+    ['gameAreaA', 'gameAreaB'].forEach(id => {
+      const area = document.getElementById(id);
+      if (area) {
+        area.querySelectorAll('.word').forEach(el => el.remove());
+      }
+    });
+  }
+
+  function hasActiveWordElements() {
+    const areaA = document.getElementById('gameAreaA');
+    const areaB = document.getElementById('gameAreaB');
+
+    const countA = areaA ? areaA.querySelectorAll('.word').length : 0;
+    const countB = areaB ? areaB.querySelectorAll('.word').length : 0;
+
+    return (countA + countB) > 0;
+  }
+
+  function getOrCreateBanner() {
+    let banner = document.getElementById('firstPopsWinnerBanner');
+
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = 'firstPopsWinnerBanner';
+
+      banner.style.cssText = [
+        'position:fixed',
+        'top:46px',
+        'left:50%',
+        'transform:translateX(-50%)',
+        'z-index:99998',
+        'background:#1e293b',
+        'color:#ffffff',
+        'border:2px solid #38bdf8',
+        'border-radius:8px',
+        'padding:8px 16px',
+        'font-family:system-ui,-apple-system,sans-serif',
+        'font-size:13px',
+        'font-weight:700',
+        'box-shadow:0 6px 18px rgba(0,0,0,0.45)',
+        'display:none',
+        'align-items:center',
+        'gap:10px'
+      ].join(';');
+
+      document.body.appendChild(banner);
+    }
+
+    return banner;
+  }
+
+  function hideWinnerBanner() {
+    const banner = document.getElementById('firstPopsWinnerBanner');
+    if (banner) banner.style.display = 'none';
+  }
+
+  function declareFirstPopsWinner() {
+    if (winnerDeclared || !sawAnyWordInRound) return;
+
+    winnerDeclared = true;
+    roundActive = false;
+
+    clearWordTimer();
+    clearRoundEndTimer();
+
+    let outcomeText = '';
+
+    if (firstPopsA > firstPopsB) {
+      outcomeText = `🏆 Winner by First Pops: TEAM A (${firstPopsA} vs ${firstPopsB})`;
+    } else if (firstPopsB > firstPopsA) {
+      outcomeText = `🏆 Winner by First Pops: TEAM B (${firstPopsB} vs ${firstPopsA})`;
+    } else {
+      outcomeText = `🤝 Tie on First Pops: Team A (${firstPopsA}) – Team B (${firstPopsB})`;
+    }
+
+    const banner = getOrCreateBanner();
+
+    banner.innerHTML = `
+      <span>${outcomeText}</span>
+      <button
+        type="button"
+        id="closeFirstPopsBanner"
+        style="background:#334155;color:#fff;border:none;border-radius:4px;padding:2px 8px;cursor:pointer;font-weight:700;"
+      >✕</button>
+    `;
+
+    banner.style.display = 'flex';
+
+    const closeBtn = document.getElementById('closeFirstPopsBanner');
+
+    if (closeBtn) {
+      closeBtn.onclick = hideWinnerBanner;
+    }
+  }
+
+  function scheduleRoundEndCheck() {
+    clearRoundEndTimer();
+
+    if (!roundActive || !sawAnyWordInRound || winnerDeclared) return;
+    if (hasActiveWordElements()) return;
+
+    roundEndTimerId = setTimeout(() => {
+      if (
+        roundActive &&
+        sawAnyWordInRound &&
+        !hasActiveWordElements() &&
+        !winnerDeclared
+      ) {
+        declareFirstPopsWinner();
+      }
+    }, ROUND_END_GRACE_MS);
+  }
+
+  function startWordTimer() {
+    clearWordTimer();
+
+    if (!roundActive || winnerDeclared) return;
+
+    wordTimerId = setTimeout(() => {
+      if (!roundActive || winnerDeclared) return;
+
+      clearAllWords();
+      scheduleRoundEndCheck();
+
+    }, WORD_MAX_MS);
+  }
+
+  function parseScoreCount(elId) {
+    const text = document.getElementById(elId)?.textContent || '0';
+    const match = text.match(/^\s*(\d+)/);
+
+    return match ? parseInt(match[1], 10) : 0;
+  }
+
+  function parseScoreTotal(elId) {
+    const text = document.getElementById(elId)?.textContent || '0 / 0 (0%)';
+    const match = text.match(/\/\s*(\d+)/);
+
+    return match ? parseInt(match[1], 10) : 0;
+  }
+
+  function readScores() {
+    return {
+      a: parseScoreCount('scoreDisplayA'),
+      b: parseScoreCount('scoreDisplayB')
+    };
+  }
+
+  function setScoreDisplay(teamKey, newScore) {
+    const elId = teamKey === 'A' ? 'scoreDisplayA' : 'scoreDisplayB';
+    const el = document.getElementById(elId);
+
+    if (!el) return;
+
+    const clamped = Math.max(0, newScore);
+    const total = parseScoreTotal(elId);
+    const pct = total > 0
+      ? Math.round((clamped / total) * 100)
+      : 0;
+
+    el.textContent = `${clamped} / ${total} (${pct}%)`;
+  }
+
+  /*
+   * SIMULATE THE OPPOSING TEAM'S WORD
+   *
+   * The opposing word is completed using its normal keyboard buttons.
+   * This triggers the normal word-pop process and removes the word.
+   *
+   * The simulated pop:
+   * - Does not fire a cannon.
+   * - Does not keep the opposing team's score.
+   * - Does not change the last scorer or reaction timers.
+   *
+   * Only the genuinely typed word earns the point and fires the cannon.
+   */
+
+  function simulatePopAndDeduct(winnerKey) {
+    const loserKey = winnerKey === 'A' ? 'B' : 'A';
+
+    const areaId = loserKey === 'A' ? 'gameAreaA' : 'gameAreaB';
+    const kbId = loserKey === 'A' ? 'keyboardA' : 'keyboardB';
+
+    const area = document.getElementById(areaId);
+    const kb = document.getElementById(kbId);
+
+    if (!area || !kb) return;
+
+    const activeWordEl = area.querySelector('.word:not(.exploding)');
+    if (!activeWordEl) return;
+
+    let wordText = '';
+
+    activeWordEl.querySelectorAll('.letter').forEach(span => {
+      wordText += span.classList.contains('letter-space')
+        ? ' '
+        : span.textContent;
+    });
+
+    wordText = wordText.toLowerCase();
+
+    if (!wordText) return;
+
+    const buttons = Array.from(kb.querySelectorAll('.kb-key'));
+
+    const backBtn = buttons.find(btn =>
+      btn.classList.contains('backspace')
+    );
+
+    const loserTeam = loserKey === 'A' ? teamA : teamB;
+
+    // Save the opposing team's existing state.
+    const savedScore = loserTeam.score;
+    const savedLastScorer = typeof lastScorer !== 'undefined'
+      ? lastScorer
+      : undefined;
+
+    const savedReactionA = typeof reactionTimerA !== 'undefined'
+      ? reactionTimerA
+      : undefined;
+
+    const savedReactionB = typeof reactionTimerB !== 'undefined'
+      ? reactionTimerB
+      : undefined;
+
+    const savedDisplayScore = readScores()[loserKey.toLowerCase()];
+
+    // Save and temporarily disable the cannon function.
+    const originalFireCannon = typeof fireCannon === 'function'
+      ? fireCannon
+      : null;
+
+    const originalWindowFireCannon = window.fireCannon;
+
+    isSimulating = true;
+
+    try {
+      // Prevent the simulated pop from firing a cannon.
+      if (originalFireCannon) {
+        fireCannon = function() {};
+      }
+
+      if (typeof window.fireCannon === 'function') {
+        window.fireCannon = function() {};
+      }
+
+      // Clear any partially typed letters first.
+      if (backBtn) {
+        const currentLength = typeof loserTeam.currentTypedWord === 'string'
+          ? loserTeam.currentTypedWord.length
+          : wordText.length + 10;
+
+        for (let i = 0; i < currentLength + 2; i++) {
+          backBtn.click();
+        }
+      }
+
+      // Type the complete matching word using normal keyboard buttons.
+      for (const ch of wordText) {
+        const targetBtn = buttons.find(btn => {
+          if (ch === ' ') {
+            return btn.classList.contains('spacekey');
+          }
+
+          return (
+            !btn.classList.contains('spacekey') &&
+            !btn.classList.contains('backspace') &&
+            btn.textContent.trim().toLowerCase() === ch
+          );
+        });
+
+        if (targetBtn) {
+          targetBtn.click();
+        }
+      }
+
+    } finally {
+      // Restore the original cannon function.
+      if (originalFireCannon) {
+        fireCannon = originalFireCannon;
+      }
+
+      window.fireCannon = originalWindowFireCannon;
+
+      // Restore the opposing team's score and game state.
+      loserTeam.score = savedScore;
+
+      if (savedLastScorer !== undefined) {
+        lastScorer = savedLastScorer;
+      }
+
+      if (savedReactionA !== undefined) {
+        reactionTimerA = savedReactionA;
+      }
+
+      if (savedReactionB !== undefined) {
+        reactionTimerB = savedReactionB;
+      }
+
+      // Restore the opposing team's displayed score.
+      setScoreDisplay(loserKey, savedDisplayScore);
+
+      isSimulating = false;
+    }
+  }
+
+  function resetRoundTracking() {
+    lastScoreA = 0;
+    lastScoreB = 0;
+
+    firstPopsA = 0;
+    firstPopsB = 0;
+
+    sawAnyWordInRound = false;
+    winnerDeclared = false;
+    roundActive = true;
+
+    clearRoundEndTimer();
+    hideWinnerBanner();
+    startWordTimer();
+  }
+
+  function handleScoreChange() {
+    if (isSimulating) return;
+
+    const { a, b } = readScores();
+
+    // Detect a new round when both scores return to zero.
+    if (
+      a === 0 &&
+      b === 0 &&
+      (lastScoreA > 0 || lastScoreB > 0)
+    ) {
+      resetRoundTracking();
+      return;
+    }
+
+    if (a !== lastScoreA || b !== lastScoreB) {
+      const teamAScored = a > lastScoreA;
+      const teamBScored = b > lastScoreB;
+
+      lastScoreA = a;
+      lastScoreB = b;
+
+      if (roundActive && !winnerDeclared) {
+
+        // Count only the genuinely first-scoring team.
+        if (teamAScored && !teamBScored) {
+          firstPopsA++;
+        } else if (teamBScored && !teamAScored) {
+          firstPopsB++;
+        }
+
+        // Immediately simulate the matching opposing word.
+        isSimulating = true;
+
+        try {
+          if (teamAScored && !teamBScored) {
+            simulatePopAndDeduct('A');
+          } else if (teamBScored && !teamAScored) {
+            simulatePopAndDeduct('B');
+          }
+
+          // Synchronize the score tracking after the simulated pop.
+          const synced = readScores();
+
+          lastScoreA = synced.a;
+          lastScoreB = synced.b;
+
+        } finally {
+          isSimulating = false;
+        }
+
+        // Restart the 30-second timer for the next word.
+        startWordTimer();
+      }
+    }
+  }
+
+  // Watch both game areas for word creation and removal.
+  ['gameAreaA', 'gameAreaB'].forEach(id => {
+    const area = document.getElementById(id);
+    if (!area) return;
+
+    new MutationObserver(() => {
+      if (!roundActive || winnerDeclared) return;
+
+      if (hasActiveWordElements()) {
+        sawAnyWordInRound = true;
+        clearRoundEndTimer();
+
+      } else if (sawAnyWordInRound) {
+        scheduleRoundEndCheck();
+      }
+
+    }).observe(area, {
+      childList: true,
+      subtree: true
+    });
+  });
+
+  // Watch both score displays.
+  ['scoreDisplayA', 'scoreDisplayB'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+
+    new MutationObserver(handleScoreChange).observe(el, {
+      childList: true,
+      characterData: true,
+      subtree: true
+    });
+  });
+
+  // Selecting a new section starts a fresh round.
+  const sectionList = document.getElementById('sectionListContainer');
+
+  if (sectionList) {
+    sectionList.addEventListener('click', (e) => {
+      if (e.target.closest('.section-item')) {
+        resetRoundTracking();
+      }
+    }, true);
+  }
+
+  // End the round when the submit button is used.
+  document.getElementById('submitBtn')?.addEventListener('click', () => {
+    roundActive = false;
+
+    clearWordTimer();
+    clearRoundEndTimer();
+
+    if (sawAnyWordInRound && !winnerDeclared) {
+      declareFirstPopsWinner();
+    }
+  });
+
+})();
+</script>
+
+<script>
+(function() {
+  function ensureBanner() {
+    const app = document.querySelector('.app-container');
+    const topBar = app && app.querySelector('.top-bar-container');
+    let banner = document.getElementById('layoutSampleBanner');
+    if (!banner && app && topBar) {
+      banner = document.createElement('div');
+      banner.id = 'layoutSampleBanner';
+      banner.textContent = '⚠️ This is sample game. Select a topic to play. ⚠️';
+      banner.style.cssText = "position:relative;z-index:99999;background:#f8fafc;color:#000000;border:1px solid #cbd5e1;border-radius:4px;padding:6px 8px;margin-bottom:6px;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:11.5px;font-weight:700;text-align:center;letter-spacing:0.2px;box-shadow:0 1px 2px rgba(0,0,0,0.05);width:100%;box-sizing:border-box;white-space:nowrap;overflow:hidden;flex-shrink:0;";
+      app.insertBefore(banner, topBar);
+    }
+  }
+  window.addEventListener('DOMContentLoaded', ensureBanner);
+  window.addEventListener('load', () => setTimeout(ensureBanner, 50));
+  document.getElementById('sectionListContainer')?.addEventListener('click', (e) => {
+    if (e.target.closest('.section-item')) {
+      document.getElementById('layoutSampleBanner')?.remove();
+    }
+  });
+})();
+</script>
+
+</body>
+</html>
