@@ -174,7 +174,7 @@
   <div class="start-overlay" id="startOverlay">
     <h1>AT THE ZOO</h1>
     <p>Lesson 11. Parts of Speech</p>
-    <p>David goes to the zoo. He watches the monkeys eating bananas. A noun is a person, place, or thing. “David,” “zoo,” and “monkeys” are nouns. “goes” and “watches” are verbs. The monkeys were hungry. An adjective describes a noun. The adjective “hungry” describes the noun “monkeys.” The monkeys were eating the bananas quickly. An adverb describes a verb. The adverb “quickly” describes how the monkeys were eating the bananas.</p>
+    <p>John goes to the jungle. He watches the monkeys eating bananas. The monkeys are hungry. The monkeys are eating the bananas quickly. A noun is a person, place, or thing. "John," "jungle," "monkeys," and "bananas" are nouns. "Go," "watch," and "eat" are verbs. An adjective describes a noun. The adjective "hungry" describes the noun "monkeys." An adverb describes a verb. The adverb "quickly" describes how the monkeys are eating the bananas.</p>
     <button class="start-btn" id="startBtn">▶ START</button>
   </div>
 </div>
@@ -193,13 +193,10 @@
   <button id="nextBtn">Next ▶</button>
 </div>
 
-<audio id="bgm" preload="auto" src="Lesson_11_Parts_of_Speech.mp3"></audio>
-
 <script>
 const canvas = document.getElementById("stage");
 const ctx = canvas.getContext("2d");
 const W = 720, H = 720;
-const audio = document.getElementById("bgm");
 
 function clamp01(v) { return Math.max(0, Math.min(1, v)); }
 function lerp(a, b, t) { return a + (b - a) * t; }
@@ -712,7 +709,6 @@ function drawThaiStudentChild(x, y, walkPhase, blinkPhase, opts = {}) {
   ctx.translate(x, y + bounce);
   ctx.scale(1.26, 1.26);
 
-  // Solid connected legs/socks/shoes drawn behind the pant legs (no bobble)
   const legStride = stride * 4.5;
   const legSpecs = [
     { x: Math.max(-22, Math.min(-15, -18 + legStride)), dir: -1 },
@@ -735,7 +731,6 @@ function drawThaiStudentChild(x, y, walkPhase, blinkPhase, opts = {}) {
     ctx.fill();
   }
 
-  // Narrower crotch split with pant legs flush on far left (-23) and far right (+23)
   ctx.fillStyle = "#c5b085";
   ctx.beginPath();
   ctx.roundRect(-23, 10, 46, 12, 2);
@@ -743,7 +738,6 @@ function drawThaiStudentChild(x, y, walkPhase, blinkPhase, opts = {}) {
   ctx.roundRect(3,   21, 20, 15, [0, 0, 2, 2]);
   ctx.fill();
 
-  // Arms
   ctx.fillStyle = skin;
   ctx.beginPath();
   ctx.roundRect(-35, -14 - stride * 4, 10, 26, 4);
@@ -754,7 +748,6 @@ function drawThaiStudentChild(x, y, walkPhase, blinkPhase, opts = {}) {
   ctx.arc(30, 13 + stride * 4, 5.5, 0, Math.PI * 2);
   ctx.fill();
 
-  // Shirt torso
   ctx.fillStyle = shirtShade;
   ctx.beginPath();
   ctx.roundRect(-23, -24, 46, 36, 3);
@@ -779,7 +772,6 @@ function drawThaiStudentChild(x, y, walkPhase, blinkPhase, opts = {}) {
   ctx.closePath();
   ctx.fill();
 
-  // Camera strap & camera around John's neck hanging over shirt (above shirt pocket)
   ctx.strokeStyle = "#5c3820";
   ctx.lineWidth = 3.2;
   ctx.lineCap = "round";
@@ -790,7 +782,6 @@ function drawThaiStudentChild(x, y, walkPhase, blinkPhase, opts = {}) {
   ctx.lineTo(4, 6);
   ctx.stroke();
 
-  // Camera body
   drawRoundRect(-13, -1, 26, 16, 4, "#3b4048", "#1d2024", 1.2);
   drawRoundRect(-9, -4, 8, 4, 1.5, "#2b2f36", "#1d2024", 0.9);
   ctx.fillStyle = "#6c7a89";
@@ -818,7 +809,6 @@ function drawThaiStudentChild(x, y, walkPhase, blinkPhase, opts = {}) {
   drawSleeveWithCurvedOuterShoulder(-36, -24, 13, 15, true, shirtShade);
   drawSleeveWithCurvedOuterShoulder(23, -24, 13, 15, false, shirtShade);
 
-  // Ears & head (continuous time-based tilt & expression)
   ctx.save();
   ctx.translate(0, -56);
   ctx.rotate(boyAnim.headTilt);
@@ -924,18 +914,15 @@ function drawThaiStudentChild(x, y, walkPhase, blinkPhase, opts = {}) {
     ctx.stroke();
   }
 
-  // Pith helmet styled after reference image (brim behind all other helmet elements)
   ctx.save();
   ctx.translate(0, -6);
   ctx.scale(1.12, 1.12);
-  // 1. Brim (lowest layer of helmet)
   ctx.fillStyle = "#d2b586";
   ctx.strokeStyle = "#6b4f32";
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.ellipse(0, -63, 44, 9.5, 0, 0, Math.PI * 2);
   ctx.fill(); ctx.stroke();
-  // 2. Dome & top button
   ctx.fillStyle = "#c8a979";
   ctx.strokeStyle = "#6b4f32";
   ctx.lineWidth = 1.4;
@@ -951,7 +938,6 @@ function drawThaiStudentChild(x, y, walkPhase, blinkPhase, opts = {}) {
   ctx.strokeStyle = "#8a6946";
   ctx.lineWidth = 1.1;
   ctx.beginPath(); ctx.moveTo(0, -95); ctx.lineTo(0, -67); ctx.stroke();
-  // 3. Pleated band (top layer of helmet)
   ctx.fillStyle = "#b59260";
   ctx.strokeStyle = "#6b4f32";
   ctx.lineWidth = 1.4;
@@ -964,7 +950,6 @@ function drawThaiStudentChild(x, y, walkPhase, blinkPhase, opts = {}) {
     ctx.beginPath(); ctx.moveTo(px, -77); ctx.lineTo(px * 0.85, -66); ctx.stroke();
   }
   ctx.restore();
-
 
   ctx.restore();
   ctx.restore();
@@ -990,7 +975,6 @@ function drawJohn(x, y, t, opts = {}) {
   ctx.restore();
 }
 
-
 function drawMonkey(x, y, t, opts = {}) {
   const scale = opts.scale || 1;
   const facing = opts.facing || 1;
@@ -1005,7 +989,6 @@ function drawMonkey(x, y, t, opts = {}) {
   ctx.translate(x, y + bob);
   ctx.scale(scale * facing, scale);
 
-  // Legs
   ctx.strokeStyle = "#6e472b";
   ctx.lineWidth = 11.5;
   ctx.lineCap = "round";
@@ -1014,12 +997,10 @@ function drawMonkey(x, y, t, opts = {}) {
   ctx.moveTo(9, 12);  ctx.lineTo(12, 38);
   ctx.stroke();
 
-  // Body (no dark outline)
   drawRoundRect(-23, -24, 46, 38, 15, "#7d5233", null, 0);
   ctx.fillStyle = "#d9b38c";
   ctx.beginPath(); ctx.ellipse(0, -4, 13, 15, 0, 0, Math.PI * 2); ctx.fill();
 
-  // Arms
   ctx.strokeStyle = "#7d5233";
   ctx.lineWidth = 9.5;
   ctx.beginPath();
@@ -1027,11 +1008,9 @@ function drawMonkey(x, y, t, opts = {}) {
   ctx.moveTo(20, -10);  ctx.lineTo(30, eating ? -22 + chomp * 10 : 6);
   ctx.stroke();
 
-  // Ears & head (no dark outline)
   ctx.fillStyle = "#7d5233";
   ctx.beginPath(); ctx.arc(-28, -50, 10, 0, Math.PI * 2); ctx.fill();
   ctx.beginPath(); ctx.arc(28, -50, 10, 0, Math.PI * 2); ctx.fill();
-  // Inner ears matching face color
   ctx.fillStyle = "#e6c6a3";
   ctx.beginPath(); ctx.arc(-28, -50, 5.5, 0, Math.PI * 2); ctx.fill();
   ctx.beginPath(); ctx.arc(28, -50, 5.5, 0, Math.PI * 2); ctx.fill();
@@ -1044,12 +1023,10 @@ function drawMonkey(x, y, t, opts = {}) {
 
   drawBlush(-13, -44, 5.2, 3.2);
   drawBlush(13, -44, 5.2, 3.2);
-  // Synchronized blink (no wink)
   const mSeed = Math.round(x * 0.01);
   drawCuteEyes(-8.5, -51, 4.8, t, mSeed, 1);
   drawCuteEyes(8.5, -51, 4.8, t, mSeed, 1);
 
-  // Tail drawn after head/body so tip is never hidden (no end ball)
   const tailTipY = -68 + Math.sin(t * 0.12) * 5;
   ctx.strokeStyle = "#6e472b";
   ctx.lineWidth = 7.5;
@@ -1092,7 +1069,6 @@ function drawPosCard(x, y, title, sub, color) {
 }
 
 function drawLandscapeUnit(t, scroll, rightGlow = false) {
-  // Sky, clouds, distant jungle, and ground/plants as one continuous sliding unit
   drawSunAndRays(scroll);
   drawLayeredClouds(scroll);
   drawDistantJungle(scroll);
@@ -1151,7 +1127,6 @@ function drawLandscapeUnit(t, scroll, rightGlow = false) {
     ctx.fill();
   }
 
-  // Banana plants anchored directly to the sliding ground unit (Scene 4 positions at scroll = 0)
   drawBananaPlant(82 + 370, 516, 0.94, t, { showBanana: true });
   drawBananaPlant(632 + 370, 524, 1.08, t, { showBanana: true, glow: rightGlow });
   ctx.restore();
@@ -1222,7 +1197,6 @@ function drawWorldGroundAndPlants(t, camX, rightGlow = false) {
     ctx.fill();
   }
 
-  // Fixed world-space banana plants: at camX = 370 they appear at x = 82 and x = 632
   drawBananaPlant(82 + 370, 516, 0.94, t, { showBanana: true });
   drawBananaPlant(632 + 370, 524, 1.08, t, { showBanana: true, glow: rightGlow });
 
@@ -1247,7 +1221,6 @@ const VIGNETTES = [
     spokenText: "John goes to the jungle.",
     lyrics: `<span class="grammar-tag">John</span> <span class="grammar-tag-2">goes</span> to the <span class="grammar-tag">jungle</span>.`,
     render: (t, p) => {
-      // Constant smooth motion across Scene 1 into Scene 2 (no ease-out stall at boundary)
       const camX = lerp(0, 185, p);
       drawSlidingJungle(t, camX, false);
       drawJohn(lerp(145, 205, p), 505, t, { scale: 1.22, walking: true, pointing: false });
@@ -1272,8 +1245,8 @@ const VIGNETTES = [
   },
   {
     num: 3, time: "0:00:08",
-    spokenText: "The monkeys were hungry.",
-    lyrics: `The <span class="grammar-tag">monkeys</span> were <span class="grammar-tag">hungry</span>.`,
+    spokenText: "The monkeys are hungry.",
+    lyrics: `The <span class="grammar-tag">monkeys</span> are <span class="grammar-tag">hungry</span>.`,
     render: (t) => {
       drawSlidingJungle(t, 370, true);
       drawMonkey(240, 505, t, { scale: 1.2, facing: 1, eating: true });
@@ -1282,8 +1255,8 @@ const VIGNETTES = [
   },
   {
     num: 4, time: "0:00:12",
-    spokenText: "The monkeys were eating the bananas quickly.",
-    lyrics: `The monkeys were eating the bananas <span class="grammar-tag-2">quickly</span>.`,
+    spokenText: "The monkeys are eating the bananas quickly.",
+    lyrics: `The monkeys are eating the bananas <span class="grammar-tag-2">quickly</span>.`,
     render: (t) => {
       drawSlidingJungle(t, 370, false);
       drawMonkey(240, 505, t, { scale: 1.2, facing: 1, eating: true, fast: true });
@@ -1322,8 +1295,8 @@ const VIGNETTES = [
   },
   {
     num: 8, time: "0:00:36",
-    spokenText: "An adverb describes a verb. The adverb quickly describes how the monkeys were eating the bananas.",
-    lyrics: `An adverb describes a verb. The adverb <span class="grammar-tag-2">quickly</span> describes how the monkeys were eating the bananas.`,
+    spokenText: "An adverb describes a verb. The adverb quickly describes how the monkeys are eating the bananas.",
+    lyrics: `An adverb describes a verb. The adverb <span class="grammar-tag-2">quickly</span> describes how the monkeys are eating the bananas.`,
     render: (t) => {
       drawSlidingJungle(t, 370, false);
       drawMonkey(240, 505, t, { scale: 1.2, facing: 1, eating: true, fast: true });
@@ -1340,51 +1313,86 @@ function timeToSeconds(s) {
 VIGNETTES.forEach(v => { v.start = timeToSeconds(v.time); });
 
 let currentScene = 0, tick = 0, started = false, isPlaying = false;
-let audioReady = false, audioError = false, useTtsFallback = false;
+let muted = false;
 let lastSpokenScene = -1, simTime = 0, lastFrameMs = performance.now();
-let ttsTimer = null, preferredVoice = null;
+let ttsTimer = null, speakSeq = 0, preferredVoice = null;
 
 const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
 
 function pickFemaleEnglishVoice() {
   if (!ttsSupported) return null;
   const voices = window.speechSynthesis.getVoices() || [];
-  const femalePattern = /(aria|jenny|zira|samantha|karen|victoria|moira|tessa|susan|hazel|serena|fiona|libby|sonia|emma|olivia|clara|allison|ava|female|woman|google uk english female)/i;
-  const malePattern = /(david|mark|daniel|george|james|ryan|guy|eric|male|man|google uk english male)/i;
+  if (!voices.length) return preferredVoice;
+
+  const lockedPriority = [
+    /google uk english female/i,
+    /microsoft aria/i,
+    /microsoft zira/i,
+    /microsoft jenny/i,
+    /samantha/i,
+    /karen/i,
+    /victoria/i,
+    /moira/i,
+    /tessa/i,
+    /susan/i,
+    /hazel/i,
+    /serena/i,
+    /fiona/i,
+    /libby/i,
+    /sonia/i,
+    /emma/i,
+    /olivia/i,
+    /clara/i,
+    /allison/i,
+    /ava/i,
+    /female|woman/i
+  ];
+  const malePattern = /\b(david|mark|daniel|george|james|ryan|guy|eric|male|man|google uk english male)\b/i;
+
+  for (const rx of lockedPriority) {
+    const hit = voices.find(v => /^en(-|_)/i.test(v.lang) && rx.test(v.name));
+    if (hit) {
+      preferredVoice = hit;
+      return preferredVoice;
+    }
+  }
+
   preferredVoice =
-    voices.find(v => /^en(-|_)/i.test(v.lang) && femalePattern.test(v.name)) ||
     voices.find(v => /en(-|_)?(US|GB|AU)/i.test(v.lang) && !malePattern.test(v.name)) ||
-    voices.find(v => /^en(-|_)/i.test(v.lang)) || null;
+    voices.find(v => /^en(-|_)/i.test(v.lang)) ||
+    voices[0] ||
+    null;
   return preferredVoice;
 }
 
 if (ttsSupported) {
   if (typeof window.speechSynthesis.addEventListener === "function") {
-    window.speechSynthesis.addEventListener("voiceschanged", pickFemaleEnglishVoice);
+    window.speechSynthesis.addEventListener("voiceschanged", () => {
+      if (!preferredVoice) pickFemaleEnglishVoice();
+    });
   }
   pickFemaleEnglishVoice();
 }
 
 function stopSpeech() {
+  speakSeq++;
   if (ttsTimer) { clearTimeout(ttsTimer); ttsTimer = null; }
   if (!ttsSupported) return;
   try { window.speechSynthesis.cancel(); } catch (e) {}
 }
 
 function speakScene(idx, force = false) {
-  if (!ttsSupported || !useTtsFallback || !started || !isPlaying || audio.muted) return;
+  if (!ttsSupported || !started || !isPlaying || muted) return;
   if (!force && lastSpokenScene === idx) return;
   const sc = VIGNETTES[idx];
   if (!sc || !sc.spokenText) return;
   lastSpokenScene = idx;
-  if (ttsTimer) { clearTimeout(ttsTimer); ttsTimer = null; }
-  if (force) {
-    try { window.speechSynthesis.cancel(); } catch (e) {}
-  }
+
+  stopSpeech();
+  const seq = speakSeq;
   ttsTimer = setTimeout(() => {
-    if (!useTtsFallback || !started || !isPlaying || audio.muted) return;
+    if (seq !== speakSeq || !started || !isPlaying || muted) return;
     try {
-      // If Chrome/Edge speechSynthesis is stuck paused, resume it
       if (window.speechSynthesis.paused) window.speechSynthesis.resume();
       const utter = new SpeechSynthesisUtterance(sc.spokenText.trim());
       const voice = preferredVoice || pickFemaleEnglishVoice();
@@ -1398,22 +1406,7 @@ function speakScene(idx, force = false) {
   }, force ? 40 : 10);
 }
 
-function enableTtsFallback(speakNow = true) {
-  if (!ttsSupported) return;
-  useTtsFallback = true;
-  if (speakNow && started && isPlaying) speakScene(currentScene, true);
-}
-
-function tryPlayAudio() {
-  if (audioError) { enableTtsFallback(true); return; }
-  try {
-    const p = audio.play();
-    if (p && typeof p.catch === "function") p.catch(() => enableTtsFallback(true));
-  } catch (e) { enableTtsFallback(true); }
-}
-
 function getPlaybackTime() {
-  if (!useTtsFallback && audioReady && !audioError && isFinite(audio.currentTime) && !audio.paused) return audio.currentTime;
   return simTime;
 }
 
@@ -1434,10 +1427,7 @@ function jumpToScene(idx) {
   simTime = sec;
   lastSpokenScene = -1;
   setScene(target);
-  if (!useTtsFallback && audioReady && !audioError) {
-    try { audio.currentTime = sec; } catch (e) {}
-  }
-  if (started && isPlaying && useTtsFallback) speakScene(target, true);
+  if (started && isPlaying) speakScene(target, true);
 }
 
 function syncSceneWithAudio() {
@@ -1449,7 +1439,7 @@ function syncSceneWithAudio() {
   }
   if (matched !== currentScene) {
     setScene(matched);
-    if (useTtsFallback) speakScene(matched);
+    speakScene(matched);
   }
 }
 
@@ -1470,9 +1460,7 @@ function startExperience() {
   lastFrameMs = performance.now();
   document.getElementById("startOverlay").classList.add("hidden");
   setScene(0);
-  try { audio.currentTime = 0; } catch (e) {}
-  tryPlayAudio();
-  if (useTtsFallback) speakScene(0, true);
+  speakScene(0, true);
   syncPlayPauseButton();
 }
 
@@ -1481,10 +1469,8 @@ function togglePlayPause() {
   isPlaying = !isPlaying;
   if (isPlaying) {
     lastFrameMs = performance.now();
-    if (useTtsFallback) speakScene(currentScene, true);
-    else tryPlayAudio();
+    speakScene(currentScene, true);
   } else {
-    try { audio.pause(); } catch (e) {}
     stopSpeech();
   }
   syncPlayPauseButton();
@@ -1495,11 +1481,10 @@ function loop(now = performance.now()) {
   lastFrameMs = now;
   if (started && isPlaying) {
     tick += dt * 60;
-    if (useTtsFallback || !audioReady || audioError || audio.paused) simTime += dt;
-    else simTime = audio.currentTime;
+    simTime += dt;
     if (simTime > getEffectiveDuration()) {
       simTime = 0; lastSpokenScene = -1; setScene(0);
-      if (useTtsFallback && (!ttsSupported || !window.speechSynthesis.speaking)) {
+      if (!ttsSupported || !window.speechSynthesis.speaking) {
         speakScene(0, true);
       }
     }
@@ -1517,12 +1502,6 @@ function loop(now = performance.now()) {
   requestAnimationFrame(loop);
 }
 
-audio.addEventListener("canplay", () => { audioReady = true; audioError = false; useTtsFallback = false; });
-audio.addEventListener("error", () => { audioError = true; enableTtsFallback(true); });
-audio.addEventListener("abort", () => { audioError = true; enableTtsFallback(true); });
-audio.addEventListener("play", () => { useTtsFallback = false; stopSpeech(); isPlaying = true; syncPlayPauseButton(); });
-audio.addEventListener("pause", () => { if (!audio.seeking) { isPlaying = false; syncPlayPauseButton(); } });
-
 document.getElementById("startBtn").onclick = startExperience;
 document.getElementById("playPauseBtn").onclick = togglePlayPause;
 canvas.onclick = () => { if (started) togglePlayPause(); };
@@ -1530,30 +1509,28 @@ document.getElementById("prevBtn").onclick = (e) => { e.preventDefault(); jumpTo
 document.getElementById("nextBtn").onclick = (e) => { e.preventDefault(); jumpToScene(currentScene + 1); };
 document.getElementById("restartBtn").onclick = () => {
   simTime = 0; lastSpokenScene = -1; setScene(0); started = true; isPlaying = true;
+  lastFrameMs = performance.now();
   document.getElementById("startOverlay").classList.add("hidden");
-  try { audio.currentTime = 0; } catch (e) {}
-  tryPlayAudio();
-  if (useTtsFallback) speakScene(0, true);
+  speakScene(0, true);
   syncPlayPauseButton();
 };
 document.getElementById("muteBtn").onclick = (e) => {
-  audio.muted = !audio.muted;
-  e.target.textContent = audio.muted ? "Muted" : "Audio";
-  e.target.classList.toggle("active-toggle", audio.muted);
-  if (audio.muted) stopSpeech();
-  else if (started && isPlaying && useTtsFallback) speakScene(currentScene, true);
+  muted = !muted;
+  e.target.textContent = muted ? "Muted" : "Audio";
+  e.target.classList.toggle("active-toggle", muted);
+  if (muted) stopSpeech();
+  else if (started && isPlaying) speakScene(currentScene, true);
 };
 document.getElementById("timerTrack").onclick = (e) => {
   const dur = getEffectiveDuration();
   const rect = e.currentTarget.getBoundingClientRect();
   const sec = clamp01((e.clientX - rect.left) / rect.width) * dur;
   simTime = sec;
-  if (!useTtsFallback) { try { audio.currentTime = sec; } catch (err) {} }
   let matched = 0;
   for (let i = 0; i < VIGNETTES.length; i++) { if (sec >= VIGNETTES[i].start) matched = i; }
   const changed = matched !== currentScene;
   setScene(matched);
-  if (changed && started && isPlaying && useTtsFallback) speakScene(matched, true);
+  if (changed && started && isPlaying) speakScene(matched, true);
 };
 document.addEventListener("keydown", (e) => {
   if (e.code === "Space") { e.preventDefault(); togglePlayPause(); }

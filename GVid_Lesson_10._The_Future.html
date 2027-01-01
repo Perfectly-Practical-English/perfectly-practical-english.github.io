@@ -166,14 +166,11 @@
   <button id="nextBtn">Next ▶</button>
 </div>
 
-<audio id="bgm" preload="auto" src="Lesson_10_The_Future.mp3"></audio>
-
 <script>
 const canvas = document.getElementById("stage");
 const ctx = canvas.getContext("2d");
 ctx.imageSmoothingEnabled = true;
 const W = 720, H = 720;
-const audio = document.getElementById("bgm");
 
 function clamp01(v) { return Math.max(0, Math.min(1, v)); }
 function easeInOutQuad(v) { return v < 0.5 ? 2 * v * v : 1 - Math.pow(-2 * v + 2, 2) / 2; }
@@ -791,28 +788,24 @@ function drawRobot(x, y, t, scale = 1, mirror = false, walkPhase = 0, sceneIdx =
 
 function drawHuman(x, y, t, scale = 1, mirror = false, mood = "smile", walkPhase = 0, wingExpand = 0, thrustPower = 0, flightTilt = 0, sceneIdx = 0) {
   const isWalking = sceneIdx !== 4;
-  // Strictly opposite up/down leg motion matching the robot's walking cadence
   const bob = isWalking ? Math.sin(t * 0.09 + walkPhase) * 4 : 0;
   const stride = isWalking ? Math.sin(t * 0.16 + walkPhase) : 0;
-  const cyborgExt = stride * 10;       // positive = cyborg leg DOWN, negative = UP
-  const humanLegOffset = -stride * 10; // negative = human leg UP, positive = DOWN
+  const cyborgExt = stride * 10;
+  const humanLegOffset = -stride * 10;
   ctx.save();
   ctx.translate(x, y + bob);
   ctx.rotate(flightTilt);
   ctx.scale((mirror ? -scale : scale) * 1.15, scale);
 
-  // Sprout rocket wings underneath the complete human assembly
   if (wingExpand > 0.02) {
     drawRocketWings(wingExpand, thrustPower, t);
   }
 
-  // Legs flipped on the vertical axis (matches Scene 2 orientation)
   ctx.save();
   ctx.scale(-1, 1);
 
   const cyborgLenScale = 1.56;
 
-  // Human leg (moves strictly opposite to cyborg leg, extended to stay connected to hip/boot)
   const hHipY = 33;
   const hKneeY = 97 + humanLegOffset;
   const hThighH = Math.max(40, hKneeY - hHipY + 12);
@@ -824,7 +817,6 @@ function drawHuman(x, y, t, scale = 1, mirror = false, mood = "smile", walkPhase
   ctx.fillStyle = "#1d4ed8";
   ctx.beginPath(); ctx.roundRect(-46, hKneeY - 4, 40, hShinH, 7); ctx.fill(); ctx.stroke();
 
-  // Cargo pocket with button on the thigh (same color as pants)
   const pocketY = 54 + humanLegOffset * 0.35;
   ctx.fillStyle = "#1d4ed8"; ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2.2;
   ctx.beginPath(); ctx.roundRect(-42, pocketY, 32, 28, 4); ctx.fill(); ctx.stroke();
@@ -832,12 +824,10 @@ function drawHuman(x, y, t, scale = 1, mirror = false, mood = "smile", walkPhase
   ctx.fillStyle = "#0f172a";
   ctx.beginPath(); ctx.arc(-26, pocketY + 13, 2.3, 0, Math.PI * 2); ctx.fill();
 
-  // Square kneecap on the human leg (same color as pants)
   const kneeCapY = 95 + humanLegOffset;
   ctx.fillStyle = "#1d4ed8"; ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2.2;
   ctx.beginPath(); ctx.roundRect(-40, kneeCapY, 28, 22, 3); ctx.fill(); ctx.stroke();
 
-  // Front-view combat boot
   ctx.fillStyle = "#3f2a1d"; ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2.6;
   ctx.beginPath(); ctx.roundRect(-51, 149 + humanLegOffset, 50, 30, 8); ctx.fill(); ctx.stroke();
   ctx.fillStyle = "#0f172a";
@@ -845,7 +835,6 @@ function drawHuman(x, y, t, scale = 1, mirror = false, mood = "smile", walkPhase
   ctx.strokeStyle = "#d6c5b3"; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(-36, 156 + humanLegOffset); ctx.lineTo(-16, 156 + humanLegOffset); ctx.moveTo(-36, 163 + humanLegOffset); ctx.lineTo(-16, 163 + humanLegOffset); ctx.stroke();
 
-  // Cyborg piston leg (strictly opposite phase to human leg)
   drawRobustPistonLeg(26, 38, cyborgExt, "#64748b", cyborgLenScale, 4);
   ctx.restore();
 
@@ -1040,8 +1029,6 @@ function drawAlien(x, y, t, scale = 1, walkPhase = 0, beamProgress = 0, sceneIdx
   drawClockArm(-40, -12, CLOCK_7, 70, "#84cc16", "#1a2e05", 13.5, "#a3e635", false, false, t, true, false);
   drawClockArm(40, -12, CLOCK_5, 70, "#84cc16", "#1a2e05", 13.5, "#a3e635", false, false, t + 0.7, true, false);
 
-  // Left and right alien legs move separately and opposite to one another (disabled in scene 5)
-  // Extend upper/lower segments smoothly so joints never detach during stride
   ctx.fillStyle = "#65a30d"; ctx.strokeStyle = "#1a2e05"; ctx.lineWidth = 2.4;
   ctx.beginPath(); ctx.arc(-26, 36, 14, 0, Math.PI * 2); ctx.arc(26, 36, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
@@ -1050,7 +1037,6 @@ function drawAlien(x, y, t, scale = 1, walkPhase = 0, beamProgress = 0, sceneIdx
   const lUpperH = Math.max(24, lUpperBot - lUpperTop + 6);
   const lLowerH = Math.max(44, 148 + leftLegOffset - lUpperBot + 10);
 
-  // Left leg
   ctx.fillStyle = "#65a30d"; ctx.strokeStyle = "#1a2e05"; ctx.lineWidth = 2.6;
   ctx.beginPath(); ctx.roundRect(-44, Math.min(34, lUpperTop), 36, lUpperH, 7); ctx.fill(); ctx.stroke();
   drawScaleOverlay(-44, Math.min(34, lUpperTop), 36, lUpperH);
@@ -1065,7 +1051,6 @@ function drawAlien(x, y, t, scale = 1, walkPhase = 0, beamProgress = 0, sceneIdx
   const rUpperH = Math.max(24, rUpperBot - rUpperTop + 6);
   const rLowerH = Math.max(44, 148 + rightLegOffset - rUpperBot + 10);
 
-  // Right leg (opposite phase)
   ctx.fillStyle = "#65a30d"; ctx.strokeStyle = "#1a2e05"; ctx.lineWidth = 2.6;
   ctx.beginPath(); ctx.roundRect(8, Math.min(34, rUpperTop), 36, rUpperH, 7); ctx.fill(); ctx.stroke();
   drawScaleOverlay(8, Math.min(34, rUpperTop), 36, rUpperH);
@@ -1186,7 +1171,6 @@ function drawScene(t, idx, dt = 0) {
     });
     drawHorizonGrid(t, "#c084fc");
 
-    // Human: blast up 50px, stall briefly, then fly off top-left
     const wingExpand = clamp01((p - 0.6) / 0.4);
     const humanThrust = clamp01((p - 0.8) / 0.5);
     const hRise = easeInOutQuad(clamp01((p - 0.9) / 0.6)) * 50;
@@ -1198,7 +1182,6 @@ function drawScene(t, idx, dt = 0) {
     const hy = hyStart * (1 - hExit) - 280 * hExit;
     const hTilt = -hExit * 0.55;
 
-    // Robot: blast up 50px, stall briefly, then exit straight up
     const robotThrust = clamp01((p - 2.2) / 0.5);
     const rRise = easeInOutQuad(clamp01((p - 2.4) / 0.6)) * 50;
     const rStallHover = (p >= 3.0 && p <= 3.5) ? Math.sin(t * 0.25) * 4 : 0;
@@ -1206,12 +1189,10 @@ function drawScene(t, idx, dt = 0) {
     const rx = 360 + walkDist * (1 - rExit);
     const ry = (448 - rRise + rStallHover) * (1 - rExit) - 380 * rExit;
 
-    // Alien: dramatic teleport & dissolve
     const ax = 535 + Math.min(p, 4.2) * 2.5;
     const ay = 448;
     const beamProgress = clamp01((p - 4.4) / 1.5);
 
-    // Draw order: alien -> robot -> human (highest z-index)
     drawAlien(ax, ay, t, 0.86, 2.8, beamProgress, idx);
     drawRobot(rx, ry, t, 0.84, false, 1.4, idx, robotThrust);
     drawHuman(hx, hy, t, 0.86, false, "open", 0, wingExpand, humanThrust, hTilt, idx);
@@ -1261,56 +1242,98 @@ function timeToSeconds(s) {
 VIGNETTES.forEach(v => { v.start = timeToSeconds(v.time); });
 
 let currentScene = 0, tick = 0, started = false, isPlaying = false;
-let audioReady = false, audioError = false, useTtsFallback = true;
+let muted = false;
 let lastSpokenScene = -1, simTime = 0, lastFrameMs = performance.now();
-let ttsTimer = null, preferredVoice = null, sceneSpeechToken = 0;
+let ttsTimer = null, speakSeq = 0, preferredVoice = null;
 
 const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
-function pickVoice() {
+
+function pickFemaleEnglishVoice() {
   if (!ttsSupported) return null;
   const voices = window.speechSynthesis.getVoices() || [];
-  preferredVoice = voices.find(v => /^en(-|_)/i.test(v.lang)) || null;
+  if (!voices.length) return preferredVoice;
+
+  const lockedPriority = [
+    /google uk english female/i,
+    /microsoft aria/i,
+    /microsoft zira/i,
+    /microsoft jenny/i,
+    /samantha/i,
+    /karen/i,
+    /victoria/i,
+    /moira/i,
+    /tessa/i,
+    /susan/i,
+    /hazel/i,
+    /serena/i,
+    /fiona/i,
+    /libby/i,
+    /sonia/i,
+    /emma/i,
+    /olivia/i,
+    /clara/i,
+    /allison/i,
+    /ava/i,
+    /female|woman/i
+  ];
+  const malePattern = /\b(david|mark|daniel|george|james|ryan|guy|eric|male|man|google uk english male)\b/i;
+
+  for (const rx of lockedPriority) {
+    const hit = voices.find(v => /^en(-|_)/i.test(v.lang) && rx.test(v.name));
+    if (hit) {
+      preferredVoice = hit;
+      return preferredVoice;
+    }
+  }
+
+  preferredVoice =
+    voices.find(v => /en(-|_)?(US|GB|AU)/i.test(v.lang) && !malePattern.test(v.name)) ||
+    voices.find(v => /^en(-|_)/i.test(v.lang)) ||
+    voices[0] ||
+    null;
   return preferredVoice;
 }
-if (ttsSupported && typeof window.speechSynthesis.addEventListener === "function") {
-  window.speechSynthesis.addEventListener("voiceschanged", pickVoice);
+
+if (ttsSupported) {
+  if (typeof window.speechSynthesis.addEventListener === "function") {
+    window.speechSynthesis.addEventListener("voiceschanged", () => {
+      if (!preferredVoice) pickFemaleEnglishVoice();
+    });
+  }
+  pickFemaleEnglishVoice();
 }
+
 function stopSpeech() {
-  sceneSpeechToken++;
+  speakSeq++;
   if (ttsTimer) { clearTimeout(ttsTimer); ttsTimer = null; }
   if (!ttsSupported) return;
   try { window.speechSynthesis.cancel(); } catch (e) {}
 }
+
 function speakScene(idx, force = false) {
-  if (!started || !isPlaying || audio.muted) return;
+  if (!ttsSupported || !started || !isPlaying || muted) return;
   if (!force && lastSpokenScene === idx) return;
   const sc = VIGNETTES[idx];
   if (!sc || !sc.spoken) return;
   lastSpokenScene = idx;
-  const token = ++sceneSpeechToken;
-  if (ttsTimer) { clearTimeout(ttsTimer); ttsTimer = null; }
-  if (!useTtsFallback && audioReady && !audioError) {
-    try {
-      audio.currentTime = sc.start;
-      const p = audio.play();
-      if (p && typeof p.catch === "function") p.catch(() => { useTtsFallback = true; speakScene(idx, true); });
-      return;
-    } catch (e) { useTtsFallback = true; }
-  }
-  if (!ttsSupported) return;
-  try { window.speechSynthesis.cancel(); } catch (e) {}
+
+  stopSpeech();
+  const seq = speakSeq;
   ttsTimer = setTimeout(() => {
-    if (token !== sceneSpeechToken || !started || !isPlaying || audio.muted) return;
+    if (seq !== speakSeq || !started || !isPlaying || muted) return;
     try {
-      const utter = new SpeechSynthesisUtterance(sc.spoken);
-      const voice = preferredVoice || pickVoice();
+      const utter = new SpeechSynthesisUtterance(sc.spoken.trim());
+      const voice = preferredVoice || pickFemaleEnglishVoice();
       if (voice) utter.voice = voice;
       utter.lang = (voice && voice.lang) || "en-US";
       utter.rate = 0.94;
+      utter.pitch = 1.0;
+      utter.volume = 1.0;
       window.speechSynthesis.speak(utter);
     } catch (e) {}
   }, force ? 50 : 20);
 }
+
 function getEffectiveDuration() { const last = VIGNETTES[VIGNETTES.length - 1]; return last.start + (last.duration || 8); }
 function setScene(idx) {
   currentScene = ((idx % VIGNETTES.length) + VIGNETTES.length) % VIGNETTES.length;
@@ -1327,8 +1350,7 @@ function jumpToScene(idx) {
   if (started && isPlaying) speakScene(target, true);
 }
 function updateHud() {
-  const cur = (!useTtsFallback && audioReady && !audioError && !audio.paused) ? audio.currentTime : simTime;
-  document.getElementById("timerFill").style.width = Math.min(100, (cur / getEffectiveDuration()) * 100) + "%";
+  document.getElementById("timerFill").style.width = Math.min(100, (simTime / getEffectiveDuration()) * 100) + "%";
 }
 function syncPlayPauseButton() {
   const btn = document.getElementById("playPauseBtn");
@@ -1343,7 +1365,7 @@ function togglePlayPause() {
   if (!started) { startExperience(); return; }
   isPlaying = !isPlaying;
   if (isPlaying) { lastFrameMs = performance.now(); speakScene(currentScene, true); }
-  else { try { audio.pause(); } catch (e) {} stopSpeech(); }
+  else { stopSpeech(); }
   syncPlayPauseButton();
 }
 function loop(now = performance.now()) {
@@ -1357,22 +1379,14 @@ function loop(now = performance.now()) {
 
   if (started && isPlaying) {
     const next = VIGNETTES[currentScene + 1];
-    if (!useTtsFallback && audioReady && !audioError && !audio.paused) {
-      simTime = audio.currentTime;
-      if (next && simTime >= next.start) {
-        setScene(currentScene + 1);
-        speakScene(currentScene, true);
-      }
-    } else {
-      simTime += dt;
-      if (next && simTime >= next.start) {
-        setScene(currentScene + 1);
-        speakScene(currentScene, true);
-      } else if (!next && simTime >= getEffectiveDuration()) {
-        isPlaying = false;
-        stopSpeech();
-        syncPlayPauseButton();
-      }
+    simTime += dt;
+    if (next && simTime >= next.start) {
+      setScene(currentScene + 1);
+      speakScene(currentScene, true);
+    } else if (!next && simTime >= getEffectiveDuration()) {
+      isPlaying = false;
+      stopSpeech();
+      syncPlayPauseButton();
     }
   }
 
@@ -1381,9 +1395,6 @@ function loop(now = performance.now()) {
   requestAnimationFrame(loop);
 }
 
-audio.addEventListener("canplay", () => { audioReady = true; audioError = false; });
-audio.addEventListener("error", () => { audioError = true; useTtsFallback = true; });
-
 document.getElementById("startBtn").onclick = startExperience;
 document.getElementById("playPauseBtn").onclick = togglePlayPause;
 canvas.onclick = () => { if (started) togglePlayPause(); };
@@ -1391,14 +1402,15 @@ document.getElementById("prevBtn").onclick = (e) => { e.preventDefault(); jumpTo
 document.getElementById("nextBtn").onclick = (e) => { e.preventDefault(); jumpToScene(currentScene + 1); };
 document.getElementById("restartBtn").onclick = () => {
   simTime = 0; scene5Elapsed = 0; lastSpokenScene = -1; setScene(0); started = true; isPlaying = true;
+  lastFrameMs = performance.now();
   document.getElementById("startOverlay").classList.add("hidden");
   speakScene(0, true); syncPlayPauseButton();
 };
 document.getElementById("muteBtn").onclick = (e) => {
-  audio.muted = !audio.muted;
-  e.target.textContent = audio.muted ? "Muted" : "Audio";
-  e.target.classList.toggle("active-toggle", audio.muted);
-  if (audio.muted) { try { audio.pause(); } catch (err) {} stopSpeech(); }
+  muted = !muted;
+  e.target.textContent = muted ? "Muted" : "Audio";
+  e.target.classList.toggle("active-toggle", muted);
+  if (muted) stopSpeech();
   else if (started && isPlaying) { lastSpokenScene = -1; speakScene(currentScene, true); }
 };
 document.getElementById("timerTrack").onclick = (e) => {
@@ -1463,7 +1475,5 @@ requestAnimationFrame(loop);
   window.addEventListener('resize', syncTextWidthToBtn);
 })();
 </script>
-
-
 </body>
 </html>

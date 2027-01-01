@@ -174,7 +174,7 @@
   <div class="start-overlay" id="startOverlay">
     <h1>MY FAVORITE ICE CREAM FLAVOR</h1>
     <p>Lesson 15. Basic Connectors: and, but, or, because, so</p>
-    <p>I like chocolate and vanilla ice cream. But I like strawberry the most. I eat it in a dish or in a waffle cone. I like ice cream because it is delicious. So I often eat it for dessert.</p>
+    <p>I like chocolate and vanilla ice cream. But I like strawberry the most. I eat it in a cup or in a waffle cone. I like ice cream because it is delicious. So I enjoy it as often as I can.</p>
     <button class="start-btn" id="startBtn">▶ START</button>
   </div>
 </div>
@@ -193,14 +193,11 @@
   <button id="nextBtn">Next ▶</button>
 </div>
 
-<audio id="bgm" preload="auto" src="Lesson_15_Basic_Connectors.mp3"></audio>
-
 <script>
 const canvas = document.getElementById("stage");
 const ctx = canvas.getContext("2d");
 ctx.imageSmoothingEnabled = false;
 const W = 720, H = 720;
-const audio = document.getElementById("bgm");
 
 const C = {
   out: "#2d2038",
@@ -268,7 +265,6 @@ function drawRoundRect(x, y, w, h, r, fill, stroke, lw = 1.2) {
   if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
 }
 
-// Park background matching Lesson_3. Present Simple  The Tiger.html
 const dustMotes = Array.from({ length: 24 }, (_, i) => ({
   x: hash2(i, 1) * W,
   y: hash2(i, 2) * 520,
@@ -514,7 +510,6 @@ function drawParkBackground(t, scroll = 0) {
   ctx.restore();
 }
 
-// Improved realistic waffle cone (cones only, no shadows)
 function drawWaffleCone(x, y, scale) {
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y));
@@ -565,7 +560,6 @@ function drawWaffleCone(x, y, scale) {
   ctx.restore();
 }
 
-// Realistic soft-serve poop emoji ice cream on a waffle cone
 function drawPoopSoftServe(x, y, scale, flavor, t = 0, staticSway = false) {
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y));
@@ -661,16 +655,13 @@ function drawPoopSoftServe(x, y, scale, flavor, t = 0, staticSway = false) {
   ctx.restore();
 }
 
-// Ice cream truck with optional parlor employee (apron + hat) holding up cones
 function drawIceCreamTruckAndServer(t, offeredFlavor = "chocolate", opts = {}) {
   const { skipServer = false } = opts;
   const truckBaseY = 532;
   const bodyBottomY = truckBaseY - 26;
 
-  // 1. Roof-mounted ice cream cone BEHIND the truck, moved up slightly
   drawPoopSoftServe(578, truckBaseY - 332, 0.644, "strawberry", 0, true);
 
-  // 2. Sloped front hood & cab nose (white body)
   ctx.fillStyle = "#f9f7f5";
   ctx.strokeStyle = "#2b2530";
   ctx.lineWidth = 2.8;
@@ -685,7 +676,6 @@ function drawIceCreamTruckAndServer(t, offeredFlavor = "chocolate", opts = {}) {
   ctx.fill();
   ctx.stroke();
 
-  // Narrower windshield fitting strictly inside the white cab area (medium blue)
   ctx.fillStyle = "#4f8bc9";
   ctx.strokeStyle = "#2b2530";
   ctx.lineWidth = 1.8;
@@ -698,7 +688,6 @@ function drawIceCreamTruckAndServer(t, offeredFlavor = "chocolate", opts = {}) {
   ctx.fill();
   ctx.stroke();
 
-  // Side mirror arm
   ctx.strokeStyle = "#d9dee6";
   ctx.lineWidth = 2.2;
   ctx.beginPath();
@@ -710,21 +699,16 @@ function drawIceCreamTruckAndServer(t, offeredFlavor = "chocolate", opts = {}) {
   ctx.arc(356, truckBaseY - 226, 7, 0, Math.PI * 2);
   ctx.fill();
 
-  // Cab door with medium blue window
   drawRoundRect(426, truckBaseY - 258, 64, 232, 0, "#f9f7f5", "#2b2530", 2.6);
   drawRoundRect(435, truckBaseY - 244, 46, 122, 0, "#4f8bc9", "#2b2530", 2.0);
 
-  // Silver side marker
   drawRoundRect(382, truckBaseY - 112, 18, 22, 2, "#cfd7e0", "#4a5562", 1.8);
 
-  // Main ice cream area of the truck: NO rounded corners
   drawRoundRect(488, truckBaseY - 264, 186, 238, 0, "#f9f7f5", "#2b2530", 2.8);
   drawRoundRect(418, truckBaseY - 268, 260, 12, 0, "#f9f7f5", "#2b2530", 2.4);
 
-  // Wide serving window & open area: medium blue, NO rounded corners
   drawRoundRect(498, truckBaseY - 242, 166, 124, 0, "#4f8bc9", "#2b2530", 2.6);
 
-  // Wheels resting on park ground (no shadows)
   for (const wx of [416, 616]) {
     ctx.fillStyle = "#1f1c24";
     ctx.beginPath();
@@ -745,11 +729,9 @@ function drawIceCreamTruckAndServer(t, offeredFlavor = "chocolate", opts = {}) {
   const conesToDraw = [];
 
   if (!skipServer) {
-    // Ice cream parlor employee inside wide window — moved down slightly so red counter overlaps lower body even when jumping
     const bob = Math.sin(t * 0.08) * 2;
     const sx = 581, sy = truckBaseY - 136 + bob;
 
-    // Arms lower in stacking order (behind shirt), with same outline (#3d2842) as shirt
     function drawArmSegment(x0, y0, x1, y1) {
       ctx.lineCap = "round";
       ctx.strokeStyle = "#3d2842";
@@ -781,10 +763,8 @@ function drawIceCreamTruckAndServer(t, offeredFlavor = "chocolate", opts = {}) {
       conesToDraw.push({ x: 640, y: truckBaseY - 180 + lift, sc: 0.52, flavor: "strawberry", phase: t + 12 });
     }
 
-    // White shirt torso (on top of arms)
     drawRoundRect(sx - 26, sy - 20, 52, 46, 8, "#ffffff", "#3d2842", 2.2);
 
-    // Pink bib apron (strictly inside the window)
     ctx.fillStyle = "#ff7aa8";
     ctx.strokeStyle = "#3d2842";
     ctx.lineWidth = 2;
@@ -801,7 +781,6 @@ function drawIceCreamTruckAndServer(t, offeredFlavor = "chocolate", opts = {}) {
     ctx.fill();
     ctx.stroke();
 
-    // Head
     ctx.fillStyle = "#f5c5a4";
     ctx.strokeStyle = "#46292d";
     ctx.lineWidth = 2;
@@ -810,7 +789,6 @@ function drawIceCreamTruckAndServer(t, offeredFlavor = "chocolate", opts = {}) {
     ctx.fill();
     ctx.stroke();
 
-    // Tiger-style eyes on the man — straight stare only (no movement)
     for (const ex of [sx - 7.5, sx + 7.5]) {
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
@@ -830,7 +808,6 @@ function drawIceCreamTruckAndServer(t, offeredFlavor = "chocolate", opts = {}) {
       ctx.fill();
     }
 
-    // Smiling mouth on the man
     ctx.strokeStyle = "#46292d";
     ctx.lineWidth = 1.8;
     ctx.lineCap = "round";
@@ -838,7 +815,6 @@ function drawIceCreamTruckAndServer(t, offeredFlavor = "chocolate", opts = {}) {
     ctx.arc(sx, sy - 35, 6.2, 0.15 * Math.PI, 0.85 * Math.PI);
     ctx.stroke();
 
-    // Smaller ice cream parlor hat
     ctx.fillStyle = "#ffffff";
     ctx.strokeStyle = "#3d2842";
     ctx.lineWidth = 1.8;
@@ -853,7 +829,6 @@ function drawIceCreamTruckAndServer(t, offeredFlavor = "chocolate", opts = {}) {
     ctx.fillStyle = "#ff7aa8";
     ctx.fillRect(sx - 15, sy - 61, 30, 4.5);
 
-    // Hands at end of arms
     for (const c of conesToDraw) {
       if (c.handX != null) {
         ctx.fillStyle = "#f5c5a4";
@@ -866,7 +841,6 @@ function drawIceCreamTruckAndServer(t, offeredFlavor = "chocolate", opts = {}) {
       }
     }
   } else {
-    // Keep window cones intact when skipping the employee inside Scene 1
     if (offeredFlavor === "choc_vanilla_only" || offeredFlavor === "both") {
       conesToDraw.push({ x: 532, y: truckBaseY - 184 + lift, sc: 0.56, flavor: "chocolate", phase: t });
       conesToDraw.push({ x: 632, y: truckBaseY - 184 + lift, sc: 0.56, flavor: "vanilla", phase: t + 8 });
@@ -879,40 +853,25 @@ function drawIceCreamTruckAndServer(t, offeredFlavor = "chocolate", opts = {}) {
     }
   }
 
-  // Red counter bar: ONLY as wide as the open window (498..664), ON TOP of the man
   drawRoundRect(498, truckBaseY - 122, 166, 14, 0, "#d63636", "#4a1919", 2.0);
 
-  // Ice cream ALWAYS appears in a higher stacking order / z-index than the red counter
   for (const c of conesToDraw) {
     drawPoopSoftServe(c.x, c.y, c.sc, c.flavor, c.phase);
   }
 
-  // Silver front & rear bumpers overlapping the truck body flush at bodyBottomY
   drawRoundRect(354, bodyBottomY - 14, 28, 14, 2, "#cfd7e0", "#4a5562", 2.0);
   drawRoundRect(654, bodyBottomY - 14, 28, 14, 2, "#cfd7e0", "#4a5562", 2.0);
 }
 
-function drawSingleBow(cx, cy, faceDir = 1) {
-  pxTriangle(cx - 1, cy + 2, cx - 7, cy - 2, cx - 7, cy + 6, C.outCool);
-  pxTriangle(cx - 1, cy + 2, cx - 6, cy - 1, cx - 6, cy + 5, faceDir >= 0 ? C.pjBlueHi : C.pjBlue);
-  pxTriangle(cx + 1, cy + 2, cx + 7, cy - 2, cx + 7, cy + 6, C.outCool);
-  pxTriangle(cx + 1, cy + 2, cx + 6, cy - 1, cx + 6, cy + 5, faceDir >= 0 ? C.pjBlue : C.pjBlueHi);
-  pxRound(cx - 1, cy, 3, 5, C.outCool, 1);
-  pxRound(cx, cy + 1, 1, 3, C.pjBlueHi, 0);
-}
-
-// Clara sprite & hair bow ribbon adapted from The_Nutcracker_and_the _Rat_King_3.html
 function drawClaraBodyFromNutcracker(t, opts = {}) {
-  const { wideAwake = false, surprised = false, cheering = false, handsUp = false, sleeping = false } = opts;
+  const { cheering = false, handsUp = false, sleeping = false } = opts;
   ctx.fillStyle = "#f8f0e8"; ctx.fillRect(-15, -22, 9, 16); ctx.fillRect(6, -22, 9, 16);
   drawRoundRect(-18, -8, 14, 8, 3, "#c41e32", null, 0);
   drawRoundRect(4, -8, 14, 8, 3, "#c41e32", null, 0);
 
-  // Light blue dress matching truck window (#4f8bc9), no border
   ctx.fillStyle = "#4f8bc9";
   ctx.beginPath(); ctx.moveTo(-15, -64); ctx.lineTo(15, -64); ctx.lineTo(27, -20); ctx.lineTo(-27, -20); ctx.closePath(); ctx.fill();
 
-  // Ribbon belt going all the way across the dress, with ends following the left & right side contours
   const beltTopY = -52;
   const beltH = 6;
   const beltBotY = beltTopY + beltH;
@@ -934,7 +893,6 @@ function drawClaraBodyFromNutcracker(t, opts = {}) {
   ctx.fillStyle = "#e8c040"; ctx.beginPath(); ctx.arc(0, -89, 21, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
   ctx.fillRect(-21, -86, 7, 26); ctx.fillRect(14, -86, 7, 26);
 
-  // Exact hair bow ribbon from The_Nutcracker_and_the _Rat_King_3.html
   ctx.fillStyle = "#d92236"; ctx.strokeStyle = "#78111c"; ctx.lineWidth = 0.65;
   ctx.beginPath();
   ctx.moveTo(0, -108); ctx.lineTo(-14, -118); ctx.lineTo(-12, -101);
@@ -946,7 +904,6 @@ function drawClaraBodyFromNutcracker(t, opts = {}) {
     ctx.strokeStyle = "#5c3c30"; ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.moveTo(-11, -84); ctx.lineTo(-4, -84); ctx.moveTo(4, -84); ctx.lineTo(11, -84); ctx.stroke();
   } else {
-    // Tiger-style eyes on the little girl — straight stare only (no movement)
     for (const ex of [-7.5, 7.5]) {
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
@@ -967,11 +924,9 @@ function drawClaraBodyFromNutcracker(t, opts = {}) {
     }
   }
 
-  // Only the little girl smiles
   ctx.strokeStyle = "#5c1e28"; ctx.lineWidth = 1.5; ctx.lineCap = "round";
   ctx.beginPath(); ctx.arc(1, -76, 5.6, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
 
-  // Exact arm logic from The_Nutcracker_and_the _Rat_King_3.html (Scene 6 rotates rightmost arm to hold ice cream)
   ctx.strokeStyle = "#f5c8a8"; ctx.lineWidth = 7.5; ctx.lineCap = "round";
   if (opts.holdIceCream) {
     ctx.beginPath();
@@ -1085,49 +1040,85 @@ function timeToSeconds(s) {
 VIGNETTES.forEach(v => { v.start = timeToSeconds(v.time); });
 
 let currentScene = 0, tick = 0, started = false, isPlaying = false;
-let audioReady = false, audioError = false, useTtsFallback = false;
+let muted = false;
 let lastSpokenScene = -1, simTime = 0, lastFrameMs = performance.now();
-let ttsTimer = null, preferredVoice = null;
+let ttsTimer = null, speakSeq = 0, preferredVoice = null;
 
 const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
 
 function pickFemaleEnglishVoice() {
   if (!ttsSupported) return null;
   const voices = window.speechSynthesis.getVoices() || [];
-  const femalePattern = /(aria|jenny|zira|samantha|karen|victoria|moira|tessa|susan|hazel|serena|fiona|libby|sonia|emma|olivia|clara|allison|ava|female|woman|google uk english female)/i;
-  const malePattern = /(david|mark|daniel|george|james|ryan|guy|eric|male|man|google uk english male)/i;
+  if (!voices.length) return preferredVoice;
+
+  const lockedPriority = [
+    /google uk english female/i,
+    /microsoft aria/i,
+    /microsoft zira/i,
+    /microsoft jenny/i,
+    /samantha/i,
+    /karen/i,
+    /victoria/i,
+    /moira/i,
+    /tessa/i,
+    /susan/i,
+    /hazel/i,
+    /serena/i,
+    /fiona/i,
+    /libby/i,
+    /sonia/i,
+    /emma/i,
+    /olivia/i,
+    /clara/i,
+    /allison/i,
+    /ava/i,
+    /female|woman/i
+  ];
+  const malePattern = /\b(david|mark|daniel|george|james|ryan|guy|eric|male|man|google uk english male)\b/i;
+
+  for (const rx of lockedPriority) {
+    const hit = voices.find(v => /^en(-|_)/i.test(v.lang) && rx.test(v.name));
+    if (hit) {
+      preferredVoice = hit;
+      return preferredVoice;
+    }
+  }
+
   preferredVoice =
-    voices.find(v => /^en(-|_)/i.test(v.lang) && femalePattern.test(v.name)) ||
     voices.find(v => /en(-|_)?(US|GB|AU)/i.test(v.lang) && !malePattern.test(v.name)) ||
-    voices.find(v => /^en(-|_)/i.test(v.lang)) || null;
+    voices.find(v => /^en(-|_)/i.test(v.lang)) ||
+    voices[0] ||
+    null;
   return preferredVoice;
 }
 
 if (ttsSupported) {
   if (typeof window.speechSynthesis.addEventListener === "function") {
-    window.speechSynthesis.addEventListener("voiceschanged", pickFemaleEnglishVoice);
+    window.speechSynthesis.addEventListener("voiceschanged", () => {
+      if (!preferredVoice) pickFemaleEnglishVoice();
+    });
   }
   pickFemaleEnglishVoice();
 }
 
 function stopSpeech() {
+  speakSeq++;
   if (ttsTimer) { clearTimeout(ttsTimer); ttsTimer = null; }
   if (!ttsSupported) return;
   try { window.speechSynthesis.cancel(); } catch (e) {}
 }
 
 function speakScene(idx, force = false) {
-  if (!ttsSupported || !useTtsFallback || !started || !isPlaying || audio.muted) return;
+  if (!ttsSupported || !started || !isPlaying || muted) return;
   if (!force && lastSpokenScene === idx) return;
   const sc = VIGNETTES[idx];
   if (!sc || !sc.spokenText) return;
   lastSpokenScene = idx;
-  if (ttsTimer) { clearTimeout(ttsTimer); ttsTimer = null; }
-  if (force) {
-    try { window.speechSynthesis.cancel(); } catch (e) {}
-  }
+
+  stopSpeech();
+  const seq = speakSeq;
   ttsTimer = setTimeout(() => {
-    if (!useTtsFallback || !started || !isPlaying || audio.muted) return;
+    if (seq !== speakSeq || !started || !isPlaying || muted) return;
     try {
       if (window.speechSynthesis.paused) window.speechSynthesis.resume();
       const utter = new SpeechSynthesisUtterance(sc.spokenText.trim());
@@ -1137,28 +1128,21 @@ function speakScene(idx, force = false) {
       utter.rate = 0.92;
       utter.pitch = 1.1;
       utter.volume = 1.0;
+      utter.onend = () => {
+        if (seq !== speakSeq || !started || !isPlaying || muted) return;
+        const nextIdx = currentScene + 1;
+        if (nextIdx < VIGNETTES.length) {
+          simTime = VIGNETTES[nextIdx].start;
+          setScene(nextIdx);
+          speakScene(nextIdx, true);
+        } else {
+          isPlaying = false;
+          syncPlayPauseButton();
+        }
+      };
       window.speechSynthesis.speak(utter);
     } catch (e) {}
   }, force ? 40 : 10);
-}
-
-function enableTtsFallback(speakNow = true) {
-  if (!ttsSupported) return;
-  useTtsFallback = true;
-  if (speakNow && started && isPlaying) speakScene(currentScene, true);
-}
-
-function tryPlayAudio() {
-  if (audioError) { enableTtsFallback(true); return; }
-  try {
-    const p = audio.play();
-    if (p && typeof p.catch === "function") p.catch(() => enableTtsFallback(true));
-  } catch (e) { enableTtsFallback(true); }
-}
-
-function getPlaybackTime() {
-  if (!useTtsFallback && audioReady && !audioError && isFinite(audio.currentTime) && !audio.paused) return audio.currentTime;
-  return simTime;
 }
 
 function getEffectiveDuration() {
@@ -1178,27 +1162,11 @@ function jumpToScene(idx) {
   simTime = sec;
   lastSpokenScene = -1;
   setScene(target);
-  if (!useTtsFallback && audioReady && !audioError) {
-    try { audio.currentTime = sec; } catch (e) {}
-  }
-  if (started && isPlaying && useTtsFallback) speakScene(target, true);
-}
-
-function syncSceneWithAudio() {
-  if (!started || !isPlaying) return;
-  const cur = getPlaybackTime();
-  let matched = 0;
-  for (let i = 0; i < VIGNETTES.length; i++) {
-    if (cur >= VIGNETTES[i].start) matched = i;
-  }
-  if (matched !== currentScene) {
-    setScene(matched);
-    if (useTtsFallback) speakScene(matched);
-  }
+  if (started && isPlaying) speakScene(target, true);
 }
 
 function updateHud() {
-  const pct = Math.min(100, (getPlaybackTime() / getEffectiveDuration()) * 100);
+  const pct = Math.min(100, (simTime / getEffectiveDuration()) * 100);
   document.getElementById("timerFill").style.width = pct + "%";
 }
 
@@ -1214,9 +1182,7 @@ function startExperience() {
   lastFrameMs = performance.now();
   document.getElementById("startOverlay").classList.add("hidden");
   setScene(0);
-  try { audio.currentTime = 0; } catch (e) {}
-  tryPlayAudio();
-  if (useTtsFallback) speakScene(0, true);
+  speakScene(0, true);
   syncPlayPauseButton();
 }
 
@@ -1225,10 +1191,8 @@ function togglePlayPause() {
   isPlaying = !isPlaying;
   if (isPlaying) {
     lastFrameMs = performance.now();
-    if (useTtsFallback) speakScene(currentScene, true);
-    else tryPlayAudio();
+    speakScene(currentScene, true);
   } else {
-    try { audio.pause(); } catch (e) {}
     stopSpeech();
   }
   syncPlayPauseButton();
@@ -1239,33 +1203,27 @@ function loop(now = performance.now()) {
   lastFrameMs = now;
   if (started && isPlaying) {
     tick += dt * 60;
-    if (useTtsFallback || !audioReady || audioError || audio.paused) simTime += dt;
-    else simTime = audio.currentTime;
-    if (simTime > getEffectiveDuration()) {
-      simTime = 0; lastSpokenScene = -1; setScene(0);
-      if (useTtsFallback && (!ttsSupported || !window.speechSynthesis.speaking)) {
-        speakScene(0, true);
-      }
+    const next = VIGNETTES[currentScene + 1];
+    if (!ttsSupported || muted) {
+      simTime += dt;
+      if (next && simTime >= next.start) { setScene(currentScene + 1); speakScene(currentScene, true); }
+      else if (!next && simTime >= getEffectiveDuration()) { simTime = 0; lastSpokenScene = -1; setScene(0); }
+    } else if (!window.speechSynthesis.speaking) {
+      simTime += dt;
+      if (next && simTime >= next.start) { setScene(currentScene + 1); speakScene(currentScene, true); }
     }
-    syncSceneWithAudio();
   } else if (!started) {
     tick += dt * 60;
   }
   const sc = VIGNETTES[currentScene];
   const next = VIGNETTES[currentScene + 1];
   const span = next ? Math.max(0.5, next.start - sc.start) : 7;
-  const p = clamp01((getPlaybackTime() - sc.start) / span);
+  const p = clamp01((simTime - sc.start) / span);
   updateHud();
   ctx.clearRect(0, 0, W, H);
   sc.render(tick, p);
   requestAnimationFrame(loop);
 }
-
-audio.addEventListener("canplay", () => { audioReady = true; audioError = false; useTtsFallback = false; });
-audio.addEventListener("error", () => { audioError = true; enableTtsFallback(true); });
-audio.addEventListener("abort", () => { audioError = true; enableTtsFallback(true); });
-audio.addEventListener("play", () => { useTtsFallback = false; stopSpeech(); isPlaying = true; syncPlayPauseButton(); });
-audio.addEventListener("pause", () => { if (!audio.seeking) { isPlaying = false; syncPlayPauseButton(); } });
 
 document.getElementById("startBtn").onclick = startExperience;
 document.getElementById("playPauseBtn").onclick = togglePlayPause;
@@ -1274,30 +1232,27 @@ document.getElementById("prevBtn").onclick = (e) => { e.preventDefault(); jumpTo
 document.getElementById("nextBtn").onclick = (e) => { e.preventDefault(); jumpToScene(currentScene + 1); };
 document.getElementById("restartBtn").onclick = () => {
   simTime = 0; lastSpokenScene = -1; setScene(0); started = true; isPlaying = true;
+  lastFrameMs = performance.now();
   document.getElementById("startOverlay").classList.add("hidden");
-  try { audio.currentTime = 0; } catch (e) {}
-  tryPlayAudio();
-  if (useTtsFallback) speakScene(0, true);
-  syncPlayPauseButton();
+  speakScene(0, true); syncPlayPauseButton();
 };
 document.getElementById("muteBtn").onclick = (e) => {
-  audio.muted = !audio.muted;
-  e.target.textContent = audio.muted ? "Muted" : "Audio";
-  e.target.classList.toggle("active-toggle", audio.muted);
-  if (audio.muted) stopSpeech();
-  else if (started && isPlaying && useTtsFallback) speakScene(currentScene, true);
+  muted = !muted;
+  e.target.textContent = muted ? "Muted" : "Audio";
+  e.target.classList.toggle("active-toggle", muted);
+  if (muted) stopSpeech();
+  else if (started && isPlaying) { lastSpokenScene = -1; speakScene(currentScene, true); }
 };
 document.getElementById("timerTrack").onclick = (e) => {
   const dur = getEffectiveDuration();
   const rect = e.currentTarget.getBoundingClientRect();
   const sec = clamp01((e.clientX - rect.left) / rect.width) * dur;
   simTime = sec;
-  if (!useTtsFallback) { try { audio.currentTime = sec; } catch (err) {} }
   let matched = 0;
   for (let i = 0; i < VIGNETTES.length; i++) { if (sec >= VIGNETTES[i].start) matched = i; }
   const changed = matched !== currentScene;
   setScene(matched);
-  if (changed && started && isPlaying && useTtsFallback) speakScene(matched, true);
+  if ((changed || !window.speechSynthesis.speaking) && started && isPlaying) speakScene(matched, true);
 };
 document.addEventListener("keydown", (e) => {
   if (e.code === "Space") { e.preventDefault(); togglePlayPause(); }
@@ -1351,7 +1306,5 @@ requestAnimationFrame(loop);
   window.addEventListener('resize', syncTextWidthToBtn);
 })();
 </script>
-
-
 </body>
 </html>

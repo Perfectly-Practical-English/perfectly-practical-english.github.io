@@ -187,13 +187,10 @@
   <button id="nextBtn">Next ▶</button>
 </div>
 
-<audio id="bgm" preload="auto" src="Lesson_05_Past_Simple.mp3"></audio>
-
 <script>
 const canvas = document.getElementById("stage");
 const ctx = canvas.getContext("2d");
 const W = 720, H = 720;
-const audio = document.getElementById("bgm");
 
 function clamp01(v) { return Math.max(0, Math.min(1, v)); }
 function lerp(a, b, t) { return a + (b - a) * t; }
@@ -595,28 +592,6 @@ function drawCuteTRex(x, y, scale, pose, t, opts = {}) {
   const legA = hop ? -10 : (walk ? Math.sin(t * speed) * 18 : 0);
   const legB = hop ? -10 : (walk ? Math.sin(t * speed + Math.PI) * 18 : 0);
 
-  function drawTaperStripe(baseX, baseY, length, thickness, dir, rot = 0) {
-    ctx.save();
-    ctx.translate(baseX, baseY);
-    ctx.rotate(rot);
-    ctx.fillStyle = "#2f2420";
-    ctx.beginPath();
-    if (dir > 0) {
-      ctx.moveTo(-length * 0.5, -thickness * 0.5);
-      ctx.quadraticCurveTo(length * 0.08, -thickness * 0.15, length * 0.48, thickness * 0.02);
-      ctx.lineTo(length * 0.38, thickness * 0.22);
-      ctx.quadraticCurveTo(0, thickness * 0.35, -length * 0.5, thickness * 0.5);
-    } else {
-      ctx.moveTo(length * 0.5, -thickness * 0.5);
-      ctx.quadraticCurveTo(-length * 0.08, -thickness * 0.15, -length * 0.48, thickness * 0.02);
-      ctx.lineTo(-length * 0.38, thickness * 0.22);
-      ctx.quadraticCurveTo(0, thickness * 0.35, length * 0.5, thickness * 0.5);
-    }
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-  }
-
   function drawDownTriangleStripe(x0, y0, baseW, height, tilt = 0) {
     ctx.save();
     ctx.translate(x0, y0);
@@ -631,7 +606,6 @@ function drawCuteTRex(x, y, scale, pose, t, opts = {}) {
     ctx.restore();
   }
 
-  // T. rex leg: slightly rounded contour, closer stripes + extra right stripe, rotated toenails
   function drawRexLeg(lx, ly, swing, dark) {
     ctx.save();
     ctx.translate(lx, ly);
@@ -661,7 +635,6 @@ function drawCuteTRex(x, y, scale, pose, t, opts = {}) {
     ctx.fill();
     ctx.clip();
 
-    // 4 triangle stripes on the right side, 3 alternating on the left side, spread higher up the leg
     ctx.fillStyle = "#2f2420";
     const contourTripes = [
       { y:  3, h: 10.5, side:  1, depth: 22 },
@@ -690,7 +663,6 @@ function drawCuteTRex(x, y, scale, pose, t, opts = {}) {
     }
     ctx.restore();
 
-    // Side-view toenails rotated cleanly around their base (not twisted)
     const nailFill = dark ? "#e3d6be" : "#fff7e4";
     const nailRim = dark ? "#6e5539" : "#8c6943";
     const nails = [
@@ -717,10 +689,8 @@ function drawCuteTRex(x, y, scale, pose, t, opts = {}) {
     ctx.restore();
   }
 
-  // Back leg
   drawRexLeg(-34, 12, legB, true);
 
-  // Rigid up/down T. rex tail shifted slightly right, stripes aligned to top contour & pointing down
   const tailLift = Math.sin(t * 0.065) * 10;
   ctx.save();
   ctx.translate(-50, -22);
@@ -743,7 +713,6 @@ function drawCuteTRex(x, y, scale, pose, t, opts = {}) {
   ctx.fill();
   ctx.clip();
 
-  // Top-edge stripes (nearest to torso/anus removed), wide base aligned to dorsal contour
   ctx.fillStyle = "#2f2420";
   function tailTopContourY(x) {
     const u = Math.max(0, Math.min(1, -x / 160));
@@ -781,7 +750,6 @@ function drawCuteTRex(x, y, scale, pose, t, opts = {}) {
   ctx.restore();
   ctx.restore();
 
-  // T. rex torso with tiger stripes
   const bodyGrad = ctx.createLinearGradient(0, -48, 0, 34);
   bodyGrad.addColorStop(0, "#ffaa44");
   bodyGrad.addColorStop(0.75, "#e27d22");
@@ -796,7 +764,6 @@ function drawCuteTRex(x, y, scale, pose, t, opts = {}) {
   drawDownTriangleStripe(-7,  -46, 16.0, 42,  0.0);
   drawDownTriangleStripe(17,  -46, 14.5, 36,  0.03);
 
-  // Beefier bent L-pipe arm (no outlines) shifted down slightly + rotated toenail-style fingers
   ctx.save();
   ctx.translate(-12, 7);
   const armGrad = ctx.createLinearGradient(44, -10, 82, 26);
@@ -814,7 +781,6 @@ function drawCuteTRex(x, y, scale, pose, t, opts = {}) {
   ctx.lineTo(75, 17);
   ctx.stroke();
 
-  // Three side-view toenail fingers rotated cleanly at the wrist
   const fingerNails = [
     { x: 79, y: 12.5, len: 10.5, w: 4.4, angle: -1.48 },
     { x: 81, y: 17.5, len: 11.5, w: 4.8, angle: -1.57 },
@@ -838,10 +804,8 @@ function drawCuteTRex(x, y, scale, pose, t, opts = {}) {
   }
   ctx.restore();
 
-  // Foreground leg
   drawRexLeg(6, 16, legA, false);
 
-  // T. rex head & hinged lower jaw (no cat ears)
   const isBiting = snapAmt > 0.05 || eating;
   const jawDrop = snapAmt > 0.05 ? snapAmt * 20 : (eating ? Math.abs(Math.sin(t * 0.34)) * 11 : 0);
   const jawAngle = snapAmt > 0.05 ? snapAmt * 0.42 : (eating ? Math.abs(Math.sin(t * 0.34)) * 0.26 : 0);
@@ -851,7 +815,6 @@ function drawCuteTRex(x, y, scale, pose, t, opts = {}) {
   ctx.translate(52 + snapAmt * 14, -34 - snapAmt * 3);
   ctx.rotate((opts.happy ? -0.08 : 0) + chomp * 0.25 + snapAmt * 0.12);
 
-  // Mouth interior (hinges open with jaw)
   if (isBiting) {
     ctx.fillStyle = "#e57393";
     ctx.beginPath();
@@ -863,7 +826,6 @@ function drawCuteTRex(x, y, scale, pose, t, opts = {}) {
     ctx.fill();
   }
 
-  // Lower jaw pivoted at hinge (-6, 10)
   ctx.save();
   ctx.translate(-6, 10);
   ctx.rotate(jawAngle);
@@ -873,7 +835,6 @@ function drawCuteTRex(x, y, scale, pose, t, opts = {}) {
   ctx.fill();
   ctx.restore();
 
-  // Upper skull / snout
   const headGrad = ctx.createLinearGradient(0, -34, 0, 14);
   headGrad.addColorStop(0, "#ffaa44");
   headGrad.addColorStop(1, "#e27d22");
@@ -882,12 +843,10 @@ function drawCuteTRex(x, y, scale, pose, t, opts = {}) {
   ctx.roundRect(-24, -34, 86, 44, [18, 16, 8, 12]);
   ctx.fill();
 
-  // Tiger crest stripes on head
   drawDownTriangleStripe(-8, -34, 10, 20, -0.02);
   drawDownTriangleStripe(10, -34, 11, 22,  0.0);
   drawDownTriangleStripe(26, -34, 10, 18,  0.02);
 
-  // Friendly teeth
   ctx.fillStyle = "#fffdf5";
   for (const tx of [14, 26, 38, 50]) {
     ctx.beginPath();
@@ -898,13 +857,11 @@ function drawCuteTRex(x, y, scale, pose, t, opts = {}) {
     ctx.fill();
   }
 
-  // Nostril
   ctx.fillStyle = "#2f2420";
   ctx.beginPath();
   ctx.ellipse(52, -16, 3.2, 2.2, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Cat eye: white eyeball, red iris, black inner vertical pupil
   const blink = !opts.happy && (t % 160 > 152);
   if (opts.happy) {
     ctx.strokeStyle = "#2b1d16";
@@ -1146,13 +1103,12 @@ let currentScene = 0;
 let tick = 0;
 let started = false;
 let isPlaying = false;
-let audioReady = false;
-let audioError = false;
-let useTtsFallback = false;
+let muted = false;
 let lastSpokenScene = -1;
 let simTime = 0;
 let lastFrameMs = performance.now();
 let ttsTimer = null;
+let speakSeq = 0;
 let preferredVoice = null;
 
 const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
@@ -1160,40 +1116,76 @@ const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in windo
 function pickFemaleEnglishVoice() {
   if (!ttsSupported) return null;
   const voices = window.speechSynthesis.getVoices() || [];
-  const femalePattern = /(aria|jenny|zira|samantha|karen|victoria|moira|tessa|susan|hazel|serena|fiona|libby|sonia|emma|olivia|clara|allison|ava|female|woman|google uk english female)/i;
-  const malePattern = /(david|mark|daniel|george|james|ryan|guy|eric|male|man|google uk english male)/i;
+  if (!voices.length) return preferredVoice;
+
+  const lockedPriority = [
+    /google uk english female/i,
+    /microsoft aria/i,
+    /microsoft zira/i,
+    /microsoft jenny/i,
+    /samantha/i,
+    /karen/i,
+    /victoria/i,
+    /moira/i,
+    /tessa/i,
+    /susan/i,
+    /hazel/i,
+    /serena/i,
+    /fiona/i,
+    /libby/i,
+    /sonia/i,
+    /emma/i,
+    /olivia/i,
+    /clara/i,
+    /allison/i,
+    /ava/i,
+    /female|woman/i
+  ];
+  const malePattern = /\b(david|mark|daniel|george|james|ryan|guy|eric|male|man|google uk english male)\b/i;
+
+  for (const rx of lockedPriority) {
+    const hit = voices.find(v => /^en(-|_)/i.test(v.lang) && rx.test(v.name));
+    if (hit) {
+      preferredVoice = hit;
+      return preferredVoice;
+    }
+  }
 
   preferredVoice =
-    voices.find(v => /^en(-|_)/i.test(v.lang) && femalePattern.test(v.name)) ||
     voices.find(v => /en(-|_)?(US|GB|AU)/i.test(v.lang) && !malePattern.test(v.name)) ||
     voices.find(v => /^en(-|_)/i.test(v.lang)) ||
+    voices[0] ||
     null;
   return preferredVoice;
 }
 
 if (ttsSupported) {
   if (typeof window.speechSynthesis.addEventListener === "function") {
-    window.speechSynthesis.addEventListener("voiceschanged", pickFemaleEnglishVoice);
+    window.speechSynthesis.addEventListener("voiceschanged", () => {
+      if (!preferredVoice) pickFemaleEnglishVoice();
+    });
   }
   pickFemaleEnglishVoice();
 }
 
 function stopSpeech() {
+  speakSeq++;
   if (ttsTimer) { clearTimeout(ttsTimer); ttsTimer = null; }
   if (!ttsSupported) return;
   try { window.speechSynthesis.cancel(); } catch (e) {}
 }
 
 function speakScene(idx, force = false) {
-  if (!ttsSupported || !useTtsFallback || !started || !isPlaying || audio.muted) return;
+  if (!ttsSupported || !started || !isPlaying || muted) return;
   if (!force && lastSpokenScene === idx) return;
   const sc = VIGNETTES[idx];
   if (!sc || !sc.spokenText) return;
   lastSpokenScene = idx;
 
   stopSpeech();
+  const seq = speakSeq;
   ttsTimer = setTimeout(() => {
-    if (!useTtsFallback || !started || !isPlaying || audio.muted) return;
+    if (seq !== speakSeq || !started || !isPlaying || muted) return;
     try {
       const utter = new SpeechSynthesisUtterance(sc.spokenText.trim());
       const voice = preferredVoice || pickFemaleEnglishVoice();
@@ -1207,24 +1199,7 @@ function speakScene(idx, force = false) {
   }, 65);
 }
 
-function enableTtsFallback(speakNow = true) {
-  if (!ttsSupported) return;
-  useTtsFallback = true;
-  if (speakNow && started && isPlaying) speakScene(currentScene, true);
-}
-
-function tryPlayAudio() {
-  if (audioError) { enableTtsFallback(true); return; }
-  try {
-    const p = audio.play();
-    if (p && typeof p.catch === "function") p.catch(() => enableTtsFallback(true));
-  } catch (e) { enableTtsFallback(true); }
-}
-
 function getPlaybackTime() {
-  if (!useTtsFallback && audioReady && !audioError && isFinite(audio.currentTime) && !audio.paused) {
-    return audio.currentTime;
-  }
   return simTime;
 }
 
@@ -1245,10 +1220,7 @@ function jumpToScene(idx) {
   simTime = sec;
   lastSpokenScene = -1;
   setScene(target);
-  if (!useTtsFallback && audioReady && !audioError) {
-    try { audio.currentTime = sec; } catch(e) {}
-  }
-  if (started && isPlaying && useTtsFallback) speakScene(target, true);
+  if (started && isPlaying) speakScene(target, true);
 }
 
 function syncSceneWithAudio() {
@@ -1260,7 +1232,7 @@ function syncSceneWithAudio() {
   }
   if (matched !== currentScene) {
     setScene(matched);
-    if (useTtsFallback) speakScene(matched);
+    speakScene(matched);
   }
 }
 
@@ -1286,9 +1258,7 @@ function startExperience() {
   lastFrameMs = performance.now();
   document.getElementById("startOverlay").classList.add("hidden");
   setScene(0);
-  try { audio.currentTime = 0; } catch(e) {}
-  tryPlayAudio();
-  if (useTtsFallback) speakScene(0, true);
+  speakScene(0, true);
   syncPlayPauseButton();
 }
 
@@ -1297,10 +1267,8 @@ function togglePlayPause() {
   isPlaying = !isPlaying;
   if (isPlaying) {
     lastFrameMs = performance.now();
-    if (useTtsFallback) speakScene(currentScene, true);
-    else tryPlayAudio();
+    speakScene(currentScene, true);
   } else {
-    try { audio.pause(); } catch(e) {}
     stopSpeech();
   }
   syncPlayPauseButton();
@@ -1312,14 +1280,13 @@ function loop(now = performance.now()) {
 
   if (started && isPlaying) {
     tick++;
-    if (useTtsFallback || !audioReady || audioError || audio.paused) simTime += dt;
-    else simTime = audio.currentTime;
+    simTime += dt;
 
     if (simTime > getEffectiveDuration()) {
       simTime = 0;
       lastSpokenScene = -1;
       setScene(0);
-      if (useTtsFallback) speakScene(0, true);
+      speakScene(0, true);
     }
     syncSceneWithAudio();
   } else if (!started) {
@@ -1339,12 +1306,6 @@ function loop(now = performance.now()) {
   requestAnimationFrame(loop);
 }
 
-audio.addEventListener("canplay", () => { audioReady = true; audioError = false; useTtsFallback = false; });
-audio.addEventListener("error", () => { audioError = true; enableTtsFallback(true); });
-audio.addEventListener("abort", () => { audioError = true; enableTtsFallback(true); });
-audio.addEventListener("play", () => { useTtsFallback = false; stopSpeech(); isPlaying = true; syncPlayPauseButton(); });
-audio.addEventListener("pause", () => { if (!audio.seeking) { isPlaying = false; syncPlayPauseButton(); } });
-
 document.getElementById("startBtn").onclick = startExperience;
 document.getElementById("playPauseBtn").onclick = togglePlayPause;
 canvas.onclick = () => { if (started) togglePlayPause(); };
@@ -1354,18 +1315,17 @@ document.getElementById("nextBtn").onclick = (e) => { e.preventDefault(); jumpTo
 document.getElementById("restartBtn").onclick = () => {
   simTime = 0; lastSpokenScene = -1; setScene(0);
   started = true; isPlaying = true;
+  lastFrameMs = performance.now();
   document.getElementById("startOverlay").classList.add("hidden");
-  try { audio.currentTime = 0; } catch(e){}
-  tryPlayAudio();
-  if (useTtsFallback) speakScene(0, true);
+  speakScene(0, true);
   syncPlayPauseButton();
 };
 document.getElementById("muteBtn").onclick = (e) => {
-  audio.muted = !audio.muted;
-  e.target.textContent = audio.muted ? "Muted" : "Audio";
-  e.target.classList.toggle("active-toggle", audio.muted);
-  if (audio.muted) stopSpeech();
-  else if (started && isPlaying && useTtsFallback) speakScene(currentScene, true);
+  muted = !muted;
+  e.target.textContent = muted ? "Muted" : "Audio";
+  e.target.classList.toggle("active-toggle", muted);
+  if (muted) stopSpeech();
+  else if (started && isPlaying) speakScene(currentScene, true);
 };
 document.getElementById("timerTrack").onclick = (e) => {
   const dur = getEffectiveDuration();
@@ -1373,14 +1333,13 @@ document.getElementById("timerTrack").onclick = (e) => {
   const ratio = clamp01((e.clientX - rect.left) / rect.width);
   const sec = ratio * dur;
   simTime = sec;
-  if (!useTtsFallback) { try { audio.currentTime = sec; } catch(err) {} }
   let matched = 0;
   for (let i = 0; i < VIGNETTES.length; i++) {
     if (sec >= VIGNETTES[i].start) matched = i;
   }
   const changed = matched !== currentScene;
   setScene(matched);
-  if (changed && started && isPlaying && useTtsFallback) speakScene(matched, true);
+  if (changed && started && isPlaying) speakScene(matched, true);
 };
 
 document.addEventListener("keydown", (e) => {
@@ -1435,7 +1394,5 @@ requestAnimationFrame(loop);
   window.addEventListener('resize', syncTextWidthToBtn);
 })();
 </script>
-
-
 </body>
 </html>

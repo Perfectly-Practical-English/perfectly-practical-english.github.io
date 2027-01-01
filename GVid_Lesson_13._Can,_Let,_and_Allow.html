@@ -147,13 +147,19 @@
   <div class="start-overlay" id="startOverlay">
     <h1>CAN YOU SWIM?</h1>
     <p>Lesson 13. Can, Let, and Allow</p>
-    <p>Can you swim? Yes, I can. I can swim very well.<br>
-    Can you go swimming with me at the pool today? No, I can't swim with you today. My mother says I cannot go because I have to study for my test.<br>
-    Are you able to swim? Yes, I am. I am able to swim very well.<br>
-    Are you able to go swimming with me at the pool today? No, I am not able to go swimming with you today. My mother says I have to study for my test.<br>
-    Does your mother let you swim at the pool? Yes, she lets me go sometimes. But she does not let me go swimming during thunderstorms.<br>
-    Are you allowed to swim at the pool? Does your mother allow you to go swimming at the pool? Yes, I am allowed to go sometimes. My mother allows me to swim at the pool. But she does not allow me to go swimming during thunderstorms.</p>
+    <p>• Can you swim? Yes, I can. I can swim very well.<br>
+    • Are you able to swim? Yes, I am. I am able to swim very well.<br>
+    • Can you go swimming with me at the pool today? No, I can't swim with you today. My mother says I cannot go because I have to study for my test.<br>
+    • Are you able to go swimming with me at the pool today? No, I am not able to go swimming with you today. My mother says I have to study for my test.<br>
+    • Does your mother let you swim at the pool? Yes, she lets me go sometimes. But she does not let me go swimming during thunderstorms.<br>
+    • Are you allowed to swim at the pool? Does your mother allow you to go swimming at the pool? Yes, I am allowed to go sometimes. My mother allows me to swim at the pool. But she does not allow me to go swimming during thunderstorms.</p>
     <button class="start-btn" id="startBtn">▶ START</button>
+  </div>
+</div>
+
+<div class="timer-box">
+  <div class="timer-track" id="timerTrack">
+    <div class="timer-fill" id="timerFill"></div>
   </div>
 </div>
 
@@ -165,14 +171,11 @@
   <button id="nextBtn">Next ▶</button>
 </div>
 
-<audio id="bgm" preload="auto" src="Lesson_13_Can_You_Swim.mp3"></audio>
-
 <script>
 const canvas = document.getElementById("stage");
 const ctx = canvas.getContext("2d");
 ctx.imageSmoothingEnabled = true;
 const W = 720, H = 720;
-const audio = document.getElementById("bgm");
 
 function clamp01(v) { return Math.max(0, Math.min(1, v)); }
 
@@ -279,7 +282,6 @@ function drawWeatherSky(t, stormAmt, sunBoost = 0) {
     ctx.beginPath(); ctx.moveTo(rx - 24, 0); ctx.lineTo(rx + 54, 0); ctx.lineTo(rx + 175, 420); ctx.lineTo(rx + 50, 420); ctx.closePath(); ctx.fill();
   }
 
-  // Keep emoji lightning from v4 in random-looking sky slots
   if (stormAmt > 0.65) {
     const slots = [
       { x: 145, y: 135, s: 0.92, k: 0.37 },
@@ -344,7 +346,6 @@ function drawLifeRing(x, y, r = 38) {
   ctx.translate(x, y);
   ctx.fillStyle = "rgba(15, 23, 42, 0.18)";
   ctx.beginPath(); ctx.ellipse(0, r * 0.46, r * 1.12, r * 0.38, 0, 0, Math.PI * 2); ctx.fill();
-  // Extra-fat, cute tube cross-section
   ctx.lineWidth = r * 0.68;
   ctx.strokeStyle = "#ffffff";
   ctx.beginPath(); ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2); ctx.stroke();
@@ -371,7 +372,6 @@ function drawInflatableDuck(x, y, t) {
   bodyG.addColorStop(0.6, "#facc15");
   bodyG.addColorStop(1, "#ca8a04");
   ctx.fillStyle = bodyG; ctx.strokeStyle = "#713f12"; ctx.lineWidth = 2.2;
-  // Classic rounded rubber duck body + upturned tail
   ctx.beginPath();
   ctx.moveTo(-54, 14);
   ctx.quadraticCurveTo(-68, -6, -56, -16);
@@ -382,21 +382,17 @@ function drawInflatableDuck(x, y, t) {
   ctx.quadraticCurveTo(-46, 34, -54, 14);
   ctx.closePath(); ctx.fill(); ctx.stroke();
 
-  // Wing highlight
   ctx.fillStyle = "#eab308";
   ctx.beginPath(); ctx.ellipse(-4, 14, 21, 11, -0.18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
-  // Head
   ctx.fillStyle = bodyG;
   ctx.beginPath(); ctx.arc(31, -24, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
-  // Classic toy beak
   ctx.fillStyle = "#facc15"; ctx.strokeStyle = "#9a3412"; ctx.lineWidth = 1.6;
   ctx.beginPath();
   ctx.moveTo(49, -27); ctx.quadraticCurveTo(72, -23, 70, -14); ctx.quadraticCurveTo(56, -10, 47, -16);
   ctx.closePath(); ctx.fill(); ctx.stroke();
 
-  // Toy eye & shine
   ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.arc(39, -30, 4.2, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(40.5, -31.8, 1.8, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
@@ -405,9 +401,7 @@ function drawInflatableDuck(x, y, t) {
 function drawWhiteMetalDeckChair(x, y, flip = false) {
   ctx.save();
   ctx.translate(x, y);
-  // flip = false faces RIGHT (toward table on right); flip = true faces LEFT (toward table on left)
   ctx.scale(flip ? 1 : -1, 1);
-  // Solid white deck chair with no outlines
   ctx.save(); ctx.translate(12, -24); ctx.rotate(0.28);
   drawRoundRect(-5, -28, 12, 30, 4, "#ffffff", null, 0);
   ctx.restore();
@@ -423,7 +417,6 @@ function drawWhiteMetalDeckChair(x, y, flip = false) {
 
 function drawBeachUmbrellaTable(x, y) {
   ctx.save();
-  // Solid white umbrella table & pedestal with no outlines
   drawRoundRect(x - 16, y - 8, 32, 8, 3, "#ffffff", null, 0);
   drawRoundRect(x - 7, y - 28, 14, 20, 3, "#ffffff", null, 0);
   ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 5;
@@ -436,7 +429,6 @@ function drawBeachUmbrellaTable(x, y) {
   const rimY = y - 62;
   const halfW = 78;
 
-  // Little tapered rectangle point on top (no outline)
   const tipBaseY = apexY - 3;
   ctx.fillStyle = "#ffffff";
   ctx.beginPath();
@@ -447,7 +439,6 @@ function drawBeachUmbrellaTable(x, y) {
   ctx.closePath();
   ctx.fill();
 
-  // Umbrella shape formed strictly by 4 curved colored pieces (no outlines)
   const panels = 4;
   const colors = ["#fca5a5", "#ffffff", "#93c5fd", "#86efac"];
   const step = (halfW * 2) / panels;
@@ -461,17 +452,14 @@ function drawBeachUmbrellaTable(x, y) {
     const x1 = x0 + step;
     const xm = (x0 + x1) * 0.5;
 
-    // Normalized horizontal positions [-1, 1]
     const n0 = (x0 - apexX) / halfW;
     const n1 = (x1 - apexX) / halfW;
     const nm = (xm - apexX) / halfW;
 
-    // Natural dome height profile: lowest at outer edges, slightly higher toward center
     const y0 = rimY + 6 - (1 - n0 * n0) * 6;
     const y1 = rimY + 6 - (1 - n1 * n1) * 6;
     const archY = rimY - 3 - (1 - nm * nm) * 5;
 
-    // Higher belly control points for a smoother, fuller arch into the apex
     const c0x = apexX + n0 * halfW * 1.04;
     const c0y = topPt.y + (y0 - topPt.y) * 0.23;
     const c1x = apexX + n1 * halfW * 1.04;
@@ -498,7 +486,6 @@ function drawBeachUmbrellaTable(x, y) {
 function drawMomOnPoolChair(x, y, t, wave = false, sad = false) {
   ctx.save();
   ctx.translate(x, y);
-  // Solid white lounge chair with no outlines
   ctx.save(); ctx.translate(-26, -18); ctx.rotate(-0.56);
   drawRoundRect(-5, -36, 12, 38, 4, "#ffffff", null, 0);
   ctx.restore();
@@ -509,16 +496,12 @@ function drawMomOnPoolChair(x, y, t, wave = false, sad = false) {
   ctx.fillStyle = "#ffffff";
   ctx.beginPath(); ctx.arc(28, -5.5, 5.5, 0, Math.PI * 2); ctx.fill();
 
-  // Mom: bikini bottom as ellipse, thigh over red bikini bottom, no waving arm, clearer face
   ctx.save(); ctx.translate(0, -16);
   const wMom = Math.sin(t * 0.22) * 0.14;
-  // Bikini bottom ellipse (butt/hips, no outline)
   ctx.fillStyle = "#dc2626";
   ctx.beginPath(); ctx.ellipse(-11, -11, 13, 8, -0.15, 0, Math.PI * 2); ctx.fill();
-  // Thigh drawn OVER the red bikini bottom (no outline)
   drawRoundRect(-4, -15, 42, 10, 4.5, "#f3c19c", null, 0);
 
-  // Arms UNDER torso in stacking order
   ctx.strokeStyle = "#f3c19c"; ctx.lineWidth = 7; ctx.lineCap = "round";
   if (wave) {
     ctx.save(); ctx.translate(-22, -36); ctx.rotate(-1.05 + wMom);
@@ -533,7 +516,6 @@ function drawMomOnPoolChair(x, y, t, wave = false, sad = false) {
     ctx.restore();
   }
 
-  // Torso & bikini top (no outline)
   drawRoundRect(-25, -40, 24, 28, 8, "#f3c19c", null, 0);
   drawRoundRect(-24, -36, 22, 12, 5, "#dc2626", null, 0);
 
@@ -541,21 +523,17 @@ function drawMomOnPoolChair(x, y, t, wave = false, sad = false) {
     ctx.strokeStyle = "#f3c19c"; ctx.lineWidth = 7; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(-18, -35); ctx.lineTo(-15, -10); ctx.stroke();
   }
-  // Head & face (no outline)
   ctx.fillStyle = "#f3c19c";
   ctx.beginPath(); ctx.arc(-14, -56, 15, 0, Math.PI * 2); ctx.fill();
-  // Soft cheek & brows
   ctx.fillStyle = "#fca5a5";
   ctx.beginPath(); ctx.arc(-9, -51, 3.2, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = "#4a2c18"; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(-15, -63); ctx.lineTo(-9, -63); ctx.moveTo(-3, -63); ctx.lineTo(2, -63); ctx.stroke();
-  // Sunglasses
   ctx.fillStyle = "#0f172a";
   drawRoundRect(-16, -60, 10, 6, 2.2, "#0f172a", null, 0);
   drawRoundRect(-4, -60, 10, 6, 2.2, "#0f172a", null, 0);
   ctx.fillStyle = "rgba(255,255,255,0.85)";
   ctx.fillRect(-14, -59, 3.5, 2); ctx.fillRect(-2, -59, 3.5, 2);
-  // Mouth (sad in Scene 4)
   ctx.strokeStyle = "#be123c"; ctx.lineWidth = 1.8; ctx.lineCap = "round";
   ctx.beginPath();
   if (sad) {
@@ -564,11 +542,9 @@ function drawMomOnPoolChair(x, y, t, wave = false, sad = false) {
     ctx.arc(-5.5, -51, 3.8, 0.22, Math.PI - 0.28);
   }
   ctx.stroke();
-  // Brown hair on top of head, under the hat + bun in front of head
   ctx.fillStyle = "#6b3e26";
   ctx.beginPath(); ctx.arc(-14, -61, 15.2, Math.PI * 0.98, Math.PI * 2.02); ctx.fill();
   ctx.beginPath(); ctx.ellipse(-25, -54, 7.5, 11, 0.2, 0, Math.PI * 2); ctx.fill();
-  // Hat moved up slightly (no outline)
   ctx.fillStyle = "#facc15";
   ctx.beginPath(); ctx.ellipse(-14, -71, 32, 7.5, -0.14, 0, Math.PI * 2); ctx.fill();
   ctx.beginPath(); ctx.arc(-14, -73, 13.5, Math.PI, Math.PI * 2); ctx.fill();
@@ -579,26 +555,21 @@ function drawMomOnPoolChair(x, y, t, wave = false, sad = false) {
 function drawLifeguardOnChair(x, y, t, wave = false, sad = false) {
   ctx.save();
   ctx.translate(x, y);
-  // Tall red lifeguard tower chair
   ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.lineJoin = "round";
   ctx.beginPath();
   ctx.moveTo(-26, 78); ctx.lineTo(-15, 0);
   ctx.moveTo(26, 78); ctx.lineTo(15, 0);
   ctx.moveTo(-20, 40); ctx.lineTo(20, 40);
   ctx.stroke();
-  // Chair back behind seat & torso in stacking order (no outlines)
   drawRoundRect(-24, -26, 48, 22, 6, "#dc2626", null, 0);
   drawRoundRect(-26, -6, 52, 12, 4, "#dc2626", null, 0);
 
-  // Legs & darker red shorts (no outlines)
   drawRoundRect(-15, -4, 12, 32, 4, "#f3c19c", null, 0);
   drawRoundRect(3, -4, 12, 32, 4, "#f3c19c", null, 0);
   drawRoundRect(-18, -14, 36, 15, 4, "#991b1b", null, 0);
 
-  // White t-shirt torso (no outline)
   drawRoundRect(-20, -46, 40, 34, 7, "#ffffff", null, 0);
 
-  // Whistle on a lanyard matching attached image (top ring, round pea chamber, tapered mouthpiece)
   ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2.2;
   ctx.beginPath();
   ctx.moveTo(-11, -46); ctx.quadraticCurveTo(0, -28, 3, -25);
@@ -607,9 +578,7 @@ function drawLifeguardOnChair(x, y, t, wave = false, sad = false) {
   ctx.save();
   ctx.translate(3, -16);
   ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 1.6;
-  // Top eyelet ring
   ctx.beginPath(); ctx.arc(0, -11.5, 3.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  // Round pea body + mouthpiece
   ctx.beginPath();
   ctx.arc(-2, -1, 7.2, Math.PI * 0.45, Math.PI * 1.85);
   ctx.lineTo(7.5, -5.5);
@@ -619,14 +588,12 @@ function drawLifeguardOnChair(x, y, t, wave = false, sad = false) {
   ctx.lineTo(0.5, 5.5);
   ctx.closePath();
   ctx.fill(); ctx.stroke();
-  // Inner disc detail
   ctx.beginPath(); ctx.arc(-2.5, -1, 3.8, 0, Math.PI * 2); ctx.stroke();
   ctx.restore();
 
   const wLg = Math.sin(t * 0.22) * 0.14;
   ctx.strokeStyle = "#f3c19c"; ctx.lineWidth = 7.5; ctx.lineCap = "round";
   if (wave) {
-    // Scene 6: both arms wave under torso at 10:00 and 2:00
     ctx.save(); ctx.translate(-20, -38); ctx.rotate(-1.05 + wLg);
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -28); ctx.stroke();
     ctx.restore();
@@ -634,14 +601,12 @@ function drawLifeguardOnChair(x, y, t, wave = false, sad = false) {
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -28); ctx.stroke();
     ctx.restore();
   } else {
-    // Scenes 1, 2, 3: leftmost arm waves at 10:00 under torso; rightmost arm lower than torso
     ctx.save(); ctx.translate(-20, -38); ctx.rotate(-1.05 + wLg);
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -28); ctx.stroke();
     ctx.restore();
     ctx.beginPath(); ctx.moveTo(20, -38); ctx.lineTo(25, 2); ctx.stroke();
   }
 
-  // Head & yellow flattop hair (no outlines)
   ctx.fillStyle = "#f3c19c";
   ctx.beginPath(); ctx.arc(0, -62, 16, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = "#facc15";
@@ -654,7 +619,6 @@ function drawLifeguardOnChair(x, y, t, wave = false, sad = false) {
   ctx.closePath();
   ctx.fill();
 
-  // Brows & sunglasses with bridge and reflection
   ctx.strokeStyle = "#9a3412"; ctx.lineWidth = 1.8;
   ctx.beginPath(); ctx.moveTo(-12, -70); ctx.lineTo(-3, -70); ctx.moveTo(3, -70); ctx.lineTo(12, -70); ctx.stroke();
   ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 1.6;
@@ -665,7 +629,6 @@ function drawLifeguardOnChair(x, y, t, wave = false, sad = false) {
   ctx.fillStyle = "rgba(255,255,255,0.9)";
   ctx.fillRect(-10.5, -66.5, 3.5, 2.2); ctx.fillRect(4, -66.5, 3.5, 2.2);
 
-  // Mouth (sad in Scene 4)
   ctx.strokeStyle = "#7f1d1d"; ctx.lineWidth = 1.8; ctx.lineCap = "round";
   ctx.beginPath();
   if (sad) {
@@ -696,10 +659,8 @@ function drawPoolBackdrop(t, storm = false, poolOffsetX = 0, wave = false, sad =
   const stormAmt = storm ? 1.0 : 0.0;
   drawWeatherSky(t, stormAmt, storm ? 0.0 : 0.65);
 
-  // Pool deck (inspired by Lesson 7 path/ground tone)
   drawRoundRect(0, 338, W, 382, 0, storm ? "#64748b" : "#e2e8f0", storm ? "#334155" : "#94a3b8", 1.5);
 
-  // Water inspired by Lesson 7 wave layers: brighter for sunny, darker for bad weather
   const wg = ctx.createLinearGradient(0, 378, 0, H);
   if (storm) {
     wg.addColorStop(0, "#14384a");
@@ -712,7 +673,6 @@ function drawPoolBackdrop(t, storm = false, poolOffsetX = 0, wave = false, sad =
   }
   drawRoundRect(34, 378, W - 68, 326, 18, wg, storm ? "#1e3a5f" : "#38bdf8", 3);
 
-  // Layered wave ribbons
   const waveColors = storm
     ? ["rgba(148,163,184,0.16)", "rgba(30,58,95,0.28)"]
     : ["rgba(255,255,255,0.42)", "rgba(186,230,253,0.34)"];
@@ -729,25 +689,19 @@ function drawPoolBackdrop(t, storm = false, poolOffsetX = 0, wave = false, sad =
     }
   }
 
-  // Flying birds overhead (inspired by Past Continuous)
   drawFlyingBirds(t, storm);
 
   ctx.save();
   ctx.translate(poolOffsetX, 0);
 
-  // Deck background: ALL pool furniture shares the exact baseline at top of the grey deck area (y = 338)
   drawWhiteMetalDeckChair(154, 338, false);
   drawBeachUmbrellaTable(225, 338);
   drawWhiteMetalDeckChair(296, 338, true);
   drawMomOnPoolChair(492, 338, t, wave, sad);
-
-  // Cool lifeguard on tall red chair (chair legs end at 260 + 78 = 338)
   drawLifeguardOnChair(625, 260, t, wave, sad);
 
-  // Larger life preserver rings & realistic large rubber duck toy
   drawLifeRing(92, 408, 40);
   drawLifeRing(628, 408, 40);
-
 
   ctx.restore();
 }
@@ -767,7 +721,6 @@ function drawCuteSwimmer(x, y, t, opts = {}) {
   ctx.translate(x + strokeStroke, y + bob);
   ctx.scale(mirror ? -1 : 1, 1);
 
-  // Arms paddling
   const armAng = Math.sin(t * 0.18 + seed) * 0.55;
   ctx.save(); ctx.translate(-26, 10); ctx.rotate(armAng);
   ctx.fillStyle = skin; ctx.strokeStyle = "#475569"; ctx.lineWidth = 1.4;
@@ -777,14 +730,11 @@ function drawCuteSwimmer(x, y, t, opts = {}) {
   drawRoundRect(-14, -6, 26, 12, 6, skin, "#475569", 1.3);
   ctx.restore();
 
-  // Shoulders above water
   drawRoundRect(-28, 0, 56, 36, 14, opts.suit || cap, outline, 1.6);
 
-  // Head
   ctx.fillStyle = skin; ctx.strokeStyle = outline; ctx.lineWidth = 1.4;
   ctx.beginPath(); ctx.arc(0, -24, 28, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
-  // Swim cap with complete closed outline around the rim
   ctx.fillStyle = cap; ctx.strokeStyle = outline; ctx.lineWidth = 1.8;
   ctx.beginPath();
   ctx.arc(0, -29, 29.5, Math.PI * 0.96, Math.PI * 2.04);
@@ -804,7 +754,6 @@ function drawCuteSwimmer(x, y, t, opts = {}) {
     ctx.beginPath(); ctx.arc(0, -61, 4.5, 0, Math.PI * 2); ctx.fill();
   }
 
-  // Cheeks & Lesson_14-style expressive eyes
   ctx.fillStyle = "#ff9fb3";
   ctx.beginPath(); ctx.arc(-16, -16, 4.5, 0, Math.PI * 2); ctx.arc(16, -16, 4.5, 0, Math.PI * 2); ctx.fill();
   if (blink) {
@@ -880,7 +829,6 @@ function drawCutePerson(x, y, t, opts = {}) {
   ctx.beginPath(); ctx.arc(0, -42, 8, 0.2, Math.PI - 0.2); ctx.stroke();
   ctx.restore();
 }
-
 
 function drawProportionalHand(x, y, scale = 1, mirror = false, skin = "#f5c7a3", stroke = "#475569", lw = 1.1) {
   ctx.save();
@@ -1063,11 +1011,8 @@ function drawScene(t, idx) {
     drawCuteSwimmer(475, 496, t, { cap: "#f472b6", suit: "#fb7185", outline: "#2563eb", longHair: true, hair: "#e8c040", bow: true, mirror: true, seed: 2 });
     drawBanner("Can You Swim? • Yes, Very Well!");
   } else if (idx === 1) {
-    // Normal room wall + floorboard + wide regular 4-pane house window
     drawRoundRect(0, 0, W, 628, 0, "#ede6d6", null, 0);
-    // Floorboard / baseboard molding
     drawRoundRect(0, 608, W, 20, 0, "#d4c3a3", "#8c7554", 1.5);
-    // Floor
     drawRoundRect(0, 628, W, 92, 0, "#b8956a", "#785a36", 1.5);
 
     const wx = 78, wy = 92, ww = 564, wh = 248;
@@ -1077,7 +1022,6 @@ function drawScene(t, idx) {
     ctx.clip();
     drawPoolBackdrop(t, false, -30);
     ctx.restore();
-    // Outer trim & 4-pane regular house window mullions
     drawRoundRect(wx - 10, wy - 10, ww + 20, wh + 20, 3, null, "#f8fafc", 10);
     ctx.strokeStyle = "#475569"; ctx.lineWidth = 7;
     ctx.strokeRect(wx, wy, ww, wh);
@@ -1086,21 +1030,16 @@ function drawScene(t, idx) {
     ctx.moveTo(wx + ww * 0.5, wy); ctx.lineTo(wx + ww * 0.5, wy + wh);
     ctx.moveTo(wx, wy + wh * 0.5); ctx.lineTo(wx + ww, wy + wh * 0.5);
     ctx.stroke();
-    // Window sill
     drawRoundRect(wx - 18, wy + wh + 6, ww + 36, 14, 3, "#e2e8f0", "#475569", 2);
-    // Exact little girl sprite from Lesson_14 seated behind the desk
     drawLesson15Girl(360, 562, t, { scale: 1.55, sad: true });
-    // Exact school desk and desktop items (paper, open book, pencils, ruler, scissors) from Lesson_14
     drawSchoolDesk(360, 578, { scaleX: 1.25, scaleY: 1.15 });
     drawBanner("Can't Go Today • Homework & Test Prep");
   } else if (idx === 2) {
-    // Mother & permission (let) — follows Scene 1 waving instructions
     drawPoolBackdrop(t, false, 0, false);
     drawCuteSwimmer(245, 496, t, { cap: "#38bdf8", outline: "#2563eb", seed: 1 });
     drawCuteSwimmer(475, 496, t, { cap: "#f472b6", suit: "#fb7185", outline: "#2563eb", longHair: true, hair: "#e8c040", bow: true, mirror: true, seed: 2 });
     drawBanner("Does Your Mother Let You Swim?");
   } else {
-    // Thunderstorms (not allowed) — Mom and lifeguard wave both arms at 10:00 and 2:00, everyone sad
     drawPoolBackdrop(t, true, 0, true, true);
     drawCuteSwimmer(245, 502, t, { cap: "#38bdf8", seed: 1, shiver: true, sad: true });
     drawCuteSwimmer(475, 502, t, { cap: "#f472b6", suit: "#fb7185", longHair: true, hair: "#e8c040", bow: true, mirror: true, seed: 2, shiver: true, sad: true });
@@ -1111,8 +1050,8 @@ function drawScene(t, idx) {
 
 const VIGNETTES = [
   { num: 1, time: "0:00:00", caption: "Can you swim? Yes, I can. I can swim very well. Are you able to swim? Yes, I am. I am able to swim very well.", spoken: "Can you swim? Yes, I can. I can swim very well. Are you able to swim? Yes, I am. I am able to swim very well." },
-  { num: 2, time: "0:00:24", caption: "No, I can't swim with you today. My mother says I cannot go because I have to study for my test.", spoken: "No, I can't swim with you today. My mother says I cannot go because I have to study for my test." },
-  { num: 3, time: "0:00:48", caption: "Does your mother let you swim at the pool? Yes, she lets me go sometimes. Are you allowed to swim? Yes, I am allowed to go sometimes.", spoken: "Does your mother let you swim at the pool? Yes, she lets me go sometimes. Are you allowed to swim at the pool? Yes, I am allowed to go sometimes." },
+  { num: 2, time: "0:00:24", caption: "Can you go swimming with me at the pool today? No, I can't swim with you today. My mother says I cannot go because I have to study for my test.", spoken: "Can you go swimming with me at the pool today? No, I can't swim with you today. My mother says I cannot go because I have to study for my test." },
+  { num: 3, time: "0:00:48", caption: "Does your mother let you swim at the pool? Yes, she lets me go sometimes. Are you allowed to swim? Yes, I am allowed to go sometimes.", spoken: "Does your mother let you swim at the pool? Yes, she lets me go sometimes. Are you allowed to swim? Yes, I am allowed to go sometimes." },
   { num: 4, time: "0:01:14", caption: "But she does not let me go swimming during thunderstorms. She does not allow me to swim during thunderstorms.", spoken: "But she does not let me go swimming during thunderstorms. She does not allow me to swim during thunderstorms." }
 ];
 
@@ -1123,54 +1062,95 @@ function timeToSeconds(s) {
 VIGNETTES.forEach(v => { v.start = timeToSeconds(v.time); });
 
 let currentScene = 0, tick = 0, started = false, isPlaying = false;
-let audioReady = false, audioError = false, useTtsFallback = true;
+let muted = false;
 let lastSpokenScene = -1, simTime = 0, lastFrameMs = performance.now();
-let ttsTimer = null, preferredVoice = null, sceneSpeechToken = 0;
+let ttsTimer = null, speakSeq = 0, preferredVoice = null;
 
 const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
-function pickVoice() {
+
+function pickFemaleEnglishVoice() {
   if (!ttsSupported) return null;
   const voices = window.speechSynthesis.getVoices() || [];
-  preferredVoice = voices.find(v => /^en(-|_)/i.test(v.lang)) || null;
+  if (!voices.length) return preferredVoice;
+
+  const lockedPriority = [
+    /google uk english female/i,
+    /microsoft aria/i,
+    /microsoft zira/i,
+    /microsoft jenny/i,
+    /samantha/i,
+    /karen/i,
+    /victoria/i,
+    /moira/i,
+    /tessa/i,
+    /susan/i,
+    /hazel/i,
+    /serena/i,
+    /fiona/i,
+    /libby/i,
+    /sonia/i,
+    /emma/i,
+    /olivia/i,
+    /clara/i,
+    /allison/i,
+    /ava/i,
+    /female|woman/i
+  ];
+  const malePattern = /\b(david|mark|daniel|george|james|ryan|guy|eric|male|man|google uk english male)\b/i;
+
+  for (const rx of lockedPriority) {
+    const hit = voices.find(v => /^en(-|_)/i.test(v.lang) && rx.test(v.name));
+    if (hit) {
+      preferredVoice = hit;
+      return preferredVoice;
+    }
+  }
+
+  preferredVoice =
+    voices.find(v => /en(-|_)?(US|GB|AU)/i.test(v.lang) && !malePattern.test(v.name)) ||
+    voices.find(v => /^en(-|_)/i.test(v.lang)) ||
+    voices[0] ||
+    null;
   return preferredVoice;
 }
-if (ttsSupported && typeof window.speechSynthesis.addEventListener === "function") {
-  window.speechSynthesis.addEventListener("voiceschanged", pickVoice);
+
+if (ttsSupported) {
+  if (typeof window.speechSynthesis.addEventListener === "function") {
+    window.speechSynthesis.addEventListener("voiceschanged", () => {
+      if (!preferredVoice) pickFemaleEnglishVoice();
+    });
+  }
+  pickFemaleEnglishVoice();
 }
+
 function stopSpeech() {
-  sceneSpeechToken++;
+  speakSeq++;
   if (ttsTimer) { clearTimeout(ttsTimer); ttsTimer = null; }
   if (!ttsSupported) return;
   try { window.speechSynthesis.cancel(); } catch (e) {}
 }
+
 function speakScene(idx, force = false) {
-  if (!started || !isPlaying || audio.muted) return;
+  if (!ttsSupported || !started || !isPlaying || muted) return;
   if (!force && lastSpokenScene === idx) return;
   const sc = VIGNETTES[idx];
   if (!sc || !sc.spoken) return;
   lastSpokenScene = idx;
-  const token = ++sceneSpeechToken;
-  if (ttsTimer) { clearTimeout(ttsTimer); ttsTimer = null; }
-  if (!useTtsFallback && audioReady && !audioError) {
-    try {
-      audio.currentTime = sc.start;
-      const p = audio.play();
-      if (p && typeof p.catch === "function") p.catch(() => { useTtsFallback = true; speakScene(idx, true); });
-      return;
-    } catch (e) { useTtsFallback = true; }
-  }
-  if (!ttsSupported) return;
-  try { window.speechSynthesis.cancel(); } catch (e) {}
+
+  stopSpeech();
+  const seq = speakSeq;
   ttsTimer = setTimeout(() => {
-    if (token !== sceneSpeechToken || !started || !isPlaying || audio.muted) return;
+    if (seq !== speakSeq || !started || !isPlaying || muted) return;
     try {
-      const utter = new SpeechSynthesisUtterance(sc.spoken);
-      const voice = preferredVoice || pickVoice();
+      if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+      const utter = new SpeechSynthesisUtterance(sc.spoken.trim());
+      const voice = preferredVoice || pickFemaleEnglishVoice();
       if (voice) utter.voice = voice;
       utter.lang = (voice && voice.lang) || "en-US";
       utter.rate = 0.94;
+      utter.volume = 1.0;
       utter.onend = () => {
-        if (token !== sceneSpeechToken || !started || !isPlaying || audio.muted) return;
+        if (seq !== speakSeq || !started || !isPlaying || muted) return;
         const nextIdx = currentScene + 1;
         if (nextIdx < VIGNETTES.length) {
           simTime = VIGNETTES[nextIdx].start;
@@ -1185,6 +1165,7 @@ function speakScene(idx, force = false) {
     } catch (e) {}
   }, force ? 50 : 20);
 }
+
 function getEffectiveDuration() { return VIGNETTES[VIGNETTES.length - 1].start + 14; }
 function setScene(idx) {
   currentScene = ((idx % VIGNETTES.length) + VIGNETTES.length) % VIGNETTES.length;
@@ -1200,8 +1181,7 @@ function jumpToScene(idx) {
   if (started && isPlaying) speakScene(target, true);
 }
 function updateHud() {
-  const cur = (!useTtsFallback && audioReady && !audioError && !audio.paused) ? audio.currentTime : simTime;
-  document.getElementById("timerFill").style.width = Math.min(100, (cur / getEffectiveDuration()) * 100) + "%";
+  document.getElementById("timerFill").style.width = Math.min(100, (simTime / getEffectiveDuration()) * 100) + "%";
 }
 function syncPlayPauseButton() {
   const btn = document.getElementById("playPauseBtn");
@@ -1216,7 +1196,7 @@ function togglePlayPause() {
   if (!started) { startExperience(); return; }
   isPlaying = !isPlaying;
   if (isPlaying) { lastFrameMs = performance.now(); speakScene(currentScene, true); }
-  else { try { audio.pause(); } catch (e) {} stopSpeech(); }
+  else { stopSpeech(); }
   syncPlayPauseButton();
 }
 function loop(now = performance.now()) {
@@ -1225,10 +1205,7 @@ function loop(now = performance.now()) {
   tick += dt * 60;
   if (started && isPlaying) {
     const next = VIGNETTES[currentScene + 1];
-    if (!useTtsFallback && audioReady && !audioError && !audio.paused) {
-      simTime = audio.currentTime;
-      if (next && simTime >= next.start) setScene(currentScene + 1);
-    } else if (!ttsSupported || audio.muted) {
+    if (!ttsSupported || muted) {
       simTime += dt;
       if (next && simTime >= next.start) { setScene(currentScene + 1); speakScene(currentScene, true); }
       else if (!next && simTime >= getEffectiveDuration()) { simTime = 0; setScene(0); }
@@ -1242,9 +1219,6 @@ function loop(now = performance.now()) {
   requestAnimationFrame(loop);
 }
 
-audio.addEventListener("canplay", () => { audioReady = true; audioError = false; });
-audio.addEventListener("error", () => { audioError = true; useTtsFallback = true; });
-
 document.getElementById("startBtn").onclick = startExperience;
 document.getElementById("playPauseBtn").onclick = togglePlayPause;
 canvas.onclick = () => { if (started) togglePlayPause(); };
@@ -1252,14 +1226,15 @@ document.getElementById("prevBtn").onclick = (e) => { e.preventDefault(); jumpTo
 document.getElementById("nextBtn").onclick = (e) => { e.preventDefault(); jumpToScene(currentScene + 1); };
 document.getElementById("restartBtn").onclick = () => {
   simTime = 0; lastSpokenScene = -1; setScene(0); started = true; isPlaying = true;
+  lastFrameMs = performance.now();
   document.getElementById("startOverlay").classList.add("hidden");
   speakScene(0, true); syncPlayPauseButton();
 };
 document.getElementById("muteBtn").onclick = (e) => {
-  audio.muted = !audio.muted;
-  e.target.textContent = audio.muted ? "Muted" : "Audio";
-  e.target.classList.toggle("active-toggle", audio.muted);
-  if (audio.muted) { try { audio.pause(); } catch (err) {} stopSpeech(); }
+  muted = !muted;
+  e.target.textContent = muted ? "Muted" : "Audio";
+  e.target.classList.toggle("active-toggle", muted);
+  if (muted) { stopSpeech(); }
   else if (started && isPlaying) { lastSpokenScene = -1; speakScene(currentScene, true); }
 };
 document.getElementById("timerTrack").onclick = (e) => {

@@ -173,12 +173,24 @@
   <div class="start-overlay" id="startOverlay">
     <h1>READING IS LIKE EATING A STEAK.</h1>
     <p>Lesson 16. How to Read</p>
-    <p>• Use what you already know.<br>
+    <p>
+How to Read.<br><br>
+
+• Use what you already know.<br>
     • Cut texts into smaller parts.<br>
     • Use known words to understand unknown words.<br>
-    • Read and reread until you understand.<br>
-    Reading is like eating a steak.<br>
-    Anticipate eating a steak. Look at the menu. What do you see? Think about what your steak will taste like. What do you already know about steak? Look at that steak! It's big, isn't it? Cut it into small pieces. Do not try to swallow it all at once. Notice the details. Details add flavor. Some flavors are known, and some flavors are new. Put it all together and savor the flavor. Keep chewing until you can swallow it.</p>
+    • Read and reread until you understand.<br><br>
+
+
+Here is how to read...<br><br>
+
+Reading is like eating a steak. Look at the menu. What do you see? Anticipate eating a steak. Think about what you already know about steak. Think about what your steak will taste like. (When you read use what you already know.)<br><br>
+
+Look at that steak! It's big, isn't it? Cut it into small pieces. Do not try to swallow it all at once. (When you read, cut texts into smaller parts).<br><br>
+
+Notice the details. Details add flavor. Some flavors are known, and some flavors are new. Put it all together and savor the flavor. (Use known words to understand unknown words.)<br><br>
+
+Keep chewing until you can swallow it. (Read and reread until you understand.)</p>
     <button class="start-btn" id="startBtn">▶ START</button>
   </div>
 </div>
@@ -197,14 +209,11 @@
   <button id="nextBtn">Next ▶</button>
 </div>
 
-<audio id="bgm" preload="auto" src="Lesson_16_How_to_Read.mp3"></audio>
-
 <script>
 const canvas = document.getElementById("stage");
 const ctx = canvas.getContext("2d");
 ctx.imageSmoothingEnabled = true;
 const W = 720, H = 720;
-const audio = document.getElementById("bgm");
 
 function clamp01(v) { return Math.max(0, Math.min(1, v)); }
 function lerp(a, b, t) { return a + (b - a) * t; }
@@ -952,7 +961,6 @@ function drawSeatedTigerAtTable(x, y, t, opts = {}) {
     const lickDip = 5.2 + Math.sin(t * 0.2) * 1.2;
     const shiftX = -3;
 
-    // Muzzle: same as Scene 1 when useScene1Muzzle is true
     if (useScene1Muzzle) {
       ctx.fillStyle = CREAM_COLOR;
       ctx.beginPath(); ctx.roundRect(-2, 0, 28, 26, 9); ctx.fill();
@@ -963,7 +971,6 @@ function drawSeatedTigerAtTable(x, y, t, opts = {}) {
       ctx.beginPath(); ctx.roundRect(-2, lowerLipY, 27, 13.5, 7.5); ctx.fill();
     }
 
-    // Eating mouth (upper and lower fangs, pink mouth throat and tongue)
     ctx.save();
     ctx.translate(0, eatingMouthOffsetY);
 
@@ -1091,10 +1098,10 @@ const VIGNETTES = [
     cardTitle: "How to Read",
     lines: [
       "Here is how to read.",
-      "- When you read use what you already know.",
-      "- When you read, cut texts into smaller parts.",
-      "- Use known words to understand unknown words.",
-      "- Read and reread until you understand."
+      "• When you read use what you already know.",
+      "• When you read, cut texts into smaller parts.",
+      "• Use known words to understand unknown words.",
+      "• Read and reread until you understand."
     ],
     captionHtml: `<span class="part-tag">How to Read</span> Here is how to read.<ul class="caption-list"><li>When you read use what you already know.</li><li>When you read, cut texts into smaller parts.</li><li>Use known words to understand unknown words.</li><li>Read and reread until you understand.</li></ul>`,
     spokenText: "How to Read. Here is how to read. When you read use what you already know. When you read, cut texts into smaller parts. Use known words to understand unknown words. Read and reread until you understand.",
@@ -1269,71 +1276,104 @@ function timeToSeconds(s) {
 VIGNETTES.forEach(v => { v.start = timeToSeconds(v.time); });
 
 let currentScene = 0, tick = 0, started = false, isPlaying = false;
-let audioReady = false, audioError = false, useTtsFallback = true;
+let muted = false;
 let lastSpokenScene = -1, simTime = 0, lastFrameMs = performance.now();
-let ttsTimer = null, preferredVoice = null, sceneSpeechToken = 0;
+let ttsTimer = null, speakSeq = 0, preferredVoice = null;
 
 const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+
 function pickFemaleEnglishVoice() {
   if (!ttsSupported) return null;
   const voices = window.speechSynthesis.getVoices() || [];
-  const femalePattern = /(aria|jenny|zira|samantha|karen|victoria|moira|tessa|susan|hazel|serena|fiona|libby|sonia|emma|olivia|clara|allison|ava|female|woman|google uk english female)/i;
-  const malePattern = /(david|mark|daniel|george|james|ryan|guy|eric|male|man|google uk english male)/i;
+  if (!voices.length) return preferredVoice;
+
+  const lockedPriority = [
+    /google uk english female/i,
+    /microsoft aria/i,
+    /microsoft zira/i,
+    /microsoft jenny/i,
+    /samantha/i,
+    /karen/i,
+    /victoria/i,
+    /moira/i,
+    /tessa/i,
+    /susan/i,
+    /hazel/i,
+    /serena/i,
+    /fiona/i,
+    /libby/i,
+    /sonia/i,
+    /emma/i,
+    /olivia/i,
+    /clara/i,
+    /allison/i,
+    /ava/i,
+    /female|woman/i
+  ];
+  const malePattern = /\b(david|mark|daniel|george|james|ryan|guy|eric|male|man|google uk english male)\b/i;
+
+  for (const rx of lockedPriority) {
+    const hit = voices.find(v => /^en(-|_)/i.test(v.lang) && rx.test(v.name));
+    if (hit) {
+      preferredVoice = hit;
+      return preferredVoice;
+    }
+  }
+
   preferredVoice =
-    voices.find(v => /^en(-|_)/i.test(v.lang) && femalePattern.test(v.name)) ||
     voices.find(v => /en(-|_)?(US|GB|AU)/i.test(v.lang) && !malePattern.test(v.name)) ||
-    voices.find(v => /^en(-|_)/i.test(v.lang)) || null;
+    voices.find(v => /^en(-|_)/i.test(v.lang)) ||
+    voices[0] ||
+    null;
   return preferredVoice;
 }
+
 if (ttsSupported) {
   if (typeof window.speechSynthesis.addEventListener === "function") {
-    window.speechSynthesis.addEventListener("voiceschanged", pickFemaleEnglishVoice);
+    window.speechSynthesis.addEventListener("voiceschanged", () => {
+      if (!preferredVoice) pickFemaleEnglishVoice();
+    });
   }
   pickFemaleEnglishVoice();
 }
+
 function stopSpeech() {
-  sceneSpeechToken++;
+  speakSeq++;
   if (ttsTimer) { clearTimeout(ttsTimer); ttsTimer = null; }
   if (!ttsSupported) return;
   try { window.speechSynthesis.cancel(); } catch (e) {}
 }
+
 function speakScene(idx, force = false) {
-  if (!started || !isPlaying || audio.muted) return;
+  if (!ttsSupported || !started || !isPlaying || muted) return;
   if (!force && lastSpokenScene === idx) return;
   const sc = VIGNETTES[idx];
   const spokenText = sc ? sc.spokenText : "";
   if (!spokenText) return;
   lastSpokenScene = idx;
-  const token = ++sceneSpeechToken;
-  if (ttsTimer) { clearTimeout(ttsTimer); ttsTimer = null; }
-  if (!useTtsFallback && audioReady && !audioError) {
-    try {
-      audio.currentTime = sc.start;
-      const p = audio.play();
-      if (p && typeof p.catch === "function") p.catch(() => { useTtsFallback = true; speakScene(idx, true); });
-      return;
-    } catch (e) { useTtsFallback = true; }
-  }
-  if (!ttsSupported) return;
-  try { window.speechSynthesis.cancel(); } catch (e) {}
+
+  stopSpeech();
+  const seq = speakSeq;
   ttsTimer = setTimeout(() => {
-    if (token !== sceneSpeechToken || !started || !isPlaying || audio.muted) return;
+    if (seq !== speakSeq || !started || !isPlaying || muted) return;
     try {
       if (window.speechSynthesis.paused) window.speechSynthesis.resume();
-      const utter = new SpeechSynthesisUtterance(spokenText);
+      const utter = new SpeechSynthesisUtterance(spokenText.trim());
       const voice = preferredVoice || pickFemaleEnglishVoice();
       if (voice) utter.voice = voice;
       utter.lang = (voice && voice.lang) || "en-US";
-      utter.rate = 0.92; utter.pitch = 1.08; utter.volume = 1.0;
+      utter.rate = 0.92;
+      utter.pitch = 1.08;
+      utter.volume = 1.0;
       const next = VIGNETTES[idx + 1];
       const sceneSpan = next ? Math.max(6, next.start - sc.start) : 14;
       const totalChars = Math.max(1, spokenText.length);
       utter.onboundary = (ev) => {
-        if (token !== sceneSpeechToken || !started || !isPlaying) return;
+        if (seq !== speakSeq || !started || !isPlaying) return;
         if (typeof ev.charIndex === "number") simTime = sc.start + clamp01(ev.charIndex / totalChars) * (sceneSpan - 0.8);
       };
       utter.onend = () => {
-        if (token !== sceneSpeechToken || !started || !isPlaying || audio.muted) return;
+        if (seq !== speakSeq || !started || !isPlaying || muted) return;
         const nextIdx = currentScene + 1;
         if (nextIdx < VIGNETTES.length) { simTime = VIGNETTES[nextIdx].start; setScene(nextIdx); speakScene(nextIdx, true); }
         else { isPlaying = false; syncPlayPauseButton(); }
@@ -1342,10 +1382,7 @@ function speakScene(idx, force = false) {
     } catch (e) {}
   }, force ? 50 : 20);
 }
-function getPlaybackTime() {
-  if (!useTtsFallback && audioReady && !audioError && isFinite(audio.currentTime) && !audio.paused) return audio.currentTime;
-  return simTime;
-}
+
 function getEffectiveDuration() { return VIGNETTES[VIGNETTES.length - 1].start + 14; }
 function setScene(idx) {
   currentScene = ((idx % VIGNETTES.length) + VIGNETTES.length) % VIGNETTES.length;
@@ -1359,7 +1396,7 @@ function jumpToScene(idx) {
   if (started && isPlaying) speakScene(target, true);
 }
 function updateHud() {
-  document.getElementById("timerFill").style.width = Math.min(100, (getPlaybackTime() / getEffectiveDuration()) * 100) + "%";
+  document.getElementById("timerFill").style.width = Math.min(100, (simTime / getEffectiveDuration()) * 100) + "%";
 }
 function syncPlayPauseButton() {
   const btn = document.getElementById("playPauseBtn");
@@ -1374,7 +1411,7 @@ function togglePlayPause() {
   if (!started) { startExperience(); return; }
   isPlaying = !isPlaying;
   if (isPlaying) { lastFrameMs = performance.now(); speakScene(currentScene, true); }
-  else { try { audio.pause(); } catch (e) {} stopSpeech(); }
+  else { stopSpeech(); }
   syncPlayPauseButton();
 }
 function loop(now = performance.now()) {
@@ -1385,10 +1422,7 @@ function loop(now = performance.now()) {
     const sc = VIGNETTES[currentScene];
     const next = VIGNETTES[currentScene + 1];
     const capTime = next ? Math.max(sc.start, next.start - 0.15) : getEffectiveDuration();
-    if (!useTtsFallback && audioReady && !audioError && !audio.paused) {
-      simTime = audio.currentTime;
-      if (next && simTime >= next.start) setScene(currentScene + 1);
-    } else if (!ttsSupported || audio.muted) {
+    if (!ttsSupported || muted) {
       simTime += dt;
       if (next && simTime >= next.start) { setScene(currentScene + 1); speakScene(currentScene, true); }
       else if (!next && simTime >= getEffectiveDuration()) { simTime = 0; setScene(0); }
@@ -1402,16 +1436,12 @@ function loop(now = performance.now()) {
   const sc = VIGNETTES[currentScene];
   const next = VIGNETTES[currentScene + 1];
   const span = next ? Math.max(0.5, next.start - sc.start) : 14;
-  const p = clamp01((getPlaybackTime() - sc.start) / span);
+  const p = clamp01((simTime - sc.start) / span);
   updateHud();
   ctx.clearRect(0, 0, W, H);
   sc.render(tick, p);
   requestAnimationFrame(loop);
 }
-
-audio.addEventListener("canplay", () => { audioReady = true; audioError = false; });
-audio.addEventListener("error", () => { audioError = true; useTtsFallback = true; });
-audio.addEventListener("abort", () => { audioError = true; useTtsFallback = true; });
 
 document.getElementById("startBtn").onclick = startExperience;
 document.getElementById("playPauseBtn").onclick = togglePlayPause;
@@ -1420,14 +1450,15 @@ document.getElementById("prevBtn").onclick = (e) => { e.preventDefault(); jumpTo
 document.getElementById("nextBtn").onclick = (e) => { e.preventDefault(); jumpToScene(currentScene + 1); };
 document.getElementById("restartBtn").onclick = () => {
   simTime = 0; lastSpokenScene = -1; setScene(0); started = true; isPlaying = true;
+  lastFrameMs = performance.now();
   document.getElementById("startOverlay").classList.add("hidden");
   speakScene(0, true); syncPlayPauseButton();
 };
 document.getElementById("muteBtn").onclick = (e) => {
-  audio.muted = !audio.muted;
-  e.target.textContent = audio.muted ? "Muted" : "Audio";
-  e.target.classList.toggle("active-toggle", audio.muted);
-  if (audio.muted) { try { audio.pause(); } catch (err) {} stopSpeech(); }
+  muted = !muted;
+  e.target.textContent = muted ? "Muted" : "Audio";
+  e.target.classList.toggle("active-toggle", muted);
+  if (muted) stopSpeech();
   else if (started && isPlaying) { lastSpokenScene = -1; speakScene(currentScene, true); }
 };
 document.getElementById("timerTrack").onclick = (e) => {

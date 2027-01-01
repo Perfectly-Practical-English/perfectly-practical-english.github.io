@@ -166,19 +166,23 @@
   <div class="start-overlay" id="startOverlay">
     <h1>AN EXAMPLE ESSAY</h1>
     <p>Lesson 17. How to Write an Essay</p>
-    <p>• Say what you think about your topic.<br>
+    <p>Here is how to write an essay:<br><br>
+
+• Say what you think about your topic.<br>
     • Give three reasons why.<br>
-    • Repeat what you think and summarize your reasons.<br>
-    Ice Cream is the Best Dessert in the World<br>
-    Ice cream is the best dessert in the world. It is so delicious, and there are so many flavors. You can put many toppings on ice cream, and there are many different ways to serve it.<br>
-    Ice cream comes in many delicious flavors. For example, you can enjoy vanilla, chocolate, or strawberry, and many more.<br>
-    You can put all kinds of things in ice cream, like chocolate chips and bits of cookies. You can put many things on ice cream, like whipped cream, nuts, and syrup. You can put a cherry on top,<br>
-    You can serve ice cream many different ways. You can serve it in a cone, eat it on a stick, or serve it in a dish. You can make a sundae or a banana split. You can eat ice cream sandwiches. You can mix the ice cream with milk and drink a milkshake.<br>
+    • Repeat what you think and summarize your reasons.<br><br>
+
+
+Here is an example essay:<br><br>
+    Ice Cream is the Best Dessert in the World<br><br>
+    Ice cream is the best dessert in the world. It is so delicious, and there are so many flavors. You can put many toppings on ice cream, and there are many different ways to serve it.<br><br>
+    Ice cream comes in many delicious flavors. For example, you can enjoy vanilla, chocolate, or strawberry, and many more.<br><br>
+    You can put all kinds of things in ice cream, like chocolate chips and bits of cookies. You can put many things on ice cream, like whipped cream, nuts, and syrup. You can put a cherry on top,<br><br>
+    You can serve ice cream many different ways. You can serve it in a cone, eat it on a stick, or serve it in a dish. You can make a sundae or a banana split. You can eat ice cream sandwiches. You can mix the ice cream with milk and drink a milkshake.<br><br>
     Ice cream is the best dessert in the world because there are many flavors, many toppings, and many different ways to eat it. I think ice cream is delicious.</p>
     <button class="start-btn" id="startBtn">▶ START</button>
   </div>
 </div>
-
 
 <div class="timer-box">
   <div class="timer-track" id="timerTrack">
@@ -194,14 +198,11 @@
   <button id="nextBtn">Next ▶</button>
 </div>
 
-<audio id="bgm" preload="auto" src="Lesson_17_How_to_Write_an_Essay.mp3"></audio>
-
 <script>
 const canvas = document.getElementById("stage");
 const ctx = canvas.getContext("2d");
 ctx.imageSmoothingEnabled = false;
 const W = 720, H = 720;
-const audio = document.getElementById("bgm");
 
 function clamp01(v) { return Math.max(0, Math.min(1, v)); }
 function lerp(a, b, t) { return a + (b - a) * t; }
@@ -978,7 +979,6 @@ function drawToppingsShowcase(t, p = 1) {
     }
   }
 
-  // Highest z-index, moved down 5 px
   if (showCream) {
     drawWhippedCreamPoof(360, 389, 0.72, t, 1);
   }
@@ -1189,155 +1189,149 @@ function lyricsToSpokenText(lyricsHtml) {
 
 function timeToSeconds(s) {
   const m = /^(\d+):(\d{2}):(\d{2})$/.exec(String(s).trim());
-  if (!m) return 0;
-  return (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]);
+  return m ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : 0;
 }
 VIGNETTES.forEach(v => { v.start = timeToSeconds(v.time); });
 
 let currentScene = 0, tick = 0, started = false, isPlaying = false;
-let audioReady = false, audioError = false, useTtsFallback = true;
+let muted = false;
 let lastSpokenScene = -1, simTime = 0, lastFrameMs = performance.now();
-let ttsTimer = null, preferredVoice = null;
-let sceneSpeechToken = 0;
+let ttsTimer = null, speakSeq = 0, preferredVoice = null;
 
 const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
 
 function pickFemaleEnglishVoice() {
   if (!ttsSupported) return null;
   const voices = window.speechSynthesis.getVoices() || [];
-  const femalePattern = /(aria|jenny|zira|samantha|karen|victoria|moira|tessa|susan|hazel|serena|fiona|libby|sonia|emma|olivia|clara|allison|ava|female|woman|google uk english female)/i;
-  const malePattern = /(david|mark|daniel|george|james|ryan|guy|eric|male|man|google uk english male)/i;
+  if (!voices.length) return preferredVoice;
+
+  const lockedPriority = [
+    /google uk english female/i,
+    /microsoft aria/i,
+    /microsoft zira/i,
+    /microsoft jenny/i,
+    /samantha/i,
+    /karen/i,
+    /victoria/i,
+    /moira/i,
+    /tessa/i,
+    /susan/i,
+    /hazel/i,
+    /serena/i,
+    /fiona/i,
+    /libby/i,
+    /sonia/i,
+    /emma/i,
+    /olivia/i,
+    /clara/i,
+    /allison/i,
+    /ava/i,
+    /female|woman/i
+  ];
+  const malePattern = /\b(david|mark|daniel|george|james|ryan|guy|eric|male|man|google uk english male)\b/i;
+
+  for (const rx of lockedPriority) {
+    const hit = voices.find(v => /^en(-|_)/i.test(v.lang) && rx.test(v.name));
+    if (hit) {
+      preferredVoice = hit;
+      return preferredVoice;
+    }
+  }
+
   preferredVoice =
-    voices.find(v => /^en(-|_)/i.test(v.lang) && femalePattern.test(v.name)) ||
     voices.find(v => /en(-|_)?(US|GB|AU)/i.test(v.lang) && !malePattern.test(v.name)) ||
-    voices.find(v => /^en(-|_)/i.test(v.lang)) || null;
+    voices.find(v => /^en(-|_)/i.test(v.lang)) ||
+    voices[0] ||
+    null;
   return preferredVoice;
 }
 
 if (ttsSupported) {
   if (typeof window.speechSynthesis.addEventListener === "function") {
-    window.speechSynthesis.addEventListener("voiceschanged", pickFemaleEnglishVoice);
+    window.speechSynthesis.addEventListener("voiceschanged", () => {
+      if (!preferredVoice) pickFemaleEnglishVoice();
+    });
   }
   pickFemaleEnglishVoice();
 }
 
 function stopSpeech() {
-  sceneSpeechToken++;
+  speakSeq++;
   if (ttsTimer) { clearTimeout(ttsTimer); ttsTimer = null; }
   if (!ttsSupported) return;
   try { window.speechSynthesis.cancel(); } catch (e) {}
 }
 
 function speakScene(idx, force = false) {
-  if (!started || !isPlaying || audio.muted) return;
+  if (!ttsSupported || !started || !isPlaying || muted) return;
   if (!force && lastSpokenScene === idx) return;
   const sc = VIGNETTES[idx];
   const spokenText = sc ? lyricsToSpokenText(sc.lyrics) : "";
   if (!spokenText) return;
-
   lastSpokenScene = idx;
-  const token = ++sceneSpeechToken;
-  if (ttsTimer) { clearTimeout(ttsTimer); ttsTimer = null; }
 
-  if (!useTtsFallback && audioReady && !audioError) {
-    try {
-      audio.currentTime = sc.start;
-      const p = audio.play();
-      if (p && typeof p.catch === "function") {
-        p.catch(() => { useTtsFallback = true; speakScene(idx, true); });
-      }
-      return;
-    } catch (e) { useTtsFallback = true; }
-  }
-
-  if (!ttsSupported) return;
-  try { window.speechSynthesis.cancel(); } catch (e) {}
-
+  stopSpeech();
+  const seq = speakSeq;
   ttsTimer = setTimeout(() => {
-    if (token !== sceneSpeechToken || !started || !isPlaying || audio.muted) return;
+    if (seq !== speakSeq || !started || !isPlaying || muted) return;
     try {
       if (window.speechSynthesis.paused) window.speechSynthesis.resume();
       const utter = new SpeechSynthesisUtterance(spokenText);
       const voice = preferredVoice || pickFemaleEnglishVoice();
       if (voice) utter.voice = voice;
       utter.lang = (voice && voice.lang) || "en-US";
-      utter.rate = 0.92; utter.pitch = 1.08; utter.volume = 1.0;
-
+      utter.rate = 0.92;
+      utter.pitch = 1.08;
+      utter.volume = 1.0;
       const next = VIGNETTES[idx + 1];
       const sceneSpan = next ? Math.max(6, next.start - sc.start) : 14;
       const totalChars = Math.max(1, spokenText.length);
       utter.onboundary = (ev) => {
-        if (token !== sceneSpeechToken || !started || !isPlaying) return;
-        if (typeof ev.charIndex === "number") {
-          const ratio = clamp01(ev.charIndex / totalChars);
-          simTime = sc.start + ratio * (sceneSpan - 0.8);
-        }
+        if (seq !== speakSeq || !started || !isPlaying) return;
+        if (typeof ev.charIndex === "number") simTime = sc.start + clamp01(ev.charIndex / totalChars) * (sceneSpan - 0.8);
       };
       utter.onend = () => {
-        if (token !== sceneSpeechToken || !started || !isPlaying || audio.muted) return;
+        if (seq !== speakSeq || !started || !isPlaying || muted) return;
         const nextIdx = currentScene + 1;
-        if (nextIdx < VIGNETTES.length) {
-          simTime = VIGNETTES[nextIdx].start;
-          setScene(nextIdx);
-          speakScene(nextIdx, true);
-        } else { isPlaying = false; syncPlayPauseButton(); }
-      };
-      utter.onerror = () => {
-        if (token !== sceneSpeechToken || !started || !isPlaying || audio.muted) return;
-        const nextIdx = currentScene + 1;
-        if (nextIdx < VIGNETTES.length) { simTime = VIGNETTES[nextIdx].start; setScene(nextIdx); }
+        if (nextIdx < VIGNETTES.length) { simTime = VIGNETTES[nextIdx].start; setScene(nextIdx); speakScene(nextIdx, true); }
+        else { isPlaying = false; syncPlayPauseButton(); }
       };
       window.speechSynthesis.speak(utter);
     } catch (e) {}
   }, force ? 50 : 20);
 }
 
-function getPlaybackTime() {
-  if (!useTtsFallback && audioReady && !audioError && isFinite(audio.currentTime) && !audio.paused) return audio.currentTime;
-  return simTime;
-}
-
 function getEffectiveDuration() { return VIGNETTES[VIGNETTES.length - 1].start + 14; }
-
 function setScene(idx) {
   currentScene = ((idx % VIGNETTES.length) + VIGNETTES.length) % VIGNETTES.length;
   const sc = VIGNETTES[currentScene];
   document.getElementById("captionText").innerHTML =
     `<span class="scene-num">Scene ${sc.num}</span> <span class="lyric-highlight">${sc.lyrics}</span>`;
 }
-
 function jumpToScene(idx) {
   const target = ((idx % VIGNETTES.length) + VIGNETTES.length) % VIGNETTES.length;
   simTime = VIGNETTES[target].start; lastSpokenScene = -1; setScene(target);
   if (started && isPlaying) speakScene(target, true);
 }
-
 function updateHud() {
-  document.getElementById("timerFill").style.width = Math.min(100, (getPlaybackTime() / getEffectiveDuration()) * 100) + "%";
+  document.getElementById("timerFill").style.width = Math.min(100, (simTime / getEffectiveDuration()) * 100) + "%";
 }
-
 function syncPlayPauseButton() {
   const btn = document.getElementById("playPauseBtn");
-  if (!started) btn.textContent = "▶ Start";
-  else if (!isPlaying) btn.textContent = "▶ Resume";
-  else btn.textContent = "❚❚ Pause";
+  btn.textContent = !started ? "▶ Start" : (!isPlaying ? "▶ Resume" : "❚❚ Pause");
 }
-
 function startExperience() {
-  started = true; isPlaying = true; simTime = 0; lastSpokenScene = -1;
-  lastFrameMs = performance.now();
+  started = true; isPlaying = true; simTime = 0; lastSpokenScene = -1; lastFrameMs = performance.now();
   document.getElementById("startOverlay").classList.add("hidden");
   setScene(0); speakScene(0, true); syncPlayPauseButton();
 }
-
 function togglePlayPause() {
   if (!started) { startExperience(); return; }
   isPlaying = !isPlaying;
   if (isPlaying) { lastFrameMs = performance.now(); speakScene(currentScene, true); }
-  else { try { audio.pause(); } catch (e) {} stopSpeech(); }
+  else { stopSpeech(); }
   syncPlayPauseButton();
 }
-
 function loop(now = performance.now()) {
   const dt = Math.min(0.25, (now - lastFrameMs) / 1000);
   lastFrameMs = now;
@@ -1346,10 +1340,7 @@ function loop(now = performance.now()) {
     const sc = VIGNETTES[currentScene];
     const next = VIGNETTES[currentScene + 1];
     const capTime = next ? Math.max(sc.start, next.start - 0.15) : getEffectiveDuration();
-    if (!useTtsFallback && audioReady && !audioError && !audio.paused) {
-      simTime = audio.currentTime;
-      if (next && simTime >= next.start) setScene(currentScene + 1);
-    } else if (!ttsSupported || audio.muted) {
+    if (!ttsSupported || muted) {
       simTime += dt;
       if (next && simTime >= next.start) { setScene(currentScene + 1); speakScene(currentScene, true); }
       else if (!next && simTime >= getEffectiveDuration()) { simTime = 0; setScene(0); }
@@ -1363,16 +1354,12 @@ function loop(now = performance.now()) {
   const sc = VIGNETTES[currentScene];
   const next = VIGNETTES[currentScene + 1];
   const span = next ? Math.max(0.5, next.start - sc.start) : 14;
-  const p = clamp01((getPlaybackTime() - sc.start) / span);
+  const p = clamp01((simTime - sc.start) / span);
   updateHud();
   ctx.clearRect(0, 0, W, H);
   sc.render(tick, p);
   requestAnimationFrame(loop);
 }
-
-audio.addEventListener("canplay", () => { audioReady = true; audioError = false; });
-audio.addEventListener("error", () => { audioError = true; useTtsFallback = true; });
-audio.addEventListener("abort", () => { audioError = true; useTtsFallback = true; });
 
 document.getElementById("startBtn").onclick = startExperience;
 document.getElementById("playPauseBtn").onclick = togglePlayPause;
@@ -1381,14 +1368,15 @@ document.getElementById("prevBtn").onclick = (e) => { e.preventDefault(); jumpTo
 document.getElementById("nextBtn").onclick = (e) => { e.preventDefault(); jumpToScene(currentScene + 1); };
 document.getElementById("restartBtn").onclick = () => {
   simTime = 0; lastSpokenScene = -1; setScene(0); started = true; isPlaying = true;
+  lastFrameMs = performance.now();
   document.getElementById("startOverlay").classList.add("hidden");
   speakScene(0, true); syncPlayPauseButton();
 };
 document.getElementById("muteBtn").onclick = (e) => {
-  audio.muted = !audio.muted;
-  e.target.textContent = audio.muted ? "Muted" : "Audio";
-  e.target.classList.toggle("active-toggle", audio.muted);
-  if (audio.muted) { try { audio.pause(); } catch (err) {} stopSpeech(); }
+  muted = !muted;
+  e.target.textContent = muted ? "Muted" : "Audio";
+  e.target.classList.toggle("active-toggle", muted);
+  if (muted) stopSpeech();
   else if (started && isPlaying) { lastSpokenScene = -1; speakScene(currentScene, true); }
 };
 document.getElementById("timerTrack").onclick = (e) => {
