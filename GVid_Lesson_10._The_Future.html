@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>10. "Will" and "Going to" | The Future</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #090d1a;
+    color: #eef5ff;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 10px 10px 28px;
+    gap: 10px;
+  }
+  .stage-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 720px;
+    aspect-ratio: 1;
+    border: 2px solid #496691;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.85);
+    background: #0b1022;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .start-overlay {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 35%, rgba(36, 72, 128, 0.92), rgba(9, 13, 26, 0.97));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 20px;
+    text-align: center;
+    z-index: 10;
+  }
+  .start-overlay.hidden { display: none; }
+  .start-overlay h1 {
+    font-size: clamp(20px, 4.2vw, 28px);
+    letter-spacing: 0.9px;
+    color: #8be9fd;
+    text-shadow: 0 2px 14px rgba(139, 233, 253, 0.35);
+  }
+  .start-overlay p {
+    font-size: 14px;
+    color: #dceaff;
+    max-width: 500px;
+    line-height: 1.5;
+  }
+  .start-btn {
+    background: #1d5c78;
+    border: 2px solid #8be9fd;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 800;
+    padding: 13px 28px;
+    border-radius: 8px;
+    cursor: pointer;
+    min-width: 220px;
+  }
+  .start-btn:hover { background: #267699; }
+  .caption-box {
+    position: absolute;
+    left: 10px; right: 10px; bottom: 8px;
+    min-height: 54px;
+    max-height: 120px;
+    background: rgba(12, 18, 34, 0.88);
+    border: 1.5px solid rgba(139, 233, 253, 0.45);
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 14px;
+    line-height: 1.4;
+    color: #eef6ff;
+    pointer-events: none;
+    z-index: 5;
+    overflow-y: auto;
+  }
+  .scene-num { color: #8be9fd; font-weight: 800; margin-right: 6px; }
+  .lyric-highlight { color: #ffeaa7; font-weight: 700; }
+  .timer-box {
+    width: 100%;
+    max-width: 720px;
+    background: #121a2e;
+    border: 2px solid #3c5478;
+    border-radius: 10px;
+    padding: 8px 14px;
+  }
+  .timer-track {
+    width: 100%;
+    height: 8px;
+    background: rgba(220, 234, 255, 0.16);
+    border-radius: 999px;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .timer-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #50fa7b, #8be9fd, #f1fa8c);
+    transition: width 0.06s linear;
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+    max-width: 720px;
+    width: 100%;
+  }
+  button {
+    background: #162238;
+    color: #e6f0ff;
+    border: 2px solid #3c5478;
+    padding: 10px 6px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 46px;
+    width: 100%;
+  }
+  button:hover { background: #223557; border-color: #8be9fd; }
+  button.primary { background: #1d5c78; border-color: #8be9fd; }
+  button.active-toggle { background: #7a3e28; border-color: #ffb86c; }
+</style>
+</head>
+<body>
+<!-- Lesson 10 -->
+<div class="stage-wrapper">
+  <canvas id="stage" width="720" height="720"></canvas>
+  <div class="caption-box">
+    <div id="captionText"></div>
+  </div>
+  <div class="start-overlay" id="startOverlay">
+    <h1>THE FUTURE</h1>
+    <p>Lesson 10. “Will” and “Going to”</p>
+    <p>What will we see in the future? What will the future be like? In the future, there will be advanced technology. Robots will be more like people, and people will be more like robots. We will discover new creatures on other planets. We will meet friendly aliens. I think the future is going to be exciting and full of surprises.</p>
+    <button class="start-btn" id="startBtn">▶ START</button>
+  </div>
+</div>
+
+<div class="timer-box">
+  <div class="timer-track" id="timerTrack">
+    <div class="timer-fill" id="timerFill"></div>
+  </div>
+</div>
+
+<div class="controls">
+  <button id="prevBtn">◀ Prev</button>
+  <button id="restartBtn">↺ Restart</button>
+  <button id="playPauseBtn" class="primary">▶ Start</button>
+  <button id="muteBtn">Audio</button>
+  <button id="nextBtn">Next ▶</button>
+</div>
+
+<audio id="bgm" preload="auto" src="Lesson_10_The_Future.mp3"></audio>
+
+<script>
+const canvas = document.getElementById("stage");
+const ctx = canvas.getContext("2d");
+ctx.imageSmoothingEnabled = true;
+const W = 720, H = 720;
+const audio = document.getElementById("bgm");
+
+function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+function easeInOutQuad(v) { return v < 0.5 ? 2 * v * v : 1 - Math.pow(-2 * v + 2, 2) / 2; }
+function easeInQuad(v) { return v * v; }
+function isRandomBlink(t, seed) {
+  const period = 165 + (seed * 41) % 135;
+  const offset = (seed * 79) % period;
+  const phase = (t + offset) % period;
+  return phase > period - 7;
+}
+
+function getLookOffset(t, seed = 0, radius = 2.4) {
+  const a = t * 0.032 + seed * 1.9;
+  const b = t * 0.021 + seed * 3.1;
+  return {
+    x: Math.sin(a) * radius,
+    y: Math.cos(b) * (radius * 0.65)
+  };
+}
+
+function drawEye(cx, cy, t, seed = 1, scale = 1, opts = {}) {
+  const {
+    irisColor = "#2b527c",
+    pupilColor = "#141214",
+    glowColor = null,
+    glowStrength = 1,
+    dartAmp = 2.2,
+    lineColor = "#141214"
+  } = opts;
+
+  const blink = isRandomBlink(t, seed);
+  const look = getLookOffset(t, seed, dartAmp);
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+
+  if (blink) {
+    ctx.strokeStyle = lineColor;
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-6.4, 0);
+    ctx.lineTo(6.4, 0);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(0, 0, 6.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = irisColor;
+  ctx.beginPath();
+  ctx.arc(look.x * 0.65, look.y * 0.65, 4.1, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (glowColor) {
+    const pulse = 0.5 + 0.5 * Math.sin(t * 0.22 + seed);
+    const halo = ctx.createRadialGradient(look.x * 0.65, look.y * 0.65, 2, look.x * 0.65, look.y * 0.65, 16 * glowStrength);
+    halo.addColorStop(0, glowColor);
+    halo.addColorStop(1, "rgba(255, 0, 0, 0)");
+    ctx.save();
+    ctx.globalAlpha = (0.45 + 0.35 * pulse) * Math.min(1.4, glowStrength);
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(look.x * 0.65, look.y * 0.65, 16 * glowStrength, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  ctx.fillStyle = pupilColor;
+  ctx.beginPath();
+  ctx.arc(look.x, look.y, 2.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(-1.8 + look.x * 0.35, -2.5 + look.y * 0.35, 1.8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawMouth(cx, cy, mood = "smile", t = 0, scale = 1, ink = "#5c2727") {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+  ctx.lineCap = "round";
+
+  if (mood === "smile") {
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(0, -1, 8.5, 0.18 * Math.PI, 0.82 * Math.PI);
+    ctx.stroke();
+  } else if (mood === "soft_open") {
+    ctx.fillStyle = ink;
+    ctx.beginPath();
+    ctx.ellipse(0, 2.5, 4.6, 3.0, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (mood === "open") {
+    const pulse = 3.8 + Math.abs(Math.sin(t * 0.24)) * 2.4;
+    ctx.fillStyle = "#cf4b67";
+    ctx.beginPath();
+    ctx.ellipse(0, 3.0, 6.4, pulse, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (mood === "sad") {
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.3;
+    ctx.beginPath();
+    ctx.arc(0, 7.5, 7.2, 1.15 * Math.PI, 1.85 * Math.PI);
+    ctx.stroke();
+  } else if (mood === "tiger") {
+    const jaw = 4 + Math.abs(Math.sin(t * 0.14)) * 5;
+    ctx.fillStyle = "#5c171e";
+    ctx.strokeStyle = "#1e0b0e";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 18, 7 + jaw * 0.6, 0, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = "#f26b93";
+    ctx.beginPath();
+    ctx.ellipse(0, 5 + jaw * 0.3, 10, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#fffbeb";
+    ctx.beginPath();
+    ctx.moveTo(-11, -5); ctx.lineTo(-7.5, 4.5); ctx.lineTo(-4, -5);
+    ctx.moveTo(4, -5); ctx.lineTo(7.5, 4.5); ctx.lineTo(11, -5);
+    ctx.moveTo(-2, 7 + jaw * 0.4); ctx.lineTo(0, 1.5); ctx.lineTo(2, 7 + jaw * 0.4);
+    ctx.fill();
+  } else {
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-7.5, 2.5);
+    ctx.lineTo(7.5, 2.5);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawSunburst(cx, cy, t, opts = {}) {
+  const {
+    rays = 28,
+    radius = 470,
+    alpha = 0.45,
+    speed = 0.011,
+    innerColor = "rgba(255, 232, 150, 1)",
+    midColor = "rgba(255, 198, 96, 0.38)",
+    drawCenterSun = false
+  } = opts;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(t * speed);
+
+  const halo = ctx.createRadialGradient(0, 0, 4, 0, 0, radius * 0.92);
+  halo.addColorStop(0, `rgba(255, 248, 214, ${alpha * 1.1})`);
+  halo.addColorStop(0.5, `rgba(255, 212, 122, ${alpha * 0.42})`);
+  halo.addColorStop(1, "rgba(255, 180, 70, 0)");
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(0, 0, radius * 0.92, 0, Math.PI * 2);
+  ctx.fill();
+
+  for (let i = 0; i < rays; i++) {
+    const a0 = (i / rays) * Math.PI * 2;
+    const a1 = ((i + 0.46) / rays) * Math.PI * 2;
+    const rOuter = radius * (i % 2 === 0 ? 1.0 : 0.8);
+    const g = ctx.createRadialGradient(0, 0, 4, 0, 0, rOuter);
+    g.addColorStop(0, innerColor.replace("1)", `${alpha})`));
+    g.addColorStop(0.55, midColor.replace("0.38)", `${(alpha * 0.85).toFixed(3)})`));
+    g.addColorStop(1, "rgba(255, 180, 70, 0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(a0) * rOuter, Math.sin(a0) * rOuter);
+    ctx.lineTo(Math.cos(a1) * rOuter, Math.sin(a1) * rOuter);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  if (drawCenterSun) {
+    ctx.fillStyle = "#fef9c3";
+    ctx.beginPath();
+    ctx.arc(0, 0, 11 + Math.sin(t * 0.09) * 1.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+const STARS = (() => {
+  let seed = 104729;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  return Array.from({ length: 460 }, () => {
+    const angle = rand() * Math.PI * 2;
+    const dist = Math.sqrt(rand()) * 620;
+    const rPow = Math.pow(rand(), 2.2);
+    return {
+      x: Math.cos(angle) * dist,
+      y: Math.sin(angle) * dist,
+      r: 0.55 + rPow * 2.45,
+      alpha: 0.25 + rand() * 0.72,
+      twinkleSpeed: 0.02 + rand() * 0.08,
+      twinklePhase: rand() * Math.PI * 2
+    };
+  });
+})();
+
+function drawStarfield(t, skyTop = "#070b1a", skyBot = "#1a2852") {
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, skyTop);
+  grad.addColorStop(0.68, skyBot);
+  grad.addColorStop(1, "#10162b");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.save();
+  ctx.translate(W * 0.5, H * 0.5);
+  ctx.rotate(t * 0.0022);
+  for (const s of STARS) {
+    const tw = 0.72 + 0.28 * Math.sin(t * s.twinkleSpeed + s.twinklePhase);
+    const a = Math.max(0.08, Math.min(1, s.alpha * tw));
+    ctx.fillStyle = `rgba(232, 246, 255, ${a.toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawPlanet(cx, cy, r, c1, c2, ring = false, tilt = -0.24, t = 0) {
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  if (ring) {
+    ctx.save();
+    ctx.rotate(tilt);
+    ctx.strokeStyle = "rgba(180, 232, 255, 0.45)";
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 1.98, r * 0.44, Math.PI, 0, Math.PI);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.clip();
+
+  const g = ctx.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.1, 0, 0, r);
+  g.addColorStop(0, c1);
+  g.addColorStop(1, c2);
+  ctx.fillStyle = g;
+  ctx.fillRect(-r, -r, r * 2, r * 2);
+
+  const spinShift = (t * 0.55) % (r * 0.9);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.18)";
+  for (let band = -2; band <= 2; band++) {
+    const bx = band * (r * 0.45) + spinShift - r * 0.45;
+    ctx.beginPath();
+    ctx.ellipse(bx, 0, r * 0.16, r * 1.05, 0.18, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  if (ring) {
+    ctx.save();
+    ctx.rotate(tilt);
+    ctx.strokeStyle = "rgba(205, 242, 255, 0.78)";
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 1.98, r * 0.44, 0, 0, Math.PI);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+function drawHorizonGrid(t, hue = "#38bdf8") {
+  const horizonY = 475;
+  ctx.save();
+  ctx.fillStyle = "#0b1224";
+  ctx.fillRect(0, horizonY, W, H - horizonY);
+
+  ctx.strokeStyle = `${hue}55`;
+  ctx.lineWidth = 1.3;
+  for (let i = -8; i <= 8; i++) {
+    ctx.beginPath();
+    ctx.moveTo(W * 0.5 + i * 28, horizonY);
+    ctx.lineTo(W * 0.5 + i * 115, H);
+    ctx.stroke();
+  }
+  const scroll = 36 - ((t * 0.42) % 36);
+  for (let y = horizonY + scroll; y < H; y += 36) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+const CLOCK_7 = (2 * Math.PI) / 3;
+const CLOCK_5 = Math.PI / 3;
+
+function drawScaleOverlay(x0, y0, w, h, stroke = "rgba(26, 46, 5, 0.38)") {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x0, y0, w, h);
+  ctx.clip();
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = 1.35;
+  for (let y = y0 + 6; y <= y0 + h + 6; y += 10) {
+    const rowOffset = (Math.floor((y - y0) / 10) % 2) * 6;
+    for (let x = x0 - 6 + rowOffset; x <= x0 + w + 6; x += 12) {
+      ctx.beginPath();
+      ctx.arc(x, y, 5.5, 0.1 * Math.PI, 0.9 * Math.PI);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+function drawRectangularPecsAndAbs(x0, y0, w, h, lineColor = "rgba(15, 23, 42, 0.5)") {
+  ctx.save();
+  ctx.strokeStyle = lineColor;
+  ctx.lineWidth = 1.7;
+  ctx.strokeRect(x0 + w * 0.08, y0 + h * 0.14, w * 0.38, h * 0.21);
+  ctx.strokeRect(x0 + w * 0.54, y0 + h * 0.14, w * 0.38, h * 0.21);
+  const midX = x0 + w * 0.5;
+  for (let r = 0; r < 3; r++) {
+    const ay = y0 + h * (0.45 + r * 0.14);
+    ctx.strokeRect(midX - w * 0.25, ay, w * 0.21, h * 0.095);
+    ctx.strokeRect(midX + w * 0.04, ay, w * 0.21, h * 0.095);
+  }
+  ctx.restore();
+}
+
+function drawRobustPistonLeg(x, y, ext, color = "#64748b", lenScale = 1.56, rivets = 0) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = "#334155"; ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  const upperH = 28 * lenScale;
+  const rodH = 20 * lenScale;
+  const lowerH = 32 * lenScale;
+
+  ctx.fillStyle = color; ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.roundRect(-18, 0, 36, upperH, 7); ctx.fill(); ctx.stroke();
+
+  if (rivets >= 4) {
+    ctx.fillStyle = "#e2e8f0";
+    for (const [rx, ry] of [[-12, 8], [12, 8], [-12, upperH - 8], [12, upperH - 8]]) {
+      ctx.beginPath(); ctx.arc(rx, ry, 2.7, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(-14, 8); ctx.quadraticCurveTo(-24, upperH * 0.65, -13, upperH + 10); ctx.stroke();
+
+  ctx.fillStyle = "#e2e8f0";
+  ctx.fillRect(-11, upperH - 4, 7, rodH + ext);
+  ctx.fillRect(4, upperH - 4, 7, rodH + ext * 0.75);
+  ctx.fillStyle = "#38bdf8";
+  ctx.fillRect(-14, upperH + 5, 28, 5);
+
+  const kneeY = upperH + rodH * 0.65 + ext * 0.5;
+  ctx.fillStyle = "#475569";
+  ctx.beginPath(); ctx.arc(0, kneeY, 12.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.roundRect(-20, kneeY, 40, lowerH, 7); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = "#cbd5e1";
+  for (const [rx, ry] of [[-13, kneeY + 8], [13, kneeY + 8], [-13, kneeY + lowerH - 8], [13, kneeY + lowerH - 8]]) {
+    ctx.beginPath(); ctx.arc(rx, ry, 2.6, 0, Math.PI * 2); ctx.fill();
+  }
+
+  const footY = kneeY + lowerH - 2;
+  ctx.fillStyle = "#1e293b";
+  ctx.beginPath(); ctx.roundRect(-22, footY, 48, 16, 6); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#64748b";
+  ctx.fillRect(-20, footY + 11, 44, 5);
+  ctx.restore();
+}
+
+function drawClockArm(x, y, clockAngle, len, color, stroke, width = 14, handColor = null, claw = false, pistonDetail = false, t = 0, scaled = false, muscular = false) {
+  const dx = Math.cos(clockAngle) * len;
+  const dy = Math.sin(clockAngle) * len;
+  const midX = dx * 0.52;
+  const midY = dy * 0.52;
+  const perpX = -Math.sin(clockAngle);
+  const perpY = Math.cos(clockAngle);
+  const armWidth = muscular ? width + 4.5 : width;
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = armWidth + 5.5;
+  ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(dx, dy); ctx.stroke();
+
+  ctx.strokeStyle = color;
+  ctx.lineWidth = armWidth;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(dx, dy); ctx.stroke();
+
+  if (muscular) {
+    ctx.fillStyle = color; ctx.strokeStyle = stroke; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(dx * 0.36 + perpX * 2.5, dy * 0.36 + perpY * 2.5, armWidth * 0.54, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+  }
+
+  if (scaled) {
+    ctx.strokeStyle = "rgba(26, 46, 5, 0.42)";
+    ctx.lineWidth = 1.6;
+    const steps = Math.floor(len / 9);
+    for (let i = 1; i <= steps; i++) {
+      const f = i / (steps + 1);
+      const px = dx * f;
+      const py = dy * f;
+      ctx.beginPath();
+      ctx.arc(px, py, armWidth * 0.36, clockAngle + 0.55, clockAngle + 2.6);
+      ctx.stroke();
+    }
+  }
+
+  if (pistonDetail) {
+    const ext = Math.sin(t * 0.16) * 3.5;
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(perpX * 6, perpY * 6);
+    ctx.lineTo(dx * 0.74 + perpX * (6 + ext * 0.4), dy * 0.74 + perpY * (6 + ext * 0.4));
+    ctx.stroke();
+
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(-perpX * 7, -perpY * 7);
+    ctx.quadraticCurveTo(midX - perpX * 14, midY - perpY * 14, dx - perpX * 5, dy - perpY * 5);
+    ctx.stroke();
+
+    ctx.fillStyle = "#334155"; ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(midX, midY, armWidth * 0.62, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#38bdf8";
+    ctx.beginPath(); ctx.arc(midX, midY, 3, 0, Math.PI * 2); ctx.fill();
+  }
+
+  ctx.translate(dx, dy);
+  ctx.rotate(clockAngle - Math.PI / 2);
+  if (claw) {
+    const clawFill = handColor || "#f59e0b";
+    const clawStroke = handColor ? "#0f172a" : "#78350f";
+    ctx.fillStyle = clawFill; ctx.strokeStyle = clawStroke; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(-11, -4, 22, 11, 3); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = handColor || "#fbbf24";
+    ctx.beginPath();
+    ctx.roundRect(-12, 5, 8, 15, 2);
+    ctx.roundRect(4, 5, 8, 15, 2);
+    ctx.fill(); ctx.stroke();
+  } else {
+    ctx.fillStyle = handColor || color;
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(0, 5, armWidth * 0.66, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawWifiSignal(cx, cy, t) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  for (let i = 1; i <= 3; i++) {
+    const phase = (t * 0.08 + i * 0.45) % 1.6;
+    const alpha = Math.max(0, 1 - phase / 1.6) * 0.85;
+    const r = 10 + i * 11 + phase * 8;
+    ctx.strokeStyle = `rgba(139, 233, 253, ${alpha.toFixed(2)})`;
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.arc(0, 6, r, Math.PI * 1.22, Math.PI * 1.78);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawThrusterPlume(x, y, power, t, seed = 0) {
+  if (power <= 0.02) return;
+  const flicker = 0.82 + 0.28 * Math.sin(t * 0.65 + seed * 3.1);
+  const len = (24 + power * 96) * flicker;
+  const w = (12 + power * 18) * flicker;
+
+  ctx.save();
+  ctx.translate(x, y);
+  const g = ctx.createLinearGradient(0, 0, 0, len);
+  g.addColorStop(0, "rgba(255, 255, 255, 0.98)");
+  g.addColorStop(0.28, "rgba(125, 211, 252, 0.92)");
+  g.addColorStop(0.68, "rgba(251, 146, 60, 0.72)");
+  g.addColorStop(1, "rgba(239, 68, 68, 0)");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(-w * 0.6, 0);
+  ctx.quadraticCurveTo(-w, len * 0.55, 0, len);
+  ctx.quadraticCurveTo(w, len * 0.55, w * 0.6, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawRocketWings(wingExpand, thrustPower, t) {
+  if (wingExpand <= 0.02) return;
+  ctx.save();
+  ctx.translate(0, -4);
+  for (const side of [-1, 1]) {
+    ctx.save();
+    ctx.scale(side * wingExpand, wingExpand);
+    ctx.fillStyle = "#e2e8f0"; ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(34, -14);
+    ctx.lineTo(148, -64);
+    ctx.lineTo(124, -4);
+    ctx.lineTo(158, 22);
+    ctx.lineTo(42, 18);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = "#334155";
+    ctx.beginPath(); ctx.roundRect(96, 8, 24, 18, 4); ctx.fill(); ctx.stroke();
+    drawThrusterPlume(108, 26, thrustPower * 0.95, t, side);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawRobot(x, y, t, scale = 1, mirror = false, walkPhase = 0, sceneIdx = 0, thrusterPower = 0) {
+  const isWalking = sceneIdx !== 4;
+  const bob = isWalking ? Math.sin(t * 0.09 + walkPhase) * 4 : 0;
+  const piston = isWalking ? Math.sin(t * 0.16 + walkPhase) * 4.5 : 0;
+  ctx.save();
+  ctx.translate(x, y + bob);
+  ctx.scale((mirror ? -scale : scale) * 1.14, scale);
+
+  if (thrusterPower > 0.02) {
+    drawThrusterPlume(-26, 162, thrusterPower, t, 1);
+    drawThrusterPlume(26, 162, thrusterPower, t, 2);
+  }
+
+  drawRobustPistonLeg(-26, 38, piston, "#64748b", 1.56, 4);
+  drawRobustPistonLeg(26, 38, -piston, "#475569", 1.56, 4);
+
+  drawClockArm(-48, -12, CLOCK_7, 72, "#94a3b8", "#0f172a", 14.5, "#94a3b8", true, true, t);
+  drawClockArm(48, -12, CLOCK_5, 72, "#94a3b8", "#0f172a", 14.5, "#94a3b8", true, true, t + 1.4);
+
+  ctx.fillStyle = "#94a3b8"; ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.roundRect(-48, -32, 96, 78, 15); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = "#e2e8f0";
+  for (const [rx, ry] of [[-40, -24], [40, -24], [-40, 38], [40, 38]]) {
+    ctx.beginPath(); ctx.arc(rx, ry, 2.9, 0, Math.PI * 2); ctx.fill();
+  }
+
+  ctx.fillStyle = "#0f172a";
+  ctx.beginPath(); ctx.roundRect(-30, -17, 60, 27, 6); ctx.fill();
+  ctx.strokeStyle = "#50fa7b"; ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(-22, -4); ctx.lineTo(-9, -4); ctx.lineTo(-3, -12); ctx.lineTo(4, 6); ctx.lineTo(11, -4); ctx.lineTo(22, -4);
+  ctx.stroke();
+
+  ctx.fillStyle = "#334155"; ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(0, 25, 5.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#0f172a";
+  ctx.beginPath(); ctx.arc(0, 25, 2.1, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = "#334155";
+  ctx.fillRect(-11, -42, 22, 14);
+
+  ctx.strokeStyle = "#8be9fd"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(0, -86); ctx.lineTo(0, -108); ctx.stroke();
+  const flash = 0.5 + 0.5 * Math.sin(t * 0.32);
+  const redHalo = ctx.createRadialGradient(0, -112, 2, 0, -112, 22);
+  redHalo.addColorStop(0, `rgba(255, 50, 50, ${(0.55 + flash * 0.45).toFixed(2)})`);
+  redHalo.addColorStop(1, "rgba(255, 0, 0, 0)");
+  ctx.fillStyle = redHalo;
+  ctx.beginPath(); ctx.arc(0, -112, 22, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = flash > 0.45 ? "#ff2a2a" : "#991b1b";
+  ctx.beginPath(); ctx.arc(0, -112, 7.5, 0, Math.PI * 2); ctx.fill();
+  if (sceneIdx === 1) {
+    drawWifiSignal(0, -120, t);
+  }
+
+  ctx.fillStyle = "#475569"; ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.roundRect(-45, -75, 11, 26, 4); ctx.roundRect(34, -75, 11, 26, 4); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = "#cbd5e1"; ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.roundRect(-38, -86, 76, 48, 12); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#0f172a";
+  ctx.beginPath(); ctx.roundRect(-28, -74, 56, 22, 8); ctx.fill();
+
+  drawEye(-14, -63, t, 2, 0.96, { irisColor: "#0284c7", glowColor: "#38bdf8" });
+  drawEye(14, -63, t, 3, 0.96, { irisColor: "#0284c7", glowColor: "#38bdf8" });
+  drawMouth(0, -45, "soft_open", t, 0.74, "#0b0f19");
+  ctx.restore();
+}
+
+function drawHuman(x, y, t, scale = 1, mirror = false, mood = "smile", walkPhase = 0, wingExpand = 0, thrustPower = 0, flightTilt = 0, sceneIdx = 0) {
+  const isWalking = sceneIdx !== 4;
+  // Strictly opposite up/down leg motion matching the robot's walking cadence
+  const bob = isWalking ? Math.sin(t * 0.09 + walkPhase) * 4 : 0;
+  const stride = isWalking ? Math.sin(t * 0.16 + walkPhase) : 0;
+  const cyborgExt = stride * 10;       // positive = cyborg leg DOWN, negative = UP
+  const humanLegOffset = -stride * 10; // negative = human leg UP, positive = DOWN
+  ctx.save();
+  ctx.translate(x, y + bob);
+  ctx.rotate(flightTilt);
+  ctx.scale((mirror ? -scale : scale) * 1.15, scale);
+
+  // Sprout rocket wings underneath the complete human assembly
+  if (wingExpand > 0.02) {
+    drawRocketWings(wingExpand, thrustPower, t);
+  }
+
+  // Legs flipped on the vertical axis (matches Scene 2 orientation)
+  ctx.save();
+  ctx.scale(-1, 1);
+
+  const cyborgLenScale = 1.56;
+
+  // Human leg (moves strictly opposite to cyborg leg, extended to stay connected to hip/boot)
+  const hHipY = 33;
+  const hKneeY = 97 + humanLegOffset;
+  const hThighH = Math.max(40, hKneeY - hHipY + 12);
+  const hShinH = Math.max(48, 154 + humanLegOffset - hKneeY + 14);
+  ctx.fillStyle = "#334155"; ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.arc(-26, hHipY, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#2563eb"; ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.roundRect(-44, Math.min(hHipY, hHipY + humanLegOffset * 0.35), 36, hThighH, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#1d4ed8";
+  ctx.beginPath(); ctx.roundRect(-46, hKneeY - 4, 40, hShinH, 7); ctx.fill(); ctx.stroke();
+
+  // Cargo pocket with button on the thigh (same color as pants)
+  const pocketY = 54 + humanLegOffset * 0.35;
+  ctx.fillStyle = "#1d4ed8"; ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.roundRect(-42, pocketY, 32, 28, 4); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-42, pocketY + 8); ctx.lineTo(-10, pocketY + 8); ctx.stroke();
+  ctx.fillStyle = "#0f172a";
+  ctx.beginPath(); ctx.arc(-26, pocketY + 13, 2.3, 0, Math.PI * 2); ctx.fill();
+
+  // Square kneecap on the human leg (same color as pants)
+  const kneeCapY = 95 + humanLegOffset;
+  ctx.fillStyle = "#1d4ed8"; ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.roundRect(-40, kneeCapY, 28, 22, 3); ctx.fill(); ctx.stroke();
+
+  // Front-view combat boot
+  ctx.fillStyle = "#3f2a1d"; ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.roundRect(-51, 149 + humanLegOffset, 50, 30, 8); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#0f172a";
+  ctx.fillRect(-53, 172 + humanLegOffset, 54, 7);
+  ctx.strokeStyle = "#d6c5b3"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-36, 156 + humanLegOffset); ctx.lineTo(-16, 156 + humanLegOffset); ctx.moveTo(-36, 163 + humanLegOffset); ctx.lineTo(-16, 163 + humanLegOffset); ctx.stroke();
+
+  // Cyborg piston leg (strictly opposite phase to human leg)
+  drawRobustPistonLeg(26, 38, cyborgExt, "#64748b", cyborgLenScale, 4);
+  ctx.restore();
+
+  drawClockArm(-40, -12, CLOCK_7, 70, "#f5c7a3", "#0f172a", 13.5, "#f5c7a3", false, false, t, false, false);
+  drawClockArm(40, -12, CLOCK_5, 70, "#94a3b8", "#0f172a", 13.5, "#fbbf24", true, true, t + 0.7);
+
+  ctx.save();
+  ctx.beginPath(); ctx.roundRect(-40, -32, 80, 76, 15); ctx.clip();
+  ctx.fillStyle = "#2563eb"; ctx.fillRect(-40, -32, 40, 76);
+  ctx.fillStyle = "#475569"; ctx.fillRect(0, -32, 40, 76);
+  drawRectangularPecsAndAbs(-40, -28, 40, 72, "rgba(15, 23, 42, 0.45)");
+  ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.moveTo(0, -32); ctx.lineTo(0, 44); ctx.stroke();
+
+  ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.arc(-21, -10, 3.0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.arc(-21, 3, 3.0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#22c55e"; ctx.beginPath(); ctx.arc(-21, 16, 3.0, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = "#1e293b"; ctx.fillRect(9, -12, 16, 14);
+  ctx.strokeStyle = "#22d3ee"; ctx.lineWidth = 1.7;
+  ctx.beginPath();
+  ctx.moveTo(4, -20); ctx.lineTo(28, -20); ctx.lineTo(28, -12);
+  ctx.moveTo(17, 2); ctx.lineTo(17, 26); ctx.lineTo(34, 26);
+  ctx.stroke();
+  ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.moveTo(6, 14); ctx.quadraticCurveTo(26, 34, 34, 42); ctx.stroke();
+
+  const blinkLight = 0.55 + 0.45 * Math.sin(t * 0.24);
+  ctx.fillStyle = `rgba(255, 59, 59, ${blinkLight.toFixed(2)})`;
+  ctx.beginPath(); ctx.arc(30, -20, 3.6, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#38bdf8";
+  ctx.beginPath(); ctx.arc(10, 26, 3, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+
+  ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.roundRect(-40, -32, 80, 76, 15); ctx.stroke();
+
+  ctx.fillStyle = "#cbd5e1";
+  for (const [rx, ry] of [[-33, -24], [-33, 36], [33, -24], [33, 36], [12, -26], [32, 8]]) {
+    ctx.beginPath(); ctx.arc(rx, ry, 2.3, 0, Math.PI * 2); ctx.fill();
+  }
+
+  ctx.fillStyle = "#d4a382";
+  ctx.fillRect(-11, -42, 22, 14);
+
+  ctx.save();
+  ctx.beginPath(); ctx.arc(0, -66, 33, 0, Math.PI * 2); ctx.clip();
+  ctx.fillStyle = "#f5c7a3"; ctx.fillRect(-36, -102, 36, 70);
+  ctx.fillStyle = "#334155"; ctx.fillRect(0, -102, 36, 70);
+  ctx.strokeStyle = "#22d3ee"; ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(4, -88); ctx.lineTo(22, -88); ctx.lineTo(26, -78);
+  ctx.moveTo(4, -76); ctx.lineTo(20, -76);
+  ctx.stroke();
+  ctx.fillStyle = "#ef4444";
+  ctx.beginPath(); ctx.arc(26, -88, 2.6, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.arc(0, -66, 33, 0, Math.PI * 2); ctx.stroke();
+
+  ctx.fillStyle = "#facc15"; ctx.strokeStyle = "#854d0e"; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-36, -68);
+  ctx.lineTo(-41, -110);
+  ctx.lineTo(-27, -126);
+  ctx.lineTo(-15, -112);
+  ctx.lineTo(-4, -130);
+  ctx.lineTo(8, -114);
+  ctx.lineTo(20, -128);
+  ctx.lineTo(31, -114);
+  ctx.lineTo(41, -120);
+  ctx.lineTo(36, -66);
+  ctx.lineTo(28, -82);
+  ctx.lineTo(-28, -82);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 3.2;
+  ctx.beginPath(); ctx.arc(0, -66, 35, Math.PI * 1.05, Math.PI * 1.65); ctx.stroke();
+  ctx.fillStyle = "#0f172a";
+  ctx.beginPath(); ctx.roundRect(-41, -74, 10, 18, 4); ctx.fill();
+  ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.moveTo(-35, -60); ctx.quadraticCurveTo(-30, -48, -14, -49); ctx.stroke();
+  ctx.fillStyle = "#38bdf8";
+  ctx.beginPath(); ctx.arc(-13, -49, 2.8, 0, Math.PI * 2); ctx.fill();
+
+  drawEye(-12, -65, t, 4, 0.94, { irisColor: "#0891b2", glowColor: "#22d3ee" });
+  drawEye(12, -65, t, 5, 0.94, { irisColor: "#ef4444", pupilColor: "#450a0a", glowColor: "rgba(255, 45, 45, 0.95)", glowStrength: 1.45 });
+
+  drawMouth(0, -52, mood, t, 0.94, "#5c2727");
+  ctx.restore();
+}
+
+function drawCreature(x, y, t, colorSet, scale = 1, seed = 1) {
+  const floatY = Math.sin(t * 0.08 + x * 0.02) * 12;
+  ctx.save();
+  ctx.translate(x, y + floatY);
+  ctx.scale(scale, scale);
+  ctx.globalAlpha = 0.64;
+
+  ctx.strokeStyle = colorSet.tentacle; ctx.lineWidth = 9; ctx.lineCap = "round";
+  for (let i = -2; i <= 2; i++) {
+    const sway = Math.sin(t * 0.1 + i) * 11;
+    ctx.beginPath();
+    ctx.moveTo(i * 13, 38);
+    ctx.quadraticCurveTo(i * 18 + sway, 76, i * 14 - sway * 0.6, 118);
+    ctx.stroke();
+  }
+
+  const g = ctx.createRadialGradient(-10, -24, 6, 0, 0, 56);
+  g.addColorStop(0, colorSet.hi);
+  g.addColorStop(0.55, colorSet.mid);
+  g.addColorStop(1, colorSet.lo);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 52, 42, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const flashPhase = (t * 0.14 + seed * 1.7) % 1;
+  if (flashPhase < 0.45) {
+    ctx.save();
+    ctx.globalAlpha = 0.85 * (1 - flashPhase / 0.45);
+    ctx.strokeStyle = "#fef08a";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-24, -22); ctx.lineTo(-6, -12); ctx.lineTo(10, -26); ctx.lineTo(26, -8);
+    ctx.moveTo(-18, 22); ctx.lineTo(2, 12); ctx.lineTo(20, 24);
+    ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath(); ctx.arc(-6, -12, 4.5, 0, Math.PI * 2); ctx.arc(12, 16, 3.8, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  drawEye(-17, -9, t, seed + 10, 0.88, { irisColor: colorSet.iris, glowColor: "#fef08a", dartAmp: 1.9 });
+  drawEye(17, -9, t, seed + 11, 0.88, { irisColor: colorSet.iris, glowColor: "#fef08a", dartAmp: 1.9 });
+  drawMouth(0, 14, "tiger", t + seed * 9, 0.92);
+  ctx.restore();
+}
+
+function drawAlien(x, y, t, scale = 1, walkPhase = 0, beamProgress = 0, sceneIdx = 0) {
+  const isWalking = sceneIdx !== 4;
+  const bob = isWalking ? Math.sin(t * 0.09 + walkPhase) * 4 : 0;
+  const stride = isWalking ? Math.sin(t * 0.16 + walkPhase) : 0;
+  const leftLegOffset = stride * 10;
+  const rightLegOffset = -stride * 10;
+  ctx.save();
+
+  if (beamProgress > 0.01) {
+    const p = clamp01(beamProgress);
+    const pulse = Math.sin(p * Math.PI);
+
+    ctx.save();
+    ctx.translate(x, y + 10);
+    ctx.strokeStyle = `rgba(192, 132, 252, ${(0.85 * pulse).toFixed(2)})`;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 20 + p * 120, 8 + p * 38, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    const colW = Math.max(8, 72 * (1 - p * 0.72));
+    const g = ctx.createLinearGradient(x, y - 210, x, y + 190);
+    g.addColorStop(0, "rgba(139, 233, 253, 0)");
+    g.addColorStop(0.5, `rgba(232, 121, 249, ${(0.78 * pulse).toFixed(2)})`);
+    g.addColorStop(1, "rgba(56, 189, 248, 0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(x - colW * 0.5, y - 210, colW, 400);
+
+    for (let s = 0; s < 18; s++) {
+      const ang = (s / 18) * Math.PI * 2 + p * 3.2;
+      const dist = p * (45 + (s % 4) * 28);
+      const sx = x + Math.cos(ang) * dist;
+      const sy = y + Math.sin(ang) * dist * 0.85;
+      ctx.fillStyle = s % 2 === 0 ? `rgba(190, 242, 100, ${(1 - p).toFixed(2)})` : `rgba(139, 233, 253, ${(1 - p).toFixed(2)})`;
+      ctx.fillRect(sx - 4, sy - 4, 8, 8);
+    }
+  }
+
+  ctx.translate(x, y + bob);
+  const fade = beamProgress > 0 ? Math.max(0, 1 - beamProgress * 1.2) : 1;
+  ctx.globalAlpha = fade;
+
+  if (beamProgress > 0.05 && beamProgress < 0.98) {
+    const jitter = Math.sin(t * 1.9) * (beamProgress * 36);
+    const stretchX = Math.max(0.08, 1 - beamProgress * 0.9);
+    ctx.translate(jitter, -beamProgress * 36);
+    ctx.scale(stretchX, 1 + beamProgress * 0.35);
+  }
+
+  ctx.scale(scale * 1.15, scale);
+
+  drawClockArm(-40, -12, CLOCK_7, 70, "#84cc16", "#1a2e05", 13.5, "#a3e635", false, false, t, true, false);
+  drawClockArm(40, -12, CLOCK_5, 70, "#84cc16", "#1a2e05", 13.5, "#a3e635", false, false, t + 0.7, true, false);
+
+  // Left and right alien legs move separately and opposite to one another (disabled in scene 5)
+  // Extend upper/lower segments smoothly so joints never detach during stride
+  ctx.fillStyle = "#65a30d"; ctx.strokeStyle = "#1a2e05"; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.arc(-26, 36, 14, 0, Math.PI * 2); ctx.arc(26, 36, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  const lUpperTop = 36 + leftLegOffset * 0.35;
+  const lUpperBot = 80 + leftLegOffset;
+  const lUpperH = Math.max(24, lUpperBot - lUpperTop + 6);
+  const lLowerH = Math.max(44, 148 + leftLegOffset - lUpperBot + 10);
+
+  // Left leg
+  ctx.fillStyle = "#65a30d"; ctx.strokeStyle = "#1a2e05"; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.roundRect(-44, Math.min(34, lUpperTop), 36, lUpperH, 7); ctx.fill(); ctx.stroke();
+  drawScaleOverlay(-44, Math.min(34, lUpperTop), 36, lUpperH);
+  ctx.fillStyle = "#84cc16";
+  ctx.beginPath(); ctx.roundRect(-46, lUpperBot - 4, 40, lLowerH, 7); ctx.fill(); ctx.stroke();
+  drawScaleOverlay(-46, lUpperBot - 4, 40, lLowerH);
+  ctx.fillStyle = "#65a30d"; ctx.strokeStyle = "#1a2e05"; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.ellipse(-26, 148 + leftLegOffset, 24, 11, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  const rUpperTop = 36 + rightLegOffset * 0.35;
+  const rUpperBot = 80 + rightLegOffset;
+  const rUpperH = Math.max(24, rUpperBot - rUpperTop + 6);
+  const rLowerH = Math.max(44, 148 + rightLegOffset - rUpperBot + 10);
+
+  // Right leg (opposite phase)
+  ctx.fillStyle = "#65a30d"; ctx.strokeStyle = "#1a2e05"; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.roundRect(8, Math.min(34, rUpperTop), 36, rUpperH, 7); ctx.fill(); ctx.stroke();
+  drawScaleOverlay(8, Math.min(34, rUpperTop), 36, rUpperH);
+  ctx.fillStyle = "#84cc16";
+  ctx.beginPath(); ctx.roundRect(6, rUpperBot - 4, 40, rLowerH, 7); ctx.fill(); ctx.stroke();
+  drawScaleOverlay(6, rUpperBot - 4, 40, rLowerH);
+  ctx.fillStyle = "#65a30d"; ctx.strokeStyle = "#1a2e05"; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.ellipse(26, 148 + rightLegOffset, 24, 11, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = "#84cc16"; ctx.strokeStyle = "#1a2e05"; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.roundRect(-40, -32, 80, 76, 15); ctx.fill(); ctx.stroke();
+  drawScaleOverlay(-40, -32, 80, 76);
+  drawRectangularPecsAndAbs(-35, -26, 70, 66, "rgba(26, 46, 5, 0.58)");
+
+  ctx.fillStyle = "#65a30d";
+  ctx.fillRect(-11, -42, 22, 14);
+
+  const antSway = Math.sin(t * 0.11) * 0.08;
+  for (const side of [-1, 1]) {
+    ctx.save();
+    ctx.translate(side * 16, -92);
+    ctx.rotate(side * 0.16 + antSway);
+    ctx.strokeStyle = "#65a30d"; ctx.lineWidth = 6.5; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -28); ctx.stroke();
+    ctx.strokeStyle = "#1a2e05"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-3.2, 0); ctx.lineTo(-3.2, -28); ctx.moveTo(3.2, 0); ctx.lineTo(3.2, -28); ctx.stroke();
+    ctx.fillStyle = "#bef264"; ctx.strokeStyle = "#1a2e05"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, -32, 8.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#3f6212";
+    ctx.beginPath(); ctx.arc(-2.5, -33, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.beginPath(); ctx.arc(0, -66, 33, 0, Math.PI * 2); ctx.clip();
+  ctx.fillStyle = "#84cc16";
+  ctx.fillRect(-38, -104, 76, 76);
+  drawScaleOverlay(-38, -104, 76, 76);
+  ctx.restore();
+  ctx.strokeStyle = "#1a2e05"; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.arc(0, -66, 33, 0, Math.PI * 2); ctx.stroke();
+
+  drawEye(-13, -65, t, 8, 1.38, { irisColor: "#166534", glowColor: "#4ade80" });
+  drawEye(13, -65, t, 9, 1.38, { irisColor: "#166534", glowColor: "#4ade80" });
+
+  drawMouth(0, -47, "smile", t, 1.0, "#1a2e05");
+  ctx.restore();
+}
+
+let scene5Elapsed = 0;
+
+function drawScene(t, idx, dt = 0) {
+  ctx.clearRect(0, 0, W, H);
+
+  if (idx === 0) {
+    drawStarfield(t, "#070b1a", "#172b59");
+    drawPlanet(565, 165, 74, "#7dd3fc", "#1d4ed8", true, -0.24, t);
+    drawPlanet(145, 130, 34, "#fde68a", "#d97706", false, -0.24, t);
+    drawHorizonGrid(t, "#38bdf8");
+
+    const pulse = 0.5 + 0.5 * Math.sin(t * 0.08);
+    ctx.save();
+    ctx.fillStyle = `rgba(125, 211, 252, ${0.12 + pulse * 0.12})`;
+    ctx.beginPath();
+    ctx.moveTo(360, 430); ctx.lineTo(150, 90); ctx.lineTo(570, 90); ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    drawRobot(535, 440, t, 0.9, true, 1.6, idx);
+    drawHuman(185, 440, t, 0.94, false, "open", 0);
+  } else if (idx === 1) {
+    drawStarfield(t, "#090f24", "#1b365d");
+    drawHorizonGrid(t, "#8be9fd");
+
+    ctx.save();
+    ctx.strokeStyle = "rgba(139, 233, 253, 0.55)";
+    ctx.setLineDash([12, 10]);
+    ctx.lineDashOffset = -t * 1.1;
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(260, 420); ctx.lineTo(460, 420); ctx.stroke();
+    ctx.restore();
+
+    drawRobot(195, 440, t, 0.98, false, 0.4, idx);
+    drawHuman(525, 440, t, 0.98, true, "smile", 2.1);
+  } else if (idx === 2) {
+    drawStarfield(t, "#061522", "#114b5f");
+    drawPlanet(130, 150, 58, "#6ee7b7", "#047857", false, -0.24, t);
+    drawPlanet(595, 195, 42, "#f9a8d4", "#9d174d", true, 0.35, t);
+    drawHorizonGrid(t, "#34d399");
+
+    drawCreature(195, 315, t, { hi: "#ffedd5", mid: "#fb923c", lo: "#9a3412", tentacle: "#fb923c", iris: "#c2410c" }, 0.95, 1);
+    drawCreature(365, 255, t + 20, { hi: "#dcfce7", mid: "#34d399", lo: "#065f46", tentacle: "#34d399", iris: "#047857" }, 1.15, 2);
+    drawCreature(535, 330, t + 45, { hi: "#f3e8ff", mid: "#c084fc", lo: "#581c87", tentacle: "#c084fc", iris: "#7e22ce" }, 0.9, 3);
+  } else if (idx === 3) {
+    drawStarfield(t, "#0c1428", "#223b5e");
+    drawPlanet(360, 145, 52, "#bef264", "#3f6212", true, -0.24, t);
+    drawHorizonGrid(t, "#a3e635");
+
+    const g = ctx.createRadialGradient(360, 440, 10, 360, 440, 180);
+    g.addColorStop(0, "rgba(163, 230, 53, 0.25)");
+    g.addColorStop(1, "rgba(163, 230, 53, 0)");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(360, 440, 180, 0, Math.PI * 2); ctx.fill();
+
+    drawAlien(495, 446, t, 0.94, 1.8, 0, idx);
+    drawHuman(225, 446, t, 0.94, false, "smile", 0.2);
+  } else {
+    const p = scene5Elapsed;
+    const walkDist = Math.min(p, 1.8) * 12;
+
+    drawStarfield(t, "#140a29", "#341963");
+    drawSunburst(W * 0.5, H * 0.5, t, {
+      rays: 28,
+      radius: 470,
+      alpha: 0.45,
+      speed: 0.011,
+      drawCenterSun: false
+    });
+    drawHorizonGrid(t, "#c084fc");
+
+    // Human: blast up 50px, stall briefly, then fly off top-left
+    const wingExpand = clamp01((p - 0.6) / 0.4);
+    const humanThrust = clamp01((p - 0.8) / 0.5);
+    const hRise = easeInOutQuad(clamp01((p - 0.9) / 0.6)) * 50;
+    const hStallHover = (p >= 1.5 && p <= 2.0) ? Math.sin(t * 0.28) * 4 : 0;
+    const hExit = easeInQuad(clamp01((p - 2.0) / 1.2));
+    const hxStart = 185 + walkDist;
+    const hyStart = 448 - hRise + hStallHover;
+    const hx = hxStart * (1 - hExit) - 280 * hExit;
+    const hy = hyStart * (1 - hExit) - 280 * hExit;
+    const hTilt = -hExit * 0.55;
+
+    // Robot: blast up 50px, stall briefly, then exit straight up
+    const robotThrust = clamp01((p - 2.2) / 0.5);
+    const rRise = easeInOutQuad(clamp01((p - 2.4) / 0.6)) * 50;
+    const rStallHover = (p >= 3.0 && p <= 3.5) ? Math.sin(t * 0.25) * 4 : 0;
+    const rExit = easeInQuad(clamp01((p - 3.5) / 1.2));
+    const rx = 360 + walkDist * (1 - rExit);
+    const ry = (448 - rRise + rStallHover) * (1 - rExit) - 380 * rExit;
+
+    // Alien: dramatic teleport & dissolve
+    const ax = 535 + Math.min(p, 4.2) * 2.5;
+    const ay = 448;
+    const beamProgress = clamp01((p - 4.4) / 1.5);
+
+    // Draw order: alien -> robot -> human (highest z-index)
+    drawAlien(ax, ay, t, 0.86, 2.8, beamProgress, idx);
+    drawRobot(rx, ry, t, 0.84, false, 1.4, idx, robotThrust);
+    drawHuman(hx, hy, t, 0.86, false, "open", 0, wingExpand, humanThrust, hTilt, idx);
+
+    const fadeBlack = clamp01((p - 6.0) / 1.8);
+    if (fadeBlack > 0) {
+      ctx.fillStyle = `rgba(0, 0, 0, ${fadeBlack.toFixed(3)})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  const titles = [
+    '"Will" and "Going to" — The Future',
+    "Advanced Technology & Robots",
+    "New Creatures on Other Planets",
+    "Friendly Aliens",
+    "Exciting & Full of Surprises"
+  ];
+  ctx.save();
+  ctx.fillStyle = "rgba(9, 14, 28, 0.72)";
+  ctx.beginPath();
+  ctx.roundRect(24, 18, W - 48, 48, 10);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(139, 233, 253, 0.45)";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = "#eef6ff";
+  ctx.font = "800 22px system-ui, -apple-system, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(titles[idx], W * 0.5, 43);
+  ctx.restore();
+}
+
+const VIGNETTES = [
+  { num: 1, time: "0:00:00", duration: 9, caption: "What will we see in the future? What will the future be like?", spoken: 'Will and Going to. The Future. What will we see in the future? What will the future be like?' },
+  { num: 2, time: "0:00:09", duration: 11, caption: "In the future, there will be advanced technology. Robots will be more like people, and people will be more like robots.", spoken: "In the future, there will be advanced technology. Robots will be more like people, and people will be more like robots." },
+  { num: 3, time: "0:00:20", duration: 7, caption: "We will discover new creatures on other planets.", spoken: "We will discover new creatures on other planets." },
+  { num: 4, time: "0:00:27", duration: 6, caption: "We will meet friendly aliens.", spoken: "We will meet friendly aliens." },
+  { num: 5, time: "0:00:33", duration: 8, caption: "I think the future is going to be exciting and full of surprises.", spoken: "I think the future is going to be exciting and full of surprises." }
+];
+
+function timeToSeconds(s) {
+  const m = /^(\d+):(\d{2}):(\d{2})$/.exec(String(s).trim());
+  return m ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : 0;
+}
+VIGNETTES.forEach(v => { v.start = timeToSeconds(v.time); });
+
+let currentScene = 0, tick = 0, started = false, isPlaying = false;
+let audioReady = false, audioError = false, useTtsFallback = true;
+let lastSpokenScene = -1, simTime = 0, lastFrameMs = performance.now();
+let ttsTimer = null, preferredVoice = null, sceneSpeechToken = 0;
+
+const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+function pickVoice() {
+  if (!ttsSupported) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  preferredVoice = voices.find(v => /^en(-|_)/i.test(v.lang)) || null;
+  return preferredVoice;
+}
+if (ttsSupported && typeof window.speechSynthesis.addEventListener === "function") {
+  window.speechSynthesis.addEventListener("voiceschanged", pickVoice);
+}
+function stopSpeech() {
+  sceneSpeechToken++;
+  if (ttsTimer) { clearTimeout(ttsTimer); ttsTimer = null; }
+  if (!ttsSupported) return;
+  try { window.speechSynthesis.cancel(); } catch (e) {}
+}
+function speakScene(idx, force = false) {
+  if (!started || !isPlaying || audio.muted) return;
+  if (!force && lastSpokenScene === idx) return;
+  const sc = VIGNETTES[idx];
+  if (!sc || !sc.spoken) return;
+  lastSpokenScene = idx;
+  const token = ++sceneSpeechToken;
+  if (ttsTimer) { clearTimeout(ttsTimer); ttsTimer = null; }
+  if (!useTtsFallback && audioReady && !audioError) {
+    try {
+      audio.currentTime = sc.start;
+      const p = audio.play();
+      if (p && typeof p.catch === "function") p.catch(() => { useTtsFallback = true; speakScene(idx, true); });
+      return;
+    } catch (e) { useTtsFallback = true; }
+  }
+  if (!ttsSupported) return;
+  try { window.speechSynthesis.cancel(); } catch (e) {}
+  ttsTimer = setTimeout(() => {
+    if (token !== sceneSpeechToken || !started || !isPlaying || audio.muted) return;
+    try {
+      const utter = new SpeechSynthesisUtterance(sc.spoken);
+      const voice = preferredVoice || pickVoice();
+      if (voice) utter.voice = voice;
+      utter.lang = (voice && voice.lang) || "en-US";
+      utter.rate = 0.94;
+      window.speechSynthesis.speak(utter);
+    } catch (e) {}
+  }, force ? 50 : 20);
+}
+function getEffectiveDuration() { const last = VIGNETTES[VIGNETTES.length - 1]; return last.start + (last.duration || 8); }
+function setScene(idx) {
+  currentScene = ((idx % VIGNETTES.length) + VIGNETTES.length) % VIGNETTES.length;
+  if (currentScene === 4) scene5Elapsed = 0;
+  const sc = VIGNETTES[currentScene];
+  document.getElementById("captionText").innerHTML =
+    `<span class="scene-num">Scene ${sc.num}</span> <span class="lyric-highlight">${sc.caption}</span>`;
+}
+function jumpToScene(idx) {
+  const target = ((idx % VIGNETTES.length) + VIGNETTES.length) % VIGNETTES.length;
+  simTime = VIGNETTES[target].start;
+  lastSpokenScene = -1;
+  setScene(target);
+  if (started && isPlaying) speakScene(target, true);
+}
+function updateHud() {
+  const cur = (!useTtsFallback && audioReady && !audioError && !audio.paused) ? audio.currentTime : simTime;
+  document.getElementById("timerFill").style.width = Math.min(100, (cur / getEffectiveDuration()) * 100) + "%";
+}
+function syncPlayPauseButton() {
+  const btn = document.getElementById("playPauseBtn");
+  btn.textContent = !started ? "▶ Start" : (!isPlaying ? "▶ Resume" : "❚❚ Pause");
+}
+function startExperience() {
+  started = true; isPlaying = true; simTime = 0; scene5Elapsed = 0; lastSpokenScene = -1; lastFrameMs = performance.now();
+  document.getElementById("startOverlay").classList.add("hidden");
+  setScene(0); speakScene(0, true); syncPlayPauseButton();
+}
+function togglePlayPause() {
+  if (!started) { startExperience(); return; }
+  isPlaying = !isPlaying;
+  if (isPlaying) { lastFrameMs = performance.now(); speakScene(currentScene, true); }
+  else { try { audio.pause(); } catch (e) {} stopSpeech(); }
+  syncPlayPauseButton();
+}
+function loop(now = performance.now()) {
+  const dt = Math.min(0.25, (now - lastFrameMs) / 1000);
+  lastFrameMs = now;
+  tick += dt * 60;
+
+  if (currentScene === 4 && (!started || isPlaying)) {
+    scene5Elapsed = Math.min(8, scene5Elapsed + dt);
+  }
+
+  if (started && isPlaying) {
+    const next = VIGNETTES[currentScene + 1];
+    if (!useTtsFallback && audioReady && !audioError && !audio.paused) {
+      simTime = audio.currentTime;
+      if (next && simTime >= next.start) {
+        setScene(currentScene + 1);
+        speakScene(currentScene, true);
+      }
+    } else {
+      simTime += dt;
+      if (next && simTime >= next.start) {
+        setScene(currentScene + 1);
+        speakScene(currentScene, true);
+      } else if (!next && simTime >= getEffectiveDuration()) {
+        isPlaying = false;
+        stopSpeech();
+        syncPlayPauseButton();
+      }
+    }
+  }
+
+  updateHud();
+  drawScene(tick, currentScene, dt);
+  requestAnimationFrame(loop);
+}
+
+audio.addEventListener("canplay", () => { audioReady = true; audioError = false; });
+audio.addEventListener("error", () => { audioError = true; useTtsFallback = true; });
+
+document.getElementById("startBtn").onclick = startExperience;
+document.getElementById("playPauseBtn").onclick = togglePlayPause;
+canvas.onclick = () => { if (started) togglePlayPause(); };
+document.getElementById("prevBtn").onclick = (e) => { e.preventDefault(); jumpToScene(currentScene - 1); };
+document.getElementById("nextBtn").onclick = (e) => { e.preventDefault(); jumpToScene(currentScene + 1); };
+document.getElementById("restartBtn").onclick = () => {
+  simTime = 0; scene5Elapsed = 0; lastSpokenScene = -1; setScene(0); started = true; isPlaying = true;
+  document.getElementById("startOverlay").classList.add("hidden");
+  speakScene(0, true); syncPlayPauseButton();
+};
+document.getElementById("muteBtn").onclick = (e) => {
+  audio.muted = !audio.muted;
+  e.target.textContent = audio.muted ? "Muted" : "Audio";
+  e.target.classList.toggle("active-toggle", audio.muted);
+  if (audio.muted) { try { audio.pause(); } catch (err) {} stopSpeech(); }
+  else if (started && isPlaying) { lastSpokenScene = -1; speakScene(currentScene, true); }
+};
+document.getElementById("timerTrack").onclick = (e) => {
+  const dur = getEffectiveDuration();
+  const rect = e.currentTarget.getBoundingClientRect();
+  const sec = clamp01((e.clientX - rect.left) / rect.width) * dur;
+  simTime = sec;
+  let matched = 0;
+  for (let i = 0; i < VIGNETTES.length; i++) { if (sec >= VIGNETTES[i].start) matched = i; }
+  setScene(matched);
+  if (started && isPlaying) speakScene(matched, true);
+};
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Space") { e.preventDefault(); togglePlayPause(); }
+  if (e.key === "ArrowLeft") jumpToScene(currentScene - 1);
+  if (e.key === "ArrowRight") jumpToScene(currentScene + 1);
+});
+
+setScene(0);
+requestAnimationFrame(loop);
+</script>
+
+<script>
+(() => {
+  const style = document.createElement('style');
+  style.id = 'cover-text-flush-btn-style';
+  style.textContent = `
+    .start-overlay h1,
+    .start-overlay p:first-of-type {
+      text-align: center;
+    }
+    .start-overlay p:not(:first-of-type) {
+      box-sizing: border-box;
+      margin-left: auto;
+      margin-right: auto;
+      text-align: left;
+    }
+  `;
+  document.head.appendChild(style);
+
+  const syncTextWidthToBtn = () => {
+    document.querySelectorAll('.start-overlay').forEach((overlay) => {
+      const btn = overlay.querySelector('.start-btn');
+      if (!btn) return;
+
+      const btnWidth = btn.getBoundingClientRect().width;
+      if (!btnWidth) return;
+
+      overlay.querySelectorAll('p:not(:first-of-type)').forEach((el) => {
+        el.style.width = `${btnWidth}px`;
+        el.style.maxWidth = `${btnWidth}px`;
+      });
+    });
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', syncTextWidthToBtn, { once: true });
+  } else {
+    syncTextWidthToBtn();
+  }
+
+  window.addEventListener('resize', syncTextWidthToBtn);
+})();
+</script>
+
+
+</body>
+</html>

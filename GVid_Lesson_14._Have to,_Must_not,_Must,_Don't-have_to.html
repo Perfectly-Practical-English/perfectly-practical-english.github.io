@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>14. Have to, Must not, Must, Don't have to | Classroom Rules</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0e0e18;
+    color: #f5eedf;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 10px 10px 28px;
+    gap: 10px;
+  }
+  .stage-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 720px;
+    aspect-ratio: 1;
+    border: 2px solid #596b82;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.78);
+    background: #161826;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .start-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(18,22,34,0.92) 0%, rgba(28,46,38,0.95) 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 20px;
+    text-align: center;
+    z-index: 10;
+  }
+  .start-overlay.hidden { display: none; }
+  .start-overlay h1 {
+    font-size: clamp(18px, 4vw, 26px);
+    letter-spacing: 0.8px;
+    color: #f7cb7c;
+    text-shadow: 0 2px 0 #1b2824;
+  }
+  .start-overlay p {
+    font-size: 14px;
+    color: #e4eee9;
+    max-width: 500px;
+    line-height: 1.5;
+  }
+  .start-btn {
+    background: #355E3B;
+    border: 2px solid #b9dfc0;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 800;
+    padding: 13px 28px;
+    border-radius: 8px;
+    cursor: pointer;
+    min-width: 220px;
+  }
+  .start-btn:hover { background: #43764b; }
+  .caption-box {
+    position: absolute;
+    left: 10px; right: 10px; bottom: 8px;
+    min-height: calc(3.6 * 1.42em + 19px);
+    max-height: 168px;
+    background: #1a212b;
+    border: 2px solid #596b82;
+    border-radius: 10px;
+    padding: 10px 12px 9px;
+    font-size: 14px;
+    line-height: 1.42;
+    color: #f7f0e2;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+    pointer-events: none;
+    z-index: 5;
+    overflow-y: auto;
+  }
+  #captionText {
+    white-space: normal;
+    word-wrap: break-word;
+  }
+  .scene-num { color: #9cd4f5; font-weight: 800; margin-right: 6px; }
+  .lyric-highlight { color: #ffe4ab; font-weight: 700; }
+  .part-tag {
+    color: #161826;
+    background: #f7cb7c;
+    padding: 0 5px;
+    border-radius: 4px;
+    font-weight: 900;
+  }
+  .caption-list {
+    list-style: disc;
+    margin: 4px 0 0 18px;
+    padding: 0;
+  }
+  .caption-list li {
+    margin: 1px 0;
+  }
+  .timer-box {
+    width: 100%;
+    max-width: 720px;
+    background: #1a212b;
+    border: 2px solid #596b82;
+    border-radius: 10px;
+    padding: 8px 14px;
+  }
+  .timer-track {
+    width: 100%;
+    height: 8px;
+    background: rgba(243,234,223,0.16);
+    border-radius: 999px;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .timer-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #7cc6fe, #f7cf7b);
+    transition: width 0.06s linear;
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0,1fr));
+    gap: 8px;
+    max-width: 720px;
+    width: 100%;
+  }
+  button {
+    background: #222b38;
+    color: #f3ead8;
+    border: 2px solid #596b82;
+    padding: 10px 6px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 46px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  button:hover { background: #313f52; border-color: #9dc2e6; }
+  button.primary { background: #355E3B; border-color: #b9dfc0; }
+  button.active-toggle { background: #944e2b; border-color: #e9b06d; }
+  @media (max-width: 480px) {
+    .caption-box { font-size: 12.5px; }
+    button { font-size: 12.5px; min-height: 44px; }
+  }
+</style>
+</head>
+<body>
+<!-- Lesson 14 -->
+<div class="stage-wrapper">
+  <canvas id="stage" width="720" height="720"></canvas>
+  <div class="caption-box">
+    <div id="captionText"></div>
+  </div>
+  <div class="start-overlay" id="startOverlay">
+    <h1>CLASSROOM RULES</h1>
+    <p>Lesson 14. Have to, Must not, Must, Don't have to</p>
+    <p>• have to means trouble if you don't<br>
+    • must not means trouble if you do<br>
+    • must means it's essential to do<br>
+    • don't have to means it's all up to you</p>
+    <button class="start-btn" id="startBtn">▶ START</button>
+  </div>
+</div>
+
+<div class="timer-box">
+  <div class="timer-track" id="timerTrack">
+    <div class="timer-fill" id="timerFill"></div>
+  </div>
+</div>
+
+<div class="controls">
+  <button id="prevBtn">◀ Prev</button>
+  <button id="restartBtn">↺ Restart</button>
+  <button id="playPauseBtn" class="primary">▶ Start</button>
+  <button id="muteBtn">Audio</button>
+  <button id="nextBtn">Next ▶</button>
+</div>
+
+<audio id="bgm" preload="auto" src="Lesson_14_Classroom_Rules.mp3"></audio>
+
+<script>
+const canvas = document.getElementById("stage");
+const ctx = canvas.getContext("2d");
+ctx.imageSmoothingEnabled = true;
+const W = 720, H = 720;
+const audio = document.getElementById("bgm");
+
+function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function smoothstep(t) {
+  const x = clamp01(t);
+  return x * x * (3 - 2 * x);
+}
+
+function drawRoundRect(x, y, w, h, r, fill, stroke, lw = 1.6) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+}
+
+const NOTEBOOK_LAYOUT = { x: 24, y: 12, w: 672, h: 196 };
+
+function drawSpiralBinding(h) {
+  ctx.save();
+  for (let y = 16; y < h - 8; y += 20) {
+    ctx.fillStyle = "#3a4654";
+    ctx.beginPath(); ctx.arc(12, y, 3.4, 0, Math.PI * 2); ctx.fill();
+    const wireGrad = ctx.createLinearGradient(-12, y - 4, 14, y + 4);
+    wireGrad.addColorStop(0, "#7f8a99"); wireGrad.addColorStop(0.5, "#f0f4f8"); wireGrad.addColorStop(1, "#5c6675");
+    ctx.strokeStyle = wireGrad; ctx.lineWidth = 3.0; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(12, y); ctx.bezierCurveTo(-16, y - 6, -16, y + 7, 6, y + 4); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawNotebookCard(x, y, w, h, title, linesList, activeIdx = -1) {
+  ctx.save(); ctx.translate(x, y);
+  drawRoundRect(5, 7, w, h, 8, "rgba(14,18,26,0.38)", null, 0);
+  drawRoundRect(0, 0, w, h, 8, "#fbf8ef", "#3f4d5e", 2.2);
+
+  ctx.save(); ctx.beginPath(); ctx.roundRect(0, 0, w, h, 8); ctx.clip();
+  ctx.strokeStyle = "rgba(104, 155, 208, 0.45)"; ctx.lineWidth = 1.2;
+  const lineStep = 19, firstLineY = 32;
+  for (let ly = firstLineY; ly < h - 4; ly += lineStep) {
+    ctx.beginPath(); ctx.moveTo(28, ly); ctx.lineTo(w - 12, ly); ctx.stroke();
+  }
+  ctx.strokeStyle = "rgba(218, 108, 134, 0.58)"; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(46, 8); ctx.lineTo(46, h - 8); ctx.stroke();
+
+  ctx.fillStyle = "#1f3554"; ctx.font = "800 15.5px system-ui, -apple-system, sans-serif"; ctx.textAlign = "left";
+  ctx.fillText(title, 58, firstLineY - 4);
+
+  const textX = 58, maxTextW = w - 78;
+  let row = 2;
+
+  linesList.forEach((item, idx) => {
+    const isHi = idx === activeIdx;
+    ctx.font = isHi ? "700 13.4px system-ui, sans-serif" : "600 13px system-ui, sans-serif";
+    const words = item.split(/\s+/);
+    let cur = "";
+    const wrapped = [];
+    for (const word of words) {
+      const test = cur ? `${cur} ${word}` : word;
+      if (ctx.measureText(test).width > maxTextW && cur) { wrapped.push(cur); cur = word; }
+      else { cur = test; }
+    }
+    if (cur) wrapped.push(cur);
+
+    const startY = firstLineY + row * lineStep - 4;
+    if (isHi && wrapped.length > 0) {
+      const hiH = wrapped.length * lineStep;
+      drawRoundRect(textX - 6, startY - 15, maxTextW + 12, hiH, 5, "rgba(255, 226, 135, 0.36)", null, 0);
+    }
+    ctx.fillStyle = isHi ? "#183f28" : "#22252e";
+    for (const wl of wrapped) {
+      const yPos = firstLineY + row * lineStep - 4;
+      if (yPos > h - 4) break;
+      ctx.fillText(wl, textX, yPos);
+      row++;
+    }
+  });
+  ctx.restore();
+  drawSpiralBinding(h);
+  ctx.restore();
+}
+
+function isRandomBlink(t, seed) {
+  const period = 165 + (seed * 41) % 135;
+  const offset = (seed * 79) % period;
+  const phase = (t + offset) % period;
+  return phase > period - 7;
+}
+
+function drawClock1030(cx, cy, r) {
+  ctx.save();
+  ctx.fillStyle = "#f8fafc";
+  ctx.strokeStyle = "#475569";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = "#1e293b";
+  ctx.font = "800 6.8px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  for (let n = 1; n <= 12; n++) {
+    const ang = (n * 30 - 90) * Math.PI / 180;
+    const nr = r - 6.8;
+    ctx.fillText(String(n), cx + Math.cos(ang) * nr, cy + Math.sin(ang) * nr);
+  }
+
+  const hourAngle = (10.5 * 30 - 90) * Math.PI / 180;
+  const minAngle = (30 * 6 - 90) * Math.PI / 180;
+  ctx.strokeStyle = "#0f172a"; ctx.lineCap = "round";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(hourAngle) * (r * 0.45), cy + Math.sin(hourAngle) * (r * 0.45)); ctx.stroke();
+  ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(minAngle) * (r * 0.68), cy + Math.sin(minAngle) * (r * 0.68)); ctx.stroke();
+  ctx.fillStyle = "#b91c1c"; ctx.beginPath(); ctx.arc(cx, cy, 2.2, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function wrapChalkLines(lines, maxW, font) {
+  ctx.save();
+  ctx.font = font;
+  const out = [];
+  for (const item of lines) {
+    const words = item.text.split(/\s+/);
+    let cur = "";
+    for (const w of words) {
+      const test = cur ? `${cur} ${w}` : w;
+      if (ctx.measureText(test).width > maxW && cur) {
+        out.push({ text: cur, ruleIdx: item.ruleIdx });
+        cur = w;
+      } else {
+        cur = test;
+      }
+    }
+    if (cur) out.push({ text: cur, ruleIdx: item.ruleIdx });
+  }
+  ctx.restore();
+  return out;
+}
+
+function drawClassroomBackground(t, activeRuleIdx = -1) {
+  const floorTopY = 500;
+
+  const wall = ctx.createLinearGradient(0, 0, 0, floorTopY + 40);
+  wall.addColorStop(0, "#dce7f0");
+  wall.addColorStop(0.65, "#c3d1de");
+  wall.addColorStop(1, "#a2b2c2");
+  ctx.fillStyle = wall;
+  ctx.fillRect(0, 0, W, floorTopY + 40);
+
+  const bookLeft = NOTEBOOK_LAYOUT.x;
+  const bookRight = NOTEBOOK_LAYOUT.x + NOTEBOOK_LAYOUT.w;
+  const topY = 224;
+  const winX = bookLeft, winW = 112, winH = 166;
+  const clockR = 36;
+  const clockCx = bookRight - clockR;
+  const clockCy = topY + clockR;
+  const gap = 20;
+  const boardX = winX + winW + gap;
+  const boardW = (clockCx - clockR - gap) - boardX;
+  const boardH = 166;
+
+  ctx.save();
+  ctx.beginPath(); ctx.rect(winX, topY, winW, winH); ctx.clip();
+  const sky = ctx.createLinearGradient(0, topY, 0, topY + winH);
+  sky.addColorStop(0, "#7ec8f2"); sky.addColorStop(1, "#dff4ff");
+  ctx.fillStyle = sky; ctx.fillRect(winX, topY, winW, winH);
+
+  ctx.fillStyle = "#69b358";
+  ctx.beginPath();
+  ctx.moveTo(winX, topY + winH);
+  ctx.quadraticCurveTo(winX + 50, topY + 112, winX + winW, topY + 132);
+  ctx.lineTo(winX + winW, topY + winH); ctx.closePath(); ctx.fill();
+
+  ctx.fillStyle = "#4d9143";
+  ctx.beginPath();
+  ctx.moveTo(winX, topY + winH);
+  ctx.quadraticCurveTo(winX + 75, topY + 130, winX + winW, topY + 146);
+  ctx.lineTo(winX + winW, topY + winH); ctx.closePath(); ctx.fill();
+
+  ctx.fillStyle = "#fff8c6";
+  ctx.beginPath(); ctx.arc(winX + 80, topY + 42, 16, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+
+  ctx.strokeStyle = "#5c6d82"; ctx.lineWidth = 3.0;
+  ctx.strokeRect(winX, topY, winW, winH);
+  ctx.beginPath();
+  ctx.moveTo(winX + winW * 0.5, topY); ctx.lineTo(winX + winW * 0.5, topY + winH);
+  ctx.moveTo(winX, topY + winH * 0.5); ctx.lineTo(winX + winW, topY + winH * 0.5);
+  ctx.stroke();
+
+  drawRoundRect(boardX, topY, boardW, boardH, 2, "#644027", "#3f2616", 2.6);
+  drawRoundRect(boardX + 10, topY + 10, boardW - 20, boardH - 22, 2, "#244734", "#152b20", 2.0);
+  drawRoundRect(boardX + 14, topY + boardH - 12, boardW - 28, 10, 2, "#8b5a36", "#4b2e19", 1.5);
+
+  const rawRules = [
+    { text: "Class Rules", ruleIdx: 0 },
+    { text: "• have to means trouble if you don't.", ruleIdx: 1 },
+    { text: "• must not means trouble if you do.", ruleIdx: 2 },
+    { text: "• must means it's essential to do.", ruleIdx: 3 },
+    { text: "• don't have to means it's all up to you.", ruleIdx: 4 }
+  ];
+  const bodyFont = "600 12.2px system-ui, sans-serif";
+  const wrapped = wrapChalkLines(rawRules, boardW - 44, bodyFont);
+
+  ctx.textAlign = "left";
+  let cy = topY + 30;
+  for (const item of wrapped) {
+    const isTitle = item.ruleIdx === 0 && item.text === "Class Rules";
+    const isHi = activeRuleIdx === item.ruleIdx;
+    if (isHi) {
+      ctx.fillStyle = "rgba(255, 246, 179, 0.16)";
+      ctx.fillRect(boardX + 16, cy - 11, boardW - 32, 15);
+    }
+    ctx.fillStyle = isHi ? "#fff3a1" : "rgba(248, 250, 252, 0.94)";
+    ctx.font = isTitle ? "800 14.2px system-ui, sans-serif" : bodyFont;
+    ctx.fillText(item.text, boardX + 22, cy);
+    cy += isTitle ? 17.5 : 14.8;
+  }
+
+  drawClock1030(clockCx, clockCy, clockR);
+
+  const floor = ctx.createLinearGradient(0, floorTopY, 0, H);
+  floor.addColorStop(0, "#a47249"); floor.addColorStop(1, "#6f4728");
+  ctx.fillStyle = floor; ctx.fillRect(0, floorTopY, W, H - floorTopY);
+
+  ctx.strokeStyle = "rgba(56, 32, 16, 0.25)"; ctx.lineWidth = 1.4;
+  for (let fy = floorTopY + 34; fy < H; fy += 36) {
+    ctx.beginPath(); ctx.moveTo(0, fy); ctx.lineTo(W, fy); ctx.stroke();
+  }
+  drawRoundRect(0, floorTopY - 8, W, 14, 0, "#e6edf3", "#64748b", 1.5);
+}
+
+function drawSchoolDesk(x, y, opts = {}) {
+  const scaleX = opts.scaleX || 0.72;
+  const scaleY = opts.scaleY || 0.86;
+  const propScale = Math.min(scaleX, scaleY);
+  const isTeacherDesk = !!opts.teacherDesk;
+  ctx.save();
+  ctx.translate(x, y);
+
+  ctx.save();
+  ctx.scale(scaleX, scaleY);
+  drawRoundRect(-100, 34, 14, 102, 3, "#a67042", "#5c3a1e", 1.6);
+  drawRoundRect(86, 34, 14, 102, 3, "#a67042", "#5c3a1e", 1.6);
+
+  ctx.fillStyle = "#c28b59"; ctx.strokeStyle = "#5c3a1e"; ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  ctx.moveTo(-112, -64); ctx.lineTo(112, -64); ctx.lineTo(126, 24); ctx.lineTo(-126, 24);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  drawRoundRect(-126, 24, 252, 16, 4, "#a67042", "#5c3a1e", 1.8);
+  ctx.restore();
+
+  if (isTeacherDesk) {
+    ctx.save();
+    ctx.scale(scaleX, scaleY);
+    drawRoundRect(-98, -48, 56, 36, 2, "#fffdf7", "#64748b", 1.2);
+    ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.moveTo(-70, -48); ctx.lineTo(-70, -12); ctx.stroke();
+
+    ctx.strokeStyle = "#eab308"; ctx.lineWidth = 3.2; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-88, 2); ctx.lineTo(-50, 12); ctx.stroke();
+    ctx.strokeStyle = "#f97316";
+    ctx.beginPath(); ctx.moveTo(-82, 13); ctx.lineTo(-44, 20); ctx.stroke();
+    ctx.strokeStyle = "#2563eb";
+    ctx.beginPath(); ctx.moveTo(-36, -6); ctx.lineTo(-6, 6); ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(10 * scaleX, -20 * scaleY);
+    ctx.scale(propScale, propScale);
+    ctx.fillStyle = "#dc2626"; ctx.strokeStyle = "#7f1d1d"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "#5c3a1e"; ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(2, -18); ctx.stroke();
+    ctx.fillStyle = "#22c55e"; ctx.beginPath(); ctx.ellipse(7, -15, 5, 2.5, -0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(62 * scaleX, -28 * scaleY);
+    ctx.scale(propScale, propScale);
+    const gr = 23;
+    ctx.strokeStyle = "#fde68a"; ctx.lineWidth = 3.0;
+    ctx.beginPath(); ctx.arc(0, 0, gr + 5, 0.25 * Math.PI, 1.35 * Math.PI); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-16, gr + 9); ctx.lineTo(16, gr + 9); ctx.moveTo(0, gr + 5); ctx.lineTo(0, gr + 9); ctx.stroke();
+    ctx.fillStyle = "#3b82f6"; ctx.strokeStyle = "#92400e"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(0, 0, gr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#4ade80";
+    ctx.beginPath(); ctx.arc(-7, -5, 8.5, 0, Math.PI * 2); ctx.arc(8, 7, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 1.0;
+    ctx.beginPath(); ctx.moveTo(-gr, 0); ctx.lineTo(gr, 0); ctx.stroke();
+    ctx.restore();
+  } else {
+    ctx.save();
+    ctx.scale(scaleX, scaleY);
+    drawRoundRect(-98, -52, 46, 32, 2, "#ffffff", "#94a3b8", 1.1);
+    ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(-92, -42); ctx.lineTo(-58, -42); ctx.moveTo(-92, -36); ctx.lineTo(-62, -36); ctx.stroke();
+
+    drawRoundRect(-40, -54, 76, 36, 2, "#fffdf7", "#64748b", 1.2);
+    ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(-2, -54); ctx.lineTo(-2, -18); ctx.stroke();
+
+    ctx.strokeStyle = "#eab308"; ctx.lineWidth = 3.2; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(50, -44); ctx.lineTo(84, -32); ctx.stroke();
+    ctx.strokeStyle = "#f97316";
+    ctx.beginPath(); ctx.moveTo(56, -32); ctx.lineTo(90, -20); ctx.stroke();
+
+    drawRoundRect(-86, 4, 70, 8, 1, "#fde68a", "#92400e", 1.0);
+    ctx.strokeStyle = "#92400e"; ctx.lineWidth = 0.9;
+    for (let rx = -80; rx < -20; rx += 7) { ctx.beginPath(); ctx.moveTo(rx, 4); ctx.lineTo(rx, 9); ctx.stroke(); }
+
+    ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.moveTo(46, 7); ctx.lineTo(76, -3); ctx.moveTo(46, 1); ctx.lineTo(76, 9); ctx.stroke();
+    ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.arc(43, 9, 4, 0, Math.PI * 2); ctx.arc(43, 0, 4, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+function drawSleeveWithCurvedOuterShoulder(x, y, w, h, isLeft, fill, stroke = "#475569", lw = 1.4) {
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  if (isLeft) {
+    ctx.moveTo(x + w, y); ctx.lineTo(x + 7, y);
+    ctx.quadraticCurveTo(x, y, x, y + 7); ctx.lineTo(x, y + h); ctx.lineTo(x + w, y + h);
+  } else {
+    ctx.moveTo(x, y); ctx.lineTo(x + w - 7, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + 7); ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h);
+  }
+  ctx.closePath(); ctx.fill();
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+}
+
+function drawNeckAreaCover(cx, cy, r = 9.5) {
+  ctx.fillStyle = "#fff4ea";
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawProportionalHand(x, y, scale = 1, mirror = false, skin = "#f5c7a3", stroke = "#475569", lw = 1.1) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(mirror ? -scale : scale, scale);
+  ctx.fillStyle = skin;
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = lw;
+  ctx.beginPath();
+  ctx.roundRect(-5.2, -3.5, 10.4, 9.2, 4.2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawLesson7Boy(x, y, t, opts = {}) {
+  const chatting = !!opts.chatting;
+  const scale = opts.scale || 0.92;
+  const bounce = chatting ? Math.sin(t * 0.22) * 1.8 : 0;
+  const tilt = chatting ? Math.sin(t * 0.16) * 0.10 : -0.03;
+  const blink = isRandomBlink(t, 1);
+
+  const skin = "#f5c7a3", skinLight = "#ffe9d6", hair = "#3b2c25", shirtShade = "#ffffff", dark = "#232028";
+  const shirtBorder = "#475569", shirtBorderLw = 1.4;
+
+  ctx.save();
+  ctx.translate(x, y + bounce);
+  ctx.scale(scale, scale);
+
+  for (const ls of [{ x: -18 }, { x: 8 }]) {
+    ctx.fillStyle = skin; ctx.beginPath(); ctx.roundRect(ls.x, 26, 11, 20, 2); ctx.fill();
+    ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.roundRect(ls.x, 45, 11, 10, 2); ctx.fill();
+    ctx.fillStyle = dark; ctx.beginPath(); ctx.roundRect(ls.x - 1, 54, 18, 12, 5); ctx.fill();
+  }
+
+  ctx.fillStyle = dark;
+  ctx.beginPath();
+  ctx.roundRect(-23, 10, 46, 12, 2);
+  ctx.roundRect(-23, 21, 20, 15, [0, 0, 2, 2]);
+  ctx.roundRect(3,   21, 20, 15, [0, 0, 2, 2]);
+  ctx.fill();
+  ctx.fillStyle = "#3a3642"; ctx.fillRect(-23, 10, 46, 4);
+
+  ctx.fillStyle = skin; ctx.strokeStyle = shirtBorder; ctx.lineWidth = 1.1;
+  ctx.beginPath(); ctx.roundRect(-35, -14, 10, 26, 4); ctx.roundRect(25, -14, 10, 26, 4); ctx.fill(); ctx.stroke();
+  drawProportionalHand(-30, 13, 1.0, false, skin, shirtBorder, 1.1);
+  drawProportionalHand(30, 13, 1.0, true, skin, shirtBorder, 1.1);
+
+  ctx.fillStyle = shirtShade; ctx.strokeStyle = shirtBorder; ctx.lineWidth = shirtBorderLw;
+  ctx.beginPath(); ctx.roundRect(-23, -24, 46, 36, 4); ctx.fill(); ctx.stroke();
+
+  ctx.strokeStyle = shirtBorder; ctx.lineWidth = shirtBorderLw;
+  ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(0, 11); ctx.stroke();
+  ctx.fillStyle = shirtBorder;
+  for (const by of [-11, -3, 5]) { ctx.beginPath(); ctx.arc(0, by, 1.4, 0, Math.PI * 2); ctx.fill(); }
+
+  drawNeckAreaCover(0, -23, 9.5);
+
+  ctx.fillStyle = shirtShade; ctx.strokeStyle = shirtBorder; ctx.lineWidth = shirtBorderLw;
+  ctx.beginPath(); ctx.moveTo(-15, -24); ctx.lineTo(-2, -17); ctx.lineTo(-11, -13); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(15, -24); ctx.lineTo(2, -17); ctx.lineTo(11, -13); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = shirtShade; ctx.strokeStyle = shirtBorder; ctx.lineWidth = shirtBorderLw;
+  ctx.beginPath();
+  ctx.moveTo(6, -10); ctx.lineTo(20, -10); ctx.lineTo(20, 1); ctx.lineTo(15.5, 5); ctx.lineTo(10.5, 5); ctx.lineTo(6, 1);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(5, -10); ctx.lineTo(21, -10); ctx.stroke();
+
+  drawSleeveWithCurvedOuterShoulder(-36, -24, 13, 15, true, shirtShade, shirtBorder, shirtBorderLw);
+  drawSleeveWithCurvedOuterShoulder(23, -24, 13, 15, false, shirtShade, shirtBorder, shirtBorderLw);
+
+  ctx.save();
+  ctx.translate(0, -56); ctx.rotate(tilt); ctx.translate(0, 56);
+
+  ctx.fillStyle = skin;
+  ctx.beginPath(); ctx.ellipse(-33, -55, 5, 7, 0, 0, Math.PI * 2); ctx.ellipse(33, -55, 5, 7, 0, 0, Math.PI * 2); ctx.fill();
+
+  const headGrad = ctx.createRadialGradient(-8, -68, 5, 0, -56, 38);
+  headGrad.addColorStop(0, skinLight); headGrad.addColorStop(1, skin);
+  ctx.fillStyle = headGrad; ctx.beginPath(); ctx.arc(0, -56, 34, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = hair;
+  ctx.beginPath();
+  ctx.arc(0, -58, 35.5, Math.PI * 0.96, Math.PI * 2.06);
+  ctx.lineTo(34, -56); ctx.lineTo(14, -71); ctx.lineTo(-34, -58); ctx.closePath(); ctx.fill();
+
+  ctx.fillStyle = "#ff9fb3";
+  ctx.beginPath(); ctx.arc(-19, -46, 5.5, 0, Math.PI * 2); ctx.arc(19, -46, 5.5, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = "#9c684b"; ctx.beginPath(); ctx.roundRect(-4.5, -50, 9, 4.5, 2.2); ctx.fill();
+
+  ctx.strokeStyle = hair; ctx.lineWidth = 2.6; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(-21, -64); ctx.lineTo(-7, -67); ctx.moveTo(21, -64); ctx.lineTo(7, -67); ctx.stroke();
+
+  if (blink) {
+    ctx.strokeStyle = dark; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(-18, -54); ctx.lineTo(-8, -54); ctx.moveTo(8, -54); ctx.lineTo(18, -54); ctx.stroke();
+  } else {
+    for (const ex of [-13, 13]) {
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(ex, -54, 6.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#2b527c"; ctx.beginPath(); ctx.arc(ex + 0.5, -54, 4.1, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#141214"; ctx.beginPath(); ctx.arc(ex + 0.7, -54, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(ex - 1.6, -56.8, 1.8, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  if (chatting) {
+    const open = 2.6 + Math.abs(Math.sin(t * 0.25)) * 3.0;
+    ctx.fillStyle = "#cf4b67"; ctx.beginPath(); ctx.ellipse(0, -36.5, 6.8, open, 0, 0, Math.PI * 2); ctx.fill();
+  } else {
+    ctx.strokeStyle = "#6e3230"; ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.arc(0, -41, 9.5, 0.18, Math.PI - 0.18); ctx.stroke();
+  }
+
+  ctx.restore();
+  ctx.restore();
+}
+
+function drawTeacher(x, y, t, opts = {}) {
+  const talking = !!opts.talking;
+  const pointAmount = clamp01(opts.pointAmount || 0);
+  const blink = isRandomBlink(t, 2);
+  const skin = "#f5c7a3", skinLight = "#ffe9d6", hair = "#3b2c25", shirtShade = "#ffffff", dark = "#232028";
+  const shirtBorder = "#475569", shirtBorderLw = 1.4;
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(1.12, 1.24);
+
+  drawRoundRect(-21, 9, 42, 16, 2, "#2b3242", null, 0);
+  drawRoundRect(-22, 10, 18, 56, 2, "#2b3242", "#0f172a", 1.5);
+  drawRoundRect(4,  10, 18, 56, 2, "#2b3242", "#0f172a", 1.5);
+  drawRoundRect(-23, 60, 20, 11, 5, "#14161c", "#090a0d", 1.6);
+  drawRoundRect(3,  60, 20, 11, 5, "#14161c", "#090a0d", 1.6);
+
+  const pivotAngle = lerp(0, 2.05, pointAmount);
+  const slideRightX = lerp(0, 5.5, pointAmount);
+  const shiftDownY = lerp(0, 10 / 1.24, pointAmount);
+
+  ctx.save();
+  ctx.translate(-24 + slideRightX, -20 + shiftDownY);
+  ctx.rotate(pivotAngle);
+  ctx.fillStyle = skin; ctx.strokeStyle = shirtBorder; ctx.lineWidth = 1.1;
+  ctx.beginPath(); ctx.roundRect(-10, 10, 10, 26, 4); ctx.fill(); ctx.stroke();
+  drawProportionalHand(-5, 37, 1.0, false, skin, shirtBorder, 1.1);
+  drawSleeveWithCurvedOuterShoulder(-12, -4, 13, 15, true, shirtShade, shirtBorder, shirtBorderLw);
+  ctx.restore();
+
+  ctx.fillStyle = skin; ctx.strokeStyle = shirtBorder; ctx.lineWidth = 1.1;
+  ctx.beginPath(); ctx.roundRect(25, -14, 10, 26, 4); ctx.fill(); ctx.stroke();
+  drawProportionalHand(30, 13, 1.0, true, skin, shirtBorder, 1.1);
+
+  ctx.fillStyle = shirtShade; ctx.strokeStyle = shirtBorder; ctx.lineWidth = shirtBorderLw;
+  ctx.beginPath(); ctx.roundRect(-23, -24, 46, 36, 4); ctx.fill(); ctx.stroke();
+
+  drawSleeveWithCurvedOuterShoulder(23, -24, 13, 15, false, shirtShade, shirtBorder, shirtBorderLw);
+
+  drawNeckAreaCover(0, -23, 9.5);
+
+  ctx.fillStyle = shirtShade; ctx.strokeStyle = shirtBorder; ctx.lineWidth = shirtBorderLw;
+  ctx.beginPath(); ctx.moveTo(-15, -24); ctx.lineTo(-2, -17); ctx.lineTo(-11, -13); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(15, -24); ctx.lineTo(2, -17); ctx.lineTo(11, -13); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = "#991b1b"; ctx.strokeStyle = shirtBorder; ctx.lineWidth = 1.1;
+  ctx.beginPath(); ctx.moveTo(-4, -18); ctx.lineTo(4, -18); ctx.lineTo(6, 12); ctx.lineTo(0, 18); ctx.lineTo(-6, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = shirtShade; ctx.strokeStyle = shirtBorder; ctx.lineWidth = shirtBorderLw;
+  ctx.beginPath(); ctx.moveTo(7, -9); ctx.lineTo(19, -9); ctx.lineTo(19, 1); ctx.lineTo(13, 5); ctx.lineTo(7, 1); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = shirtBorder;
+  for (const by of [-11, -3, 5]) { ctx.beginPath(); ctx.arc(0, by, 1.4, 0, Math.PI * 2); ctx.fill(); }
+
+  ctx.save();
+  ctx.translate(0, -56); ctx.scale(-1, 1); ctx.translate(0, 56);
+
+  ctx.fillStyle = skin;
+  ctx.beginPath(); ctx.ellipse(-33, -55, 5, 7, 0, 0, Math.PI * 2); ctx.ellipse(33, -55, 5, 7, 0, 0, Math.PI * 2); ctx.fill();
+
+  const headGrad = ctx.createRadialGradient(-8, -68, 5, 0, -56, 38);
+  headGrad.addColorStop(0, skinLight); headGrad.addColorStop(1, skin);
+  ctx.fillStyle = headGrad; ctx.beginPath(); ctx.arc(0, -56, 34, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = hair;
+  ctx.beginPath();
+  ctx.arc(0, -58, 35.5, Math.PI * 0.96, Math.PI * 2.06);
+  ctx.lineTo(34, -56); ctx.lineTo(14, -71); ctx.lineTo(-34, -58); ctx.closePath(); ctx.fill();
+
+  ctx.fillStyle = "#ff9fb3";
+  ctx.beginPath(); ctx.arc(-19, -46, 5.5, 0, Math.PI * 2); ctx.arc(19, -46, 5.5, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = "#9c684b"; ctx.beginPath(); ctx.roundRect(-4.5, -50, 9, 4.5, 2.2); ctx.fill();
+
+  ctx.strokeStyle = hair; ctx.lineWidth = 2.6; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(-21, -64); ctx.lineTo(-7, -67); ctx.moveTo(21, -64); ctx.lineTo(7, -67); ctx.stroke();
+
+  if (blink) {
+    ctx.strokeStyle = dark; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(-18, -54); ctx.lineTo(-8, -54); ctx.moveTo(8, -54); ctx.lineTo(18, -54); ctx.stroke();
+  } else {
+    for (const ex of [-13, 13]) {
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(ex, -54, 6.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#2b527c"; ctx.beginPath(); ctx.arc(ex + 0.5, -54, 4.1, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#141214"; ctx.beginPath(); ctx.arc(ex + 0.7, -54, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(ex - 1.6, -56.8, 1.8, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 3.2;
+  ctx.strokeRect(-22, -62, 18, 15); ctx.strokeRect(4, -62, 18, 15);
+  ctx.beginPath(); ctx.moveTo(-4, -55); ctx.lineTo(4, -55); ctx.stroke();
+
+  if (talking) {
+    const smileOpen = 1.4 + Math.abs(Math.sin(t * 0.22)) * 2.2;
+    ctx.fillStyle = "#b84a5c"; ctx.strokeStyle = "#6e3230"; ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-10, -42);
+    ctx.quadraticCurveTo(0, -37 + smileOpen * 1.4, 10, -42);
+    ctx.quadraticCurveTo(0, -34, -10, -42);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else {
+    ctx.strokeStyle = "#6e3230"; ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.arc(0, -42, 9.5, 0.2, Math.PI - 0.2); ctx.stroke();
+  }
+
+  ctx.restore();
+  ctx.restore();
+}
+
+function drawLesson15Girl(x, y, t, opts = {}) {
+  const scale = opts.scale || 1.08;
+  const blink = isRandomBlink(t, 3);
+  const skin = "#f5c8a8", dark = "#1e2028";
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  ctx.fillStyle = skin; ctx.fillRect(-13, -24, 8, 16); ctx.fillRect(5, -24, 8, 16);
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(-13, -12, 8, 8); ctx.fillRect(5, -12, 8, 8);
+  drawRoundRect(-16, -6, 13, 7, 3, dark, null, 0);
+  drawRoundRect(3, -6, 13, 7, 3, dark, null, 0);
+
+  ctx.fillStyle = "#2b3d5c";
+  ctx.beginPath(); ctx.moveTo(-16, -42); ctx.lineTo(16, -42); ctx.lineTo(22, -22); ctx.lineTo(-22, -22); ctx.closePath(); ctx.fill();
+
+  ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#475569"; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.roundRect(-16, -65, 32, 26, 4); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = "#181a20";
+  ctx.beginPath();
+  ctx.moveTo(0, -57); ctx.lineTo(-9, -62); ctx.lineTo(-9, -52);
+  ctx.moveTo(0, -57); ctx.lineTo(9, -62); ctx.lineTo(9, -52);
+  ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, -57, 2.8, 0, Math.PI * 2); ctx.fill();
+
+  ctx.strokeStyle = skin; ctx.lineWidth = 6.5; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(-16, -59); ctx.lineTo(-20, -34); ctx.moveTo(16, -59); ctx.lineTo(20, -34); ctx.stroke();
+  drawProportionalHand(-20, -31, 0.72, false, skin, "#475569", 1.0);
+  drawProportionalHand(20, -31, 0.72, true, skin, "#475569", 1.0);
+
+  ctx.fillStyle = skin; ctx.beginPath(); ctx.arc(0, -84, 20, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#7d5444"; ctx.lineWidth = 0.7; ctx.stroke();
+  ctx.fillStyle = "#e8c040"; ctx.beginPath(); ctx.arc(0, -89, 21, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
+  ctx.fillRect(-21, -86, 7, 26); ctx.fillRect(14, -86, 7, 26);
+
+  ctx.fillStyle = "#d92236"; ctx.strokeStyle = "#78111c"; ctx.lineWidth = 0.65;
+  ctx.beginPath();
+  ctx.moveTo(0, -108); ctx.lineTo(-14, -118); ctx.lineTo(-12, -101);
+  ctx.moveTo(0, -108); ctx.lineTo(14, -118); ctx.lineTo(12, -101);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, -108, 4.2, 0, Math.PI * 2); ctx.fill();
+
+  if (blink) {
+    ctx.strokeStyle = dark; ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.moveTo(-12, -84); ctx.lineTo(-3, -84); ctx.moveTo(3, -84); ctx.lineTo(12, -84); ctx.stroke();
+  } else {
+    for (const ex of [-7.5, 7.5]) {
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(ex, -84, 5.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#2a7a3b"; ctx.beginPath(); ctx.arc(ex, -84, 3.3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#111417"; ctx.beginPath(); ctx.arc(ex, -84, 1.9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(ex - 1.7, -86.2, 1.5, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  ctx.strokeStyle = "#5c1e28"; ctx.lineWidth = 1.6; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.arc(1, -76, 5.8, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+
+  ctx.restore();
+}
+
+const STUDENT_BASELINE = 558;
+const DESK_Y = 576;
+const DESK_XS = [148, 360, 572];
+
+function getPointAmount(sceneElapsed) {
+  if (!started) return 0;
+  const up = smoothstep(sceneElapsed / 0.9);
+  const down = smoothstep((sceneElapsed - 1.9) / 0.9);
+  return clamp01(up - down);
+}
+
+function renderClassroomScene(t, vignette, activeRule, sceneElapsed = 0) {
+  const pointAmount = getPointAmount(sceneElapsed);
+  drawClassroomBackground(t, activeRule);
+  drawNotebookCard(NOTEBOOK_LAYOUT.x, NOTEBOOK_LAYOUT.y, NOTEBOOK_LAYOUT.w, NOTEBOOK_LAYOUT.h, vignette.cardTitle, vignette.lines, vignette.activeLine);
+  drawTeacher(DESK_XS[2], 426, t, { talking: !!vignette.teacherTalking, pointAmount });
+  drawLesson7Boy(DESK_XS[0], STUDENT_BASELINE - 56, t, { chatting: !!vignette.boyChatting, scale: 0.92 });
+  drawLesson15Girl(DESK_XS[1], STUDENT_BASELINE, t, { scale: 1.08 });
+  drawSchoolDesk(DESK_XS[0], DESK_Y, { scaleX: 0.72, scaleY: 0.86 });
+  drawSchoolDesk(DESK_XS[1], DESK_Y, { scaleX: 0.72, scaleY: 0.86 });
+  drawSchoolDesk(DESK_XS[2], DESK_Y, { scaleX: 0.72, scaleY: 0.86, teacherDesk: true });
+}
+
+const VIGNETTES = [
+  {
+    num: 1, time: "0:00:00", activeRule: 0, activeLine: -1, teacherTalking: true, boyChatting: false,
+    cardTitle: "Class Rules",
+    lines: [
+      "• have to means trouble if you don't.",
+      "• must not means trouble if you do.",
+      "• must means it's essential to do.",
+      "• don't have to means it's all up to you."
+    ],
+    captionHtml: `<span class="part-tag">Class Rules</span><ul class="caption-list"><li>have to means trouble if you don't.</li><li>must not means trouble if you do.</li><li>must means it's essential to do.</li><li>don't have to means it's all up to you.</li></ul>`,
+    spokenText: "Class Rules. have to means trouble if you don't. must not means trouble if you do. must means it's essential to do. don't have to means it's all up to you."
+  },
+  {
+    num: 2, time: "0:00:22", activeRule: 1, activeLine: 0, teacherTalking: false, boyChatting: false,
+    cardTitle: "Class Rule 1",
+    lines: ["• You have to wear the school uniform.", "(have to means trouble if you don't)"],
+    captionHtml: `<span class="part-tag">Class Rule 1</span><ul class="caption-list"><li>You have to wear the school uniform.</li></ul>(have to means trouble if you don't)`,
+    spokenText: `Class Rule 1. You have to wear the school uniform. have to means trouble if you don't.`
+  },
+  {
+    num: 3, time: "0:00:42", activeRule: 2, activeLine: 0, teacherTalking: true, boyChatting: true,
+    cardTitle: "Class Rule 2",
+    lines: ["• You must not talk when the teacher is talking.", "(must not means trouble if you do)"],
+    captionHtml: `<span class="part-tag">Class Rule 2</span><ul class="caption-list"><li>You must not talk when the teacher is talking.</li></ul>(must not means trouble if you do)`,
+    spokenText: `Class Rule 2. You must not talk when the teacher is talking. must not means trouble if you do.`
+  },
+  {
+    num: 4, time: "0:01:04", activeRule: 3, activeLine: 0, teacherTalking: false, boyChatting: false,
+    cardTitle: "Class Rule 3",
+    lines: ["• You must listen and learn and be polite.", "(must means it's essential to do, or that it is what wise people do)"],
+    captionHtml: `<span class="part-tag">Class Rule 3</span><ul class="caption-list"><li>You must listen and learn and be polite.</li></ul>(must means it's essential to do, or that it is what wise people do)`,
+    spokenText: `Class Rule 3. You must listen and learn and be polite. must means it's essential to do, or that it is what wise people do.`
+  },
+  {
+    num: 5, time: "0:01:28", activeRule: 4, activeLine: 0, teacherTalking: false, boyChatting: false,
+    cardTitle: "Class Rule 4",
+    lines: ["• You don't have to be perfect, but you should always do your best.", "(don't have to means it's all up to you)"],
+    captionHtml: `<span class="part-tag">Class Rule 4</span><ul class="caption-list"><li>You don't have to be perfect, but you should always do your best.</li></ul>(don't have to means it's all up to you)`,
+    spokenText: `Class Rule 4. You don't have to be perfect, but you should always do your best. don't have to means it's all up to you.`
+  }
+];
+
+function timeToSeconds(s) {
+  const m = /^(\d+):(\d{2}):(\d{2})$/.exec(String(s).trim());
+  return m ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : 0;
+}
+VIGNETTES.forEach(v => { v.start = timeToSeconds(v.time); });
+
+let currentScene = 0, tick = 0, started = false, isPlaying = false;
+let audioReady = false, audioError = false, useTtsFallback = true;
+let lastSpokenScene = -1, simTime = 0, lastFrameMs = performance.now();
+let sceneEnterMs = performance.now();
+let ttsTimer = null, preferredVoice = null, sceneSpeechToken = 0;
+
+const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+function pickFemaleEnglishVoice() {
+  if (!ttsSupported) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  const femalePattern = /(aria|jenny|zira|samantha|karen|victoria|moira|tessa|susan|hazel|serena|fiona|libby|sonia|emma|olivia|clara|allison|ava|female|woman|google uk english female)/i;
+  const malePattern = /(david|mark|daniel|george|james|ryan|guy|eric|male|man|google uk english male)/i;
+  preferredVoice =
+    voices.find(v => /^en(-|_)/i.test(v.lang) && femalePattern.test(v.name)) ||
+    voices.find(v => /en(-|_)?(US|GB|AU)/i.test(v.lang) && !malePattern.test(v.name)) ||
+    voices.find(v => /^en(-|_)/i.test(v.lang)) || null;
+  return preferredVoice;
+}
+if (ttsSupported) {
+  if (typeof window.speechSynthesis.addEventListener === "function") {
+    window.speechSynthesis.addEventListener("voiceschanged", pickFemaleEnglishVoice);
+  }
+  pickFemaleEnglishVoice();
+}
+function stopSpeech() {
+  sceneSpeechToken++;
+  if (ttsTimer) { clearTimeout(ttsTimer); ttsTimer = null; }
+  if (!ttsSupported) return;
+  try { window.speechSynthesis.cancel(); } catch (e) {}
+}
+function speakScene(idx, force = false) {
+  if (!started || !isPlaying || audio.muted) return;
+  if (!force && lastSpokenScene === idx) return;
+  const sc = VIGNETTES[idx];
+  const spokenText = sc ? sc.spokenText : "";
+  if (!spokenText) return;
+  lastSpokenScene = idx;
+  const token = ++sceneSpeechToken;
+  if (ttsTimer) { clearTimeout(ttsTimer); ttsTimer = null; }
+  if (!useTtsFallback && audioReady && !audioError) {
+    try {
+      audio.currentTime = sc.start;
+      const p = audio.play();
+      if (p && typeof p.catch === "function") p.catch(() => { useTtsFallback = true; speakScene(idx, true); });
+      return;
+    } catch (e) { useTtsFallback = true; }
+  }
+  if (!ttsSupported) return;
+  try { window.speechSynthesis.cancel(); } catch (e) {}
+  ttsTimer = setTimeout(() => {
+    if (token !== sceneSpeechToken || !started || !isPlaying || audio.muted) return;
+    try {
+      if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+      const utter = new SpeechSynthesisUtterance(spokenText);
+      const voice = preferredVoice || pickFemaleEnglishVoice();
+      if (voice) utter.voice = voice;
+      utter.lang = (voice && voice.lang) || "en-US";
+      utter.rate = 0.92; utter.pitch = 1.08; utter.volume = 1.0;
+      const next = VIGNETTES[idx + 1];
+      const sceneSpan = next ? Math.max(6, next.start - sc.start) : 14;
+      const totalChars = Math.max(1, spokenText.length);
+      utter.onboundary = (ev) => {
+        if (token !== sceneSpeechToken || !started || !isPlaying) return;
+        if (typeof ev.charIndex === "number") simTime = sc.start + clamp01(ev.charIndex / totalChars) * (sceneSpan - 0.8);
+      };
+      utter.onend = () => {
+        if (token !== sceneSpeechToken || !started || !isPlaying || audio.muted) return;
+        const nextIdx = currentScene + 1;
+        if (nextIdx < VIGNETTES.length) { simTime = VIGNETTES[nextIdx].start; setScene(nextIdx); speakScene(nextIdx, true); }
+        else { isPlaying = false; syncPlayPauseButton(); }
+      };
+      window.speechSynthesis.speak(utter);
+    } catch (e) {}
+  }, force ? 50 : 20);
+}
+function getPlaybackTime() {
+  if (!useTtsFallback && audioReady && !audioError && isFinite(audio.currentTime) && !audio.paused) return audio.currentTime;
+  return simTime;
+}
+function getEffectiveDuration() { return VIGNETTES[VIGNETTES.length - 1].start + 14; }
+function setScene(idx) {
+  currentScene = ((idx % VIGNETTES.length) + VIGNETTES.length) % VIGNETTES.length;
+  sceneEnterMs = performance.now();
+  const sc = VIGNETTES[currentScene];
+  document.getElementById("captionText").innerHTML =
+    `<span class="scene-num">Scene ${sc.num}</span> <span class="lyric-highlight">${sc.captionHtml}</span>`;
+}
+function jumpToScene(idx) {
+  const target = ((idx % VIGNETTES.length) + VIGNETTES.length) % VIGNETTES.length;
+  simTime = VIGNETTES[target].start; lastSpokenScene = -1; setScene(target);
+  if (started && isPlaying) speakScene(target, true);
+}
+function updateHud() {
+  document.getElementById("timerFill").style.width = Math.min(100, (getPlaybackTime() / getEffectiveDuration()) * 100) + "%";
+}
+function syncPlayPauseButton() {
+  const btn = document.getElementById("playPauseBtn");
+  btn.textContent = !started ? "▶ Start" : (!isPlaying ? "▶ Resume" : "❚❚ Pause");
+}
+function startExperience() {
+  started = true; isPlaying = true; simTime = 0; lastSpokenScene = -1; lastFrameMs = performance.now();
+  document.getElementById("startOverlay").classList.add("hidden");
+  setScene(0); speakScene(0, true); syncPlayPauseButton();
+}
+function togglePlayPause() {
+  if (!started) { startExperience(); return; }
+  isPlaying = !isPlaying;
+  if (isPlaying) { lastFrameMs = performance.now(); speakScene(currentScene, true); }
+  else { try { audio.pause(); } catch (e) {} stopSpeech(); }
+  syncPlayPauseButton();
+}
+function loop(now = performance.now()) {
+  const dt = Math.min(0.25, (now - lastFrameMs) / 1000);
+  lastFrameMs = now;
+  if (started && isPlaying) {
+    tick += dt * 60;
+    const sc = VIGNETTES[currentScene];
+    const next = VIGNETTES[currentScene + 1];
+    const capTime = next ? Math.max(sc.start, next.start - 0.15) : getEffectiveDuration();
+    if (!useTtsFallback && audioReady && !audioError && !audio.paused) {
+      simTime = audio.currentTime;
+      if (next && simTime >= next.start) setScene(currentScene + 1);
+    } else if (!ttsSupported || audio.muted) {
+      simTime += dt;
+      if (next && simTime >= next.start) { setScene(currentScene + 1); speakScene(currentScene, true); }
+      else if (!next && simTime >= getEffectiveDuration()) { simTime = 0; setScene(0); }
+    } else if (window.speechSynthesis && window.speechSynthesis.speaking) {
+      simTime = Math.min(capTime, simTime + dt * 0.25);
+    } else {
+      simTime += dt;
+      if (next && simTime >= next.start) { setScene(currentScene + 1); speakScene(currentScene, true); }
+    }
+  } else { tick += dt * 60; }
+  updateHud();
+  ctx.clearRect(0, 0, W, H);
+  const sc = VIGNETTES[currentScene];
+  const sceneElapsed = (now - sceneEnterMs) / 1000;
+  renderClassroomScene(tick, sc, sc.activeRule, sceneElapsed);
+  requestAnimationFrame(loop);
+}
+
+audio.addEventListener("canplay", () => { audioReady = true; audioError = false; });
+audio.addEventListener("error", () => { audioError = true; useTtsFallback = true; });
+audio.addEventListener("abort", () => { audioError = true; useTtsFallback = true; });
+
+document.getElementById("startBtn").onclick = startExperience;
+document.getElementById("playPauseBtn").onclick = togglePlayPause;
+canvas.onclick = () => { if (started) togglePlayPause(); };
+document.getElementById("prevBtn").onclick = (e) => { e.preventDefault(); jumpToScene(currentScene - 1); };
+document.getElementById("nextBtn").onclick = (e) => { e.preventDefault(); jumpToScene(currentScene + 1); };
+document.getElementById("restartBtn").onclick = () => {
+  simTime = 0; lastSpokenScene = -1; setScene(0); started = true; isPlaying = true;
+  document.getElementById("startOverlay").classList.add("hidden");
+  speakScene(0, true); syncPlayPauseButton();
+};
+document.getElementById("muteBtn").onclick = (e) => {
+  audio.muted = !audio.muted;
+  e.target.textContent = audio.muted ? "Muted" : "Audio";
+  e.target.classList.toggle("active-toggle", audio.muted);
+  if (audio.muted) { try { audio.pause(); } catch (err) {} stopSpeech(); }
+  else if (started && isPlaying) { lastSpokenScene = -1; speakScene(currentScene, true); }
+};
+document.getElementById("timerTrack").onclick = (e) => {
+  const dur = getEffectiveDuration();
+  const rect = e.currentTarget.getBoundingClientRect();
+  const sec = clamp01((e.clientX - rect.left) / rect.width) * dur;
+  simTime = sec;
+  let matched = 0;
+  for (let i = 0; i < VIGNETTES.length; i++) { if (sec >= VIGNETTES[i].start) matched = i; }
+  const changed = matched !== currentScene;
+  setScene(matched);
+  if ((changed || !window.speechSynthesis.speaking) && started && isPlaying) speakScene(matched, true);
+};
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Space") { e.preventDefault(); togglePlayPause(); }
+  if (e.key === "ArrowLeft") jumpToScene(currentScene - 1);
+  if (e.key === "ArrowRight") jumpToScene(currentScene + 1);
+});
+
+setScene(0);
+requestAnimationFrame(loop);
+</script>
+
+<script>
+(() => {
+  const style = document.createElement('style');
+  style.id = 'cover-text-flush-btn-style';
+  style.textContent = `
+    .start-overlay h1,
+    .start-overlay p:first-of-type {
+      text-align: center;
+    }
+    .start-overlay p:not(:first-of-type) {
+      box-sizing: border-box;
+      margin-left: auto;
+      margin-right: auto;
+      text-align: left;
+    }
+  `;
+  document.head.appendChild(style);
+
+  const syncTextWidthToBtn = () => {
+    document.querySelectorAll('.start-overlay').forEach((overlay) => {
+      const btn = overlay.querySelector('.start-btn');
+      if (!btn) return;
+
+      const btnWidth = btn.getBoundingClientRect().width;
+      if (!btnWidth) return;
+
+      overlay.querySelectorAll('p:not(:first-of-type)').forEach((el) => {
+        el.style.width = `${btnWidth}px`;
+        el.style.maxWidth = `${btnWidth}px`;
+      });
+    });
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', syncTextWidthToBtn, { once: true });
+  } else {
+    syncTextWidthToBtn();
+  }
+
+  window.addEventListener('resize', syncTextWidthToBtn);
+})();
+</script>
+
+
+</body>
+</html>

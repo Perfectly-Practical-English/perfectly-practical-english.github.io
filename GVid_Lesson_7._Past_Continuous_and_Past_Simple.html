@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 7 — Past Continuous &amp; Past Simple | A Beautiful Morning</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0e0e18;
+    color: #f5eedf;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 10px 10px 28px;
+    gap: 10px;
+  }
+  .stage-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 720px;
+    aspect-ratio: 1;
+    border: 3px solid #6e567a;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.78);
+    background: #161626;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .start-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(18,18,30,0.92) 0%, rgba(26,21,41,0.94) 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 20px;
+    text-align: center;
+    z-index: 10;
+  }
+  .start-overlay.hidden { display: none; }
+  .start-overlay h1 {
+    font-size: clamp(18px, 4vw, 26px);
+    letter-spacing: 1px;
+    color: #f7cb7c;
+    text-shadow: 0 2px 0 #261830;
+  }
+  .start-overlay p {
+    font-size: 14px;
+    color: #e4d9ee;
+    max-width: 460px;
+    line-height: 1.5;
+  }
+  .start-btn {
+    background: #935782;
+    border: 2px solid #ecc0df;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 800;
+    padding: 13px 28px;
+    border-radius: 8px;
+    cursor: pointer;
+    min-width: 220px;
+  }
+  .start-btn:hover { background: #a66494; }
+  .caption-box {
+    position: absolute;
+    left: 10px; right: 10px; bottom: 8px;
+    height: calc(3 * 1.42em + 19px);
+    min-height: calc(3 * 1.42em + 19px);
+    background: #1f1b2b;
+    border: 2px solid #6e567a;
+    border-radius: 10px;
+    padding: 10px 12px 9px;
+    font-size: 15px;
+    line-height: 1.42;
+    color: #f7f0e2;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+    pointer-events: none;
+    z-index: 5;
+    overflow: hidden;
+  }
+  #captionText {
+    height: calc(3 * 1.42em);
+    min-height: calc(3 * 1.42em);
+    white-space: normal;
+    word-wrap: break-word;
+  }
+  .scene-num { color: #eabbe0; font-weight: 800; margin-right: 6px; }
+  .lyric-highlight { color: #ffe4ab; font-weight: 750; }
+  .grammar-tag {
+    color: #161626;
+    background: #f7cb7c;
+    padding: 0 4px;
+    border-radius: 4px;
+    font-weight: 900;
+  }
+  .timer-box {
+    width: 100%;
+    max-width: 720px;
+    background: #1f1b2b;
+    border: 2px solid #6e567a;
+    border-radius: 10px;
+    padding: 8px 14px;
+  }
+  .timer-track {
+    width: 100%;
+    height: 8px;
+    background: rgba(243,234,223,0.16);
+    border-radius: 999px;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .timer-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #e9a863, #f7cf7b);
+    transition: width 0.06s linear;
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0,1fr));
+    gap: 8px;
+    max-width: 720px;
+    width: 100%;
+  }
+  button {
+    background: #282337;
+    color: #f3ead8;
+    border: 2px solid #6e567a;
+    padding: 10px 6px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 46px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  button:hover { background: #3b314b; border-color: #b796b8; }
+  button.primary { background: #6a527e; border-color: #cfa9ce; }
+  button.active-toggle { background: #944e2b; border-color: #e9b06d; }
+  @media (max-width: 480px) {
+    .caption-box { font-size: 13px; }
+    button { font-size: 12.5px; min-height: 44px; }
+  }
+</style>
+</head>
+<body>
+<!-- Lesson 7 -->
+<div class="stage-wrapper">
+  <canvas id="stage" width="720" height="720"></canvas>
+  <div class="caption-box">
+    <div id="captionText"></div>
+  </div>
+  <div class="start-overlay" id="startOverlay">
+    <h1>A BEAUTIFUL MORNING</h1>
+    <p>Lesson 7. Past Continuous and Past Simple for background actions, simultaneous actions, and interrupted actions in the past</p>
+    <p>I was walking in the park. The sun was shining. The birds were singing. I looked at the sky. The wind was starting to blow, and the sky was getting dark. Then the rain began to fall.</p>
+    <button class="start-btn" id="startBtn">▶ START</button>
+  </div>
+</div>
+
+<div class="timer-box">
+  <div class="timer-track" id="timerTrack">
+    <div class="timer-fill" id="timerFill"></div>
+  </div>
+</div>
+
+<div class="controls">
+  <button id="prevBtn">◀ Prev</button>
+  <button id="restartBtn">↺ Restart</button>
+  <button id="playPauseBtn" class="primary">▶ Start</button>
+  <button id="muteBtn">Audio</button>
+  <button id="nextBtn">Next ▶</button>
+</div>
+
+<audio id="bgm" preload="auto" src="Lesson_07_Past_Continuous_Simple.mp3"></audio>
+
+<script>
+const canvas = document.getElementById("stage");
+const ctx = canvas.getContext("2d");
+const W = 720, H = 720;
+const audio = document.getElementById("bgm");
+
+function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+function lerp(a, b, u) { return a + (b - a) * u; }
+
+function hash2(x, y) {
+  const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+  return s - Math.floor(s);
+}
+
+const dustMotes = Array.from({ length: 22 }, (_, i) => ({
+  x: hash2(i, 1) * W,
+  y: hash2(i, 2) * 470,
+  r: 1.5 + hash2(i, 3) * 2.2
+}));
+
+const raindrops = Array.from({ length: 120 }, (_, i) => ({
+  x: hash2(i, 21) * (W + 160),
+  y: hash2(i, 22) * H,
+  len: 16 + hash2(i, 23) * 14,
+  speed: 11 + hash2(i, 24) * 5
+}));
+
+function mixHex(hexA, hexB, u) {
+  const t = clamp01(u);
+  const a = parseInt(hexA.slice(1), 16);
+  const b = parseInt(hexB.slice(1), 16);
+  const r = Math.round(lerp((a >> 16) & 255, (b >> 16) & 255, t));
+  const g = Math.round(lerp((a >> 8) & 255, (b >> 8) & 255, t));
+  const bl = Math.round(lerp(a & 255, b & 255, t));
+  return `rgb(${r},${g},${bl})`;
+}
+
+function drawTreeOnContext(targetCtx, x, baseY, scale, slantAmt) {
+  targetCtx.save();
+  targetCtx.translate(x, baseY);
+  targetCtx.transform(1, 0, slantAmt, 1, 0, 0);
+  targetCtx.scale(scale, scale);
+
+  targetCtx.strokeStyle = "#7c583c";
+  targetCtx.lineCap = "round";
+  targetCtx.lineWidth = 22;
+  targetCtx.beginPath();
+  targetCtx.moveTo(0, 0);
+  targetCtx.lineTo(0, -132);
+  targetCtx.stroke();
+
+  targetCtx.lineWidth = 11;
+  targetCtx.beginPath();
+  targetCtx.moveTo(0, -96);
+  targetCtx.lineTo(-30, -138);
+  targetCtx.moveTo(0, -104);
+  targetCtx.lineTo(28, -142);
+  targetCtx.stroke();
+
+  const lobes = [
+    { cx: -38, cy: -148, r: 34, col: "#4c9445" },
+    { cx: 38,  cy: -146, r: 33, col: "#4c9445" },
+    { cx: 0,   cy: -186, r: 44, col: "#64ad50" },
+    { cx: -18, cy: -162, r: 32, col: "#7ec462" },
+    { cx: 20,  cy: -160, r: 30, col: "#7ec462" }
+  ];
+  for (const l of lobes) {
+    targetCtx.fillStyle = l.col;
+    targetCtx.beginPath();
+    targetCtx.arc(l.cx, l.cy, l.r, 0, Math.PI * 2);
+    targetCtx.fill();
+  }
+  targetCtx.restore();
+}
+
+const bgCanvas = document.createElement("canvas");
+bgCanvas.width = W * 2;
+bgCanvas.height = H;
+const bgCtx = bgCanvas.getContext("2d");
+
+function bakeUnifiedLandscape(slantAmt = 0) {
+  bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+
+  for (let tile = 0; tile < 2; tile++) {
+    const ox = tile * W;
+
+    bgCtx.fillStyle = "#6ca38f";
+    bgCtx.beginPath();
+    bgCtx.moveTo(ox, 455);
+    bgCtx.lineTo(ox, 355);
+    bgCtx.quadraticCurveTo(ox + 180, 315, ox + 360, 352);
+    bgCtx.quadraticCurveTo(ox + 540, 390, ox + W, 355);
+    bgCtx.lineTo(ox + W, 455);
+    bgCtx.closePath();
+    bgCtx.fill();
+
+    bgCtx.fillStyle = "#48855d";
+    bgCtx.beginPath();
+    bgCtx.moveTo(ox, 455);
+    bgCtx.lineTo(ox, 392);
+    bgCtx.quadraticCurveTo(ox + 210, 366, ox + 420, 395);
+    bgCtx.quadraticCurveTo(ox + 590, 418, ox + W, 392);
+    bgCtx.lineTo(ox + W, 455);
+    bgCtx.closePath();
+    bgCtx.fill();
+
+    bgCtx.fillStyle = "#c7aa86";
+    bgCtx.fillRect(ox, 386, W, 10);
+    bgCtx.fillRect(ox, 434, W, 10);
+    for (let x = 10; x < W; x += 52) {
+      const pGrad = bgCtx.createLinearGradient(ox + x, 0, ox + x + 32, 0);
+      pGrad.addColorStop(0, "#d4ba98");
+      pGrad.addColorStop(0.5, "#edd8ba");
+      pGrad.addColorStop(1, "#b89b76");
+      bgCtx.fillStyle = pGrad;
+      bgCtx.beginPath();
+      bgCtx.roundRect(ox + x, 366, 32, 92, [12, 12, 2, 2]);
+      bgCtx.fill();
+    }
+
+    drawTreeOnContext(bgCtx, ox + 95, 456, 1.05, slantAmt);
+    drawTreeOnContext(bgCtx, ox + 620, 456, 0.92, slantAmt * 1.05);
+
+    const grassGrad = bgCtx.createLinearGradient(0, 444, 0, 526);
+    grassGrad.addColorStop(0, "#6eb352");
+    grassGrad.addColorStop(1, "#55993f");
+    bgCtx.fillStyle = grassGrad;
+    bgCtx.fillRect(ox, 444, W, 86);
+
+    const pathGrad = bgCtx.createLinearGradient(0, 502, 0, 610);
+    pathGrad.addColorStop(0, "#dec5a1");
+    pathGrad.addColorStop(1, "#b79772");
+    bgCtx.fillStyle = pathGrad;
+    bgCtx.fillRect(ox, 504, W, 102);
+
+    const dirtGrad = bgCtx.createLinearGradient(0, 606, 0, H);
+    dirtGrad.addColorStop(0, "#9e8061");
+    dirtGrad.addColorStop(1, "#6b5540");
+    bgCtx.fillStyle = dirtGrad;
+    bgCtx.fillRect(ox, 606, W, H - 606);
+
+    for (let i = 0; i < 16; i++) {
+      const fx = ox + i * 62 + hash2(i, 9) * 20;
+      const fy = 468 + (i % 3) * 14;
+      const scale = 0.72 + hash2(i, 10) * 0.35;
+      for (let k = -2; k <= 2; k++) {
+        bgCtx.strokeStyle = k % 2 === 0 ? "#4c9646" : "#6bb856";
+        bgCtx.lineWidth = 2.0 * scale;
+        bgCtx.lineCap = "round";
+        bgCtx.beginPath();
+        bgCtx.moveTo(fx, fy);
+        bgCtx.lineTo(fx + k * 7 * scale, fy - 18 * scale);
+        bgCtx.stroke();
+      }
+    }
+
+    for (let i = 0; i < 28; i++) {
+      const wx = ox + i * 28 + hash2(i, 14) * 14;
+      const wy = 458 + hash2(i, 15) * 42;
+      bgCtx.strokeStyle = "#488f3d";
+      bgCtx.lineWidth = 1.0;
+      bgCtx.beginPath();
+      bgCtx.moveTo(wx, wy + 7);
+      bgCtx.lineTo(wx, wy);
+      bgCtx.stroke();
+      bgCtx.fillStyle = ["#fff6b8", "#ffd9e6", "#ffe8b3", "#ffffff"][i % 4];
+      bgCtx.beginPath();
+      bgCtx.arc(wx, wy, 2.6 + hash2(i, 16) * 1.6, 0, Math.PI * 2);
+      bgCtx.fill();
+    }
+  }
+}
+
+let cachedSlantKey = null;
+function ensureUnifiedLandscape(slantAmt) {
+  const key = Math.round(slantAmt * 100);
+  if (key !== cachedSlantKey) {
+    bakeUnifiedLandscape(slantAmt);
+    cachedSlantKey = key;
+  }
+}
+
+function drawSkyAndSun(skyPhase, stormAmt, sunBoost) {
+  const sunX = 590 - ((skyPhase * 0.04) % 140);
+  const sunY = 92;
+
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, 455);
+  skyGrad.addColorStop(0.0,  mixHex("#3898d8", "#182233", stormAmt));
+  skyGrad.addColorStop(0.45, mixHex("#72c5ee", "#27354b", stormAmt));
+  skyGrad.addColorStop(0.82, mixHex("#bee9f7", "#38485e", stormAmt));
+  skyGrad.addColorStop(1.0,  mixHex("#e6f7ee", "#4d5c6b", stormAmt));
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, W, 455);
+
+  const glowRadius = 240 + sunBoost * 65;
+  const glow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, glowRadius);
+  glow.addColorStop(0, "rgba(255, 251, 222, 0.95)");
+  glow.addColorStop(0.3, `rgba(255, 238, 178, ${0.42 + sunBoost * 0.18})`);
+  glow.addColorStop(1, "rgba(255, 238, 178, 0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, 455);
+
+  ctx.fillStyle = "#fffdf0";
+  ctx.beginPath();
+  ctx.arc(sunX, sunY, 34 + sunBoost * 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  for (let i = 0; i < 4; i++) {
+    const rx = 120 + i * 155 - ((skyPhase * 0.08) % 155);
+    const beam = ctx.createLinearGradient(rx, 0, rx + 130, 560);
+    beam.addColorStop(0, `rgba(255, 250, 224, ${0.14 + sunBoost * 0.06})`);
+    beam.addColorStop(0.7, "rgba(255, 250, 224, 0.04)");
+    beam.addColorStop(1, "rgba(255, 250, 224, 0)");
+    ctx.fillStyle = beam;
+    ctx.beginPath();
+    ctx.moveTo(rx - 26, 0);
+    ctx.lineTo(rx + 56, 0);
+    ctx.lineTo(rx + 185, 580);
+    ctx.lineTo(rx + 55, 580);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+function drawRain(t, rainAmt) {
+  if (rainAmt <= 0.02) return;
+  const span = W + 80;
+  ctx.save();
+  ctx.strokeStyle = `rgba(255, 255, 255, ${0.72 * rainAmt})`;
+  ctx.lineWidth = 1.0;
+  ctx.lineCap = "round";
+  for (const r of raindrops) {
+    const ry = ((r.y + t * r.speed * rainAmt) % (H + 40)) - 20;
+    const rx = ((((r.x - t * r.speed * 0.16 * rainAmt) % span) + span) % span) - 40;
+    ctx.beginPath();
+    ctx.moveTo(rx, ry);
+    ctx.lineTo(rx - r.len * 0.16, ry + r.len);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawSongBird(x, y, scale, t, phase, singBoost) {
+  const flap = Math.sin(t * 0.24 + phase);
+  const bob = Math.sin(t * 0.12 + phase) * 3.0;
+  ctx.save();
+  ctx.translate(x, y + bob);
+  ctx.scale(scale, scale);
+
+  ctx.fillStyle = "#3c5478";
+  ctx.beginPath();
+  ctx.moveTo(-14, 2); ctx.lineTo(-27, -3); ctx.lineTo(-24, 6);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#4d78b5";
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 16, 12, -0.1, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#f7d488";
+  ctx.beginPath();
+  ctx.ellipse(4, 4, 10, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#345787";
+  ctx.beginPath();
+  ctx.ellipse(-2, -1 + flap * 4, 9, 5, flap * 0.55, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#16161d";
+  ctx.beginPath();
+  ctx.arc(9, -3, 2.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#f4a236";
+  ctx.beginPath();
+  ctx.moveTo(15, -2); ctx.lineTo(24, -1 + (singBoost ? flap * 2 : 0)); ctx.lineTo(15, 3);
+  ctx.closePath();
+  ctx.fill();
+
+  if (singBoost > 0.1) {
+    const noteY = -22 - ((t * 0.55 + phase * 12) % 24);
+    ctx.strokeStyle = "#fff3b0";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(26, noteY, 4.2, 0, Math.PI * 2);
+    ctx.moveTo(30.2, noteY); ctx.lineTo(30.2, noteY - 11); ctx.lineTo(36, noteY - 9);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+const BIRD_SPECS = [
+  { id: 0, tx: 185, ty: 175, s: 0.95, ph: 0.0, enterScene: 1, enterDelay: 0.0 },
+  { id: 1, tx: 335, ty: 136, s: 1.05, ph: 1.3, enterScene: 3, enterDelay: 0.0 },
+  { id: 2, tx: 515, ty: 178, s: 1.15, ph: 2.5, enterScene: 3, enterDelay: 0.55 }
+];
+
+const birdState = BIRD_SPECS.map((b) => ({
+  x: -95,
+  y: b.ty - 20,
+  entered: false,
+  enterStarted: false,
+  exitX: null
+}));
+
+function updateAndDrawBirds(sceneNum, p, stormAmt, singBoost, t) {
+  if (sceneNum >= 6) return;
+  const fleeing = stormAmt > 0.25;
+
+  for (let i = 0; i < BIRD_SPECS.length; i++) {
+    const spec = BIRD_SPECS[i];
+    const st = birdState[i];
+
+    if (sceneNum < spec.enterScene) continue;
+
+    if (!st.entered) {
+      if (sceneNum === spec.enterScene && p >= spec.enterDelay) {
+        st.enterStarted = true;
+      }
+      if (!st.enterStarted) continue;
+
+      const enterSpeed = 1.65 + i * 0.22;
+      if (st.x < spec.tx) {
+        st.x = Math.min(spec.tx, st.x + enterSpeed);
+      }
+      st.y = spec.ty - Math.max(0, (spec.tx - st.x) * 0.08);
+      if (st.x >= spec.tx) {
+        st.x = spec.tx;
+        st.y = spec.ty;
+        st.entered = true;
+      }
+    } else if (fleeing) {
+      if (st.exitX === null) st.exitX = st.x;
+      st.exitX += 2.35 + i * 0.28;
+      st.x = st.exitX;
+      st.y = spec.ty - Math.min(54, (st.x - spec.tx) * 0.16);
+    } else {
+      st.exitX = null;
+      st.x = spec.tx;
+      st.y = spec.ty;
+    }
+
+    if (st.x > W + 110) continue;
+    drawSongBird(st.x, st.y, spec.s, t, spec.ph, fleeing ? 0 : singBoost);
+  }
+}
+
+function drawSleeveWithCurvedOuterShoulder(x, y, w, h, isLeft, fill) {
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  if (isLeft) {
+    ctx.moveTo(x + w, y);
+    ctx.lineTo(x + 7, y);
+    ctx.quadraticCurveTo(x, y, x, y + 7);
+    ctx.lineTo(x, y + h);
+    ctx.lineTo(x + w, y + h);
+  } else {
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + w - 7, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + 7);
+    ctx.lineTo(x + w, y + h);
+    ctx.lineTo(x, y + h);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
+// Clock-driven boy pose state so position and gait are 100% locked to playback time
+const boyAnim = {
+  x: 355,
+  headTilt: 0,
+  browSad: 0,
+  browUp: 0,
+  cheekSad: 0,
+  mouthSad: 0,
+  mouthStraight: 0
+};
+
+function drawThaiStudentChild(x, y, walkPhase, blinkPhase, opts = {}) {
+  const talking = !!opts.talking;
+  const walking = opts.walking !== undefined ? !!opts.walking : true;
+  const stride = walking ? Math.sin(walkPhase) : 0;
+  const bounce = (opts.bounce || 0) + (walking ? -Math.abs(Math.cos(walkPhase)) * 2.2 : 0);
+
+  const skin = "#f5c7a3";
+  const skinLight = "#ffe9d6";
+  const hair = "#3b2c25";
+  const shirtShade = "#e8e0f5";
+  const dark = "#232028";
+
+  ctx.save();
+  ctx.translate(x, y + bounce);
+  ctx.scale(1.26, 1.26);
+
+  // Solid connected legs/socks/shoes drawn behind the pant legs (no bobble)
+  const legStride = stride * 4.5;
+  const legSpecs = [
+    { x: Math.max(-22, Math.min(-15, -18 + legStride)), dir: -1 },
+    { x: Math.max(4, Math.min(11, 8 - legStride)), dir: 1 }
+  ];
+  for (const ls of legSpecs) {
+    ctx.fillStyle = skin;
+    ctx.beginPath();
+    ctx.roundRect(ls.x, 26, 11, 20, 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.roundRect(ls.x, 45, 11, 10, 2);
+    ctx.fill();
+
+    ctx.fillStyle = dark;
+    ctx.beginPath();
+    ctx.roundRect(ls.x - 1, 54, 18, 12, 5);
+    ctx.fill();
+  }
+
+  // Narrower crotch split with pant legs flush on far left (-23) and far right (+23)
+  ctx.fillStyle = dark;
+  ctx.beginPath();
+  ctx.roundRect(-23, 10, 46, 12, 2);
+  ctx.roundRect(-23, 21, 20, 15, [0, 0, 2, 2]);
+  ctx.roundRect(3,   21, 20, 15, [0, 0, 2, 2]);
+  ctx.fill();
+
+  // Arms
+  ctx.fillStyle = skin;
+  ctx.beginPath();
+  ctx.roundRect(-35, -14 - stride * 4, 10, 26, 4);
+  ctx.roundRect(25, -14 + stride * 4, 10, 26, 4);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(-30, 13 - stride * 4, 5.5, 0, Math.PI * 2);
+  ctx.arc(30, 13 + stride * 4, 5.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Shirt torso
+  ctx.fillStyle = shirtShade;
+  ctx.beginPath();
+  ctx.roundRect(-23, -24, 46, 36, 3);
+  ctx.fill();
+
+  ctx.strokeStyle = "#c8bce0";
+  ctx.lineWidth = 1.4;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(0, -18);
+  ctx.lineTo(0, 11);
+  ctx.stroke();
+
+  ctx.fillStyle = "#d5c9eb";
+  ctx.beginPath();
+  ctx.moveTo(5, -9);
+  ctx.lineTo(19, -9);
+  ctx.lineTo(19, 1);
+  ctx.lineTo(14.5, 4.5);
+  ctx.lineTo(9.5, 4.5);
+  ctx.lineTo(5, 1);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#c8bce0";
+  ctx.beginPath();
+  ctx.moveTo(-14, -24);
+  ctx.lineTo(-2, -18);
+  ctx.lineTo(-10, -14);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(14, -24);
+  ctx.lineTo(2, -18);
+  ctx.lineTo(10, -14);
+  ctx.closePath();
+  ctx.fill();
+
+  drawSleeveWithCurvedOuterShoulder(-36, -24, 13, 15, true, shirtShade);
+  drawSleeveWithCurvedOuterShoulder(23, -24, 13, 15, false, shirtShade);
+
+  // Ears & head (continuous time-based tilt & expression)
+  ctx.save();
+  ctx.translate(0, -56);
+  ctx.rotate(boyAnim.headTilt);
+  ctx.translate(0, 56);
+
+  ctx.fillStyle = skin;
+  ctx.beginPath();
+  ctx.ellipse(-33, -55, 5, 7, 0, 0, Math.PI * 2);
+  ctx.ellipse(33, -55, 5, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const headGrad = ctx.createRadialGradient(-8, -68, 5, 0, -56, 38);
+  headGrad.addColorStop(0, skinLight);
+  headGrad.addColorStop(1, skin);
+  ctx.fillStyle = headGrad;
+  ctx.beginPath();
+  ctx.arc(0, -56, 34, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = hair;
+  ctx.beginPath();
+  ctx.arc(0, -58, 35.5, Math.PI * 0.96, Math.PI * 2.06);
+  ctx.lineTo(34, -56);
+  ctx.lineTo(14, -71);
+  ctx.lineTo(-34, -58);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = mixHex("#ff9fb3", "#e69494", boyAnim.cheekSad);
+  ctx.beginPath();
+  ctx.arc(-19, -46, 5.5, 0, Math.PI * 2);
+  ctx.arc(19, -46, 5.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#9c684b";
+  ctx.beginPath();
+  ctx.roundRect(-4.5, -50, 9, 4.5, 2.2);
+  ctx.fill();
+
+  ctx.strokeStyle = hair;
+  ctx.lineWidth = 2.7;
+  ctx.lineCap = "round";
+  const browOuterY = lerp(-62, -67, boyAnim.browSad) - boyAnim.browUp * 1.5;
+  const browInnerY = lerp(-63, -68, boyAnim.browUp);
+  ctx.beginPath();
+  ctx.moveTo(-21, browOuterY); ctx.lineTo(-7, browInnerY);
+  ctx.moveTo(21, browOuterY);  ctx.lineTo(7, browInnerY);
+  ctx.stroke();
+
+  const blink = (blinkPhase % 2.83 > 2.72);
+  if (blink) {
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-18, -54); ctx.lineTo(-8, -54);
+    ctx.moveTo(8, -54);  ctx.lineTo(18, -54);
+    ctx.stroke();
+  } else {
+    for (const ex of [-13, 13]) {
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(ex, -54, 6.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#2b527c";
+      ctx.beginPath();
+      ctx.arc(ex + 0.5, -54, 4.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#141214";
+      ctx.beginPath();
+      ctx.arc(ex + 0.7, -54, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(ex - 1.6, -56.8, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  if (talking) {
+    const open = 2.6 + Math.abs(Math.sin(walkPhase * 3.1)) * 3.1;
+    ctx.fillStyle = "#cf4b67";
+    ctx.beginPath();
+    ctx.ellipse(0, -36.5, 6.8, open, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (boyAnim.mouthSad > 0.5) {
+    ctx.strokeStyle = "#6e3230";
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(-10, -35); ctx.quadraticCurveTo(0, -43, 10, -35);
+    ctx.stroke();
+  } else if (boyAnim.mouthStraight > 0.5) {
+    ctx.strokeStyle = "#6e3230";
+    ctx.lineWidth = 2.8;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-9, -38); ctx.lineTo(9, -38);
+    ctx.stroke();
+  } else {
+    ctx.strokeStyle = "#6e3230";
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.arc(0, -41, 9.5, 0.18, Math.PI - 0.18);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+  ctx.restore();
+}
+
+let landscapeScroll = 0;
+let currentLandscapeSpeed = 1.6;
+
+function drawBackdrop(scroll, skyPhase, stormAmt, treeSlant, sunBoost) {
+  drawSkyAndSun(skyPhase, stormAmt, sunBoost);
+  ensureUnifiedLandscape(treeSlant);
+
+  const offset = ((scroll % W) + W) % W;
+  ctx.drawImage(bgCanvas, offset, 0, W, H, 0, 0, W, H);
+
+  for (const m of dustMotes) {
+    const mx = (((m.x - scroll * 0.4) % W) + W) % W;
+    ctx.fillStyle = `rgba(255, 252, 232, ${0.22 * (1 - stormAmt * 0.7)})`;
+    ctx.beginPath();
+    ctx.arc(mx, m.y, m.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+const VIGNETTES = [
+  {
+    num: 1, time: "0:00:00", scrollSpeed: 1.6, boyX: 355, boyTilt: 0, boySad: 0, boyUp: 0, mouthSad: 0, mouthStraight: 0,
+    spokenText: "A beautiful morning. I was walking in the park.",
+    lyrics: `A Beautiful Morning — I <span class="grammar-tag">was walking</span> in the park.`,
+    render: (t, p, skyPhase, scroll, walkPhase) => {
+      drawBackdrop(scroll, skyPhase, 0, 0, 0.15);
+      updateAndDrawBirds(1, p, 0, 0.25, t);
+      drawThaiStudentChild(boyAnim.x, 514, walkPhase, t / 60, { walking: true });
+    }
+  },
+  {
+    num: 2, time: "0:00:05", scrollSpeed: 1.5, boyX: 345, boyTilt: -0.14, boySad: 0, boyUp: 0.75, mouthSad: 0, mouthStraight: 0,
+    spokenText: "The sun was shining.",
+    lyrics: `The sun <span class="grammar-tag">was shining</span>.`,
+    render: (t, p, skyPhase, scroll, walkPhase) => {
+      drawBackdrop(scroll, skyPhase, 0, 0, 1.0);
+      updateAndDrawBirds(2, p, 0, 0.2, t);
+      drawThaiStudentChild(boyAnim.x, 514, walkPhase, t / 60, { walking: true });
+    }
+  },
+  {
+    num: 3, time: "0:00:09", scrollSpeed: 1.5, boyX: 355, boyTilt: -0.18, boySad: 0, boyUp: 0.85, mouthSad: 0, mouthStraight: 0,
+    spokenText: "The birds were singing.",
+    lyrics: `The birds <span class="grammar-tag">were singing</span>.`,
+    render: (t, p, skyPhase, scroll, walkPhase) => {
+      drawBackdrop(scroll, skyPhase, 0, 0, 0.45);
+      updateAndDrawBirds(3, p, 0, 1.0, t);
+      drawThaiStudentChild(boyAnim.x, 514, walkPhase, t / 60, { walking: true });
+    }
+  },
+  {
+    num: 4, time: "0:00:13", scrollSpeed: 1.5, boyX: 355, boyTilt: -0.22, boySad: 0.15, boyUp: 1.0, mouthSad: 0, mouthStraight: 0,
+    spokenText: "I looked at the sky.",
+    lyrics: `I <span class="grammar-tag">looked</span> at the sky.`,
+    render: (t, p, skyPhase, scroll, walkPhase) => {
+      const stormAmt = lerp(0.14, 0.30, p);
+      drawBackdrop(scroll, skyPhase, stormAmt, 0, 0.1);
+      updateAndDrawBirds(4, p, stormAmt, 0.1, t);
+      drawThaiStudentChild(boyAnim.x, 514, walkPhase, t / 60, { walking: true });
+    }
+  },
+  {
+    num: 5, time: "0:00:17", scrollSpeed: 1.9, boyX: 355, boyTilt: -0.22, boySad: 1.0, boyUp: 1.0, mouthSad: 0, mouthStraight: 1,
+    spokenText: "The wind was starting to blow, and the sky was getting dark.",
+    lyrics: `The wind <span class="grammar-tag">was starting to blow</span>, and the sky <span class="grammar-tag">was getting dark</span>.`,
+    render: (t, p, skyPhase, scroll, walkPhase) => {
+      const stormAmt = lerp(0.45, 0.86, p);
+      const slant = lerp(0, 0.18, p);
+      drawBackdrop(scroll, skyPhase, stormAmt, slant, 0);
+      updateAndDrawBirds(5, p, stormAmt, 0, t);
+      drawThaiStudentChild(boyAnim.x, 514, walkPhase, t / 60, { walking: true });
+    }
+  },
+  {
+    num: 6, time: "0:00:23", scrollSpeed: 1.8, boyX: 355, boyTilt: -0.05, boySad: 1.0, boyUp: 0.2, mouthSad: 1, mouthStraight: 0,
+    spokenText: "Then the rain began to fall.",
+    lyrics: `Then the rain <span class="grammar-tag">began to fall</span>.`,
+    render: (t, p, skyPhase, scroll, walkPhase) => {
+      const rainAmt = lerp(0.55, 1.0, p);
+      drawBackdrop(scroll, skyPhase, 1.0, 0.18, 0);
+      updateAndDrawBirds(6, p, 1.0, 0, t);
+      drawThaiStudentChild(boyAnim.x, 514, walkPhase, t / 60, { walking: true });
+      drawRain(t, rainAmt);
+    }
+  }
+];
+
+function timeToSeconds(s) {
+  const m = /^(\d+):(\d{2}):(\d{2})$/.exec(String(s).trim());
+  if (!m) return 0;
+  return (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]);
+}
+VIGNETTES.forEach(v => { v.start = timeToSeconds(v.time); });
+
+let currentScene = 0, tick = 0, walkPhase = 0, started = false, isPlaying = false;
+let audioReady = false, audioError = false, useTtsFallback = false;
+let lastSpokenScene = -1, simTime = 0, lastFrameMs = performance.now();
+let ttsTimer = null, preferredVoice = null;
+
+const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+
+function pickFemaleEnglishVoice() {
+  if (!ttsSupported) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  const femalePattern = /(aria|jenny|zira|samantha|karen|victoria|moira|tessa|susan|hazel|serena|fiona|libby|sonia|emma|olivia|clara|allison|ava|female|woman|google uk english female)/i;
+  const malePattern = /(david|mark|daniel|george|james|ryan|guy|eric|male|man|google uk english male)/i;
+  preferredVoice =
+    voices.find(v => /^en(-|_)/i.test(v.lang) && femalePattern.test(v.name)) ||
+    voices.find(v => /en(-|_)?(US|GB|AU)/i.test(v.lang) && !malePattern.test(v.name)) ||
+    voices.find(v => /^en(-|_)/i.test(v.lang)) || null;
+  return preferredVoice;
+}
+
+if (ttsSupported) {
+  if (typeof window.speechSynthesis.addEventListener === "function") {
+    window.speechSynthesis.addEventListener("voiceschanged", pickFemaleEnglishVoice);
+  }
+  pickFemaleEnglishVoice();
+}
+
+function stopSpeech() {
+  if (ttsTimer) { clearTimeout(ttsTimer); ttsTimer = null; }
+  if (!ttsSupported) return;
+  try { window.speechSynthesis.cancel(); } catch (e) {}
+}
+
+function speakScene(idx, force = false) {
+  if (!ttsSupported || !useTtsFallback || !started || !isPlaying || audio.muted) return;
+  if (!force && lastSpokenScene === idx) return;
+  const sc = VIGNETTES[idx];
+  if (!sc || !sc.spokenText) return;
+  lastSpokenScene = idx;
+  stopSpeech();
+  ttsTimer = setTimeout(() => {
+    if (!useTtsFallback || !started || !isPlaying || audio.muted) return;
+    try {
+      const utter = new SpeechSynthesisUtterance(sc.spokenText.trim());
+      const voice = preferredVoice || pickFemaleEnglishVoice();
+      if (voice) utter.voice = voice;
+      utter.lang = (voice && voice.lang) || "en-US";
+      utter.rate = 0.92;
+      window.speechSynthesis.speak(utter);
+    } catch (e) {}
+  }, 65);
+}
+
+function enableTtsFallback(speakNow = true) {
+  if (!ttsSupported) return;
+  useTtsFallback = true;
+  if (speakNow && started && isPlaying) speakScene(currentScene, true);
+}
+
+function tryPlayAudio() {
+  if (audioError) { enableTtsFallback(true); return; }
+  try {
+    const p = audio.play();
+    if (p && typeof p.catch === "function") p.catch(() => enableTtsFallback(true));
+  } catch (e) { enableTtsFallback(true); }
+}
+
+function getPlaybackTime() {
+  if (!useTtsFallback && audioReady && !audioError && isFinite(audio.currentTime) && !audio.paused) return audio.currentTime;
+  return simTime;
+}
+
+function getEffectiveDuration() {
+  return VIGNETTES[VIGNETTES.length - 1].start + 7;
+}
+
+function setScene(idx) {
+  currentScene = ((idx % VIGNETTES.length) + VIGNETTES.length) % VIGNETTES.length;
+  const sc = VIGNETTES[currentScene];
+  document.getElementById("captionText").innerHTML =
+    `<span class="scene-num">Scene ${sc.num}</span> <span class="lyric-highlight">${sc.lyrics}</span>`;
+}
+
+function resetBirdsForScene(targetIdx) {
+  for (let i = 0; i < BIRD_SPECS.length; i++) {
+    const spec = BIRD_SPECS[i];
+    const st = birdState[i];
+    st.exitX = null;
+    if (targetIdx + 1 > spec.enterScene && targetIdx + 1 < 5) {
+      st.entered = true;
+      st.enterStarted = true;
+      st.x = spec.tx;
+      st.y = spec.ty;
+    } else {
+      st.entered = false;
+      st.enterStarted = false;
+      st.x = -95;
+      st.y = spec.ty - 20;
+    }
+  }
+}
+
+function jumpToScene(idx) {
+  const target = ((idx % VIGNETTES.length) + VIGNETTES.length) % VIGNETTES.length;
+  const sec = VIGNETTES[target].start;
+  simTime = sec;
+  lastSpokenScene = -1;
+  resetBirdsForScene(target);
+  setScene(target);
+  if (!useTtsFallback && audioReady && !audioError) {
+    try { audio.currentTime = sec; } catch (e) {}
+  }
+  if (started && isPlaying && useTtsFallback) speakScene(target, true);
+}
+
+function syncSceneWithAudio() {
+  if (!started || !isPlaying) return;
+  const cur = getPlaybackTime();
+  let matched = 0;
+  for (let i = 0; i < VIGNETTES.length; i++) {
+    if (cur >= VIGNETTES[i].start) matched = i;
+  }
+  if (matched !== currentScene) {
+    setScene(matched);
+    if (useTtsFallback) speakScene(matched);
+  }
+}
+
+function updateHud() {
+  const pct = Math.min(100, (getPlaybackTime() / getEffectiveDuration()) * 100);
+  document.getElementById("timerFill").style.width = pct + "%";
+}
+
+function syncPlayPauseButton() {
+  const btn = document.getElementById("playPauseBtn");
+  if (!started) btn.textContent = "▶ Start";
+  else if (!isPlaying) btn.textContent = "▶ Resume";
+  else btn.textContent = "❚❚ Pause";
+}
+
+function startExperience() {
+  started = true; isPlaying = true; simTime = 0; lastSpokenScene = -1;
+  landscapeScroll = 0; walkPhase = 0;
+  resetBirdsForScene(0);
+  lastFrameMs = performance.now();
+  document.getElementById("startOverlay").classList.add("hidden");
+  setScene(0);
+  try { audio.currentTime = 0; } catch (e) {}
+  tryPlayAudio();
+  if (useTtsFallback) speakScene(0, true);
+  syncPlayPauseButton();
+}
+
+function togglePlayPause() {
+  if (!started) { startExperience(); return; }
+  isPlaying = !isPlaying;
+  if (isPlaying) {
+    lastFrameMs = performance.now();
+    if (useTtsFallback) speakScene(currentScene, true);
+    else tryPlayAudio();
+  } else {
+    try { audio.pause(); } catch (e) {}
+    stopSpeech();
+  }
+  syncPlayPauseButton();
+}
+
+function loop(now = performance.now()) {
+  const dt = Math.min(0.25, (now - lastFrameMs) / 1000);
+  lastFrameMs = now;
+  const activeSc = VIGNETTES[currentScene];
+  const targetSpeed = activeSc.scrollSpeed || 1.6;
+  currentLandscapeSpeed = lerp(currentLandscapeSpeed, targetSpeed, Math.min(1, dt * 5));
+
+  if (started && isPlaying) {
+    tick += dt * 60;
+    landscapeScroll = (landscapeScroll + currentLandscapeSpeed * dt * 60) % W;
+    if (useTtsFallback || !audioReady || audioError || audio.paused) simTime += dt;
+    else simTime = audio.currentTime;
+    if (simTime > getEffectiveDuration()) {
+      simTime = 0; lastSpokenScene = -1; landscapeScroll = 0; walkPhase = 0; resetBirdsForScene(0); setScene(0);
+      if (useTtsFallback && (!ttsSupported || !window.speechSynthesis.speaking)) {
+        speakScene(0, true);
+      }
+    }
+    syncSceneWithAudio();
+  } else if (!started) {
+    tick += dt * 60;
+    landscapeScroll = (landscapeScroll + currentLandscapeSpeed * dt * 60) % W;
+  }
+
+  const cur = getPlaybackTime();
+  const sc = VIGNETTES[currentScene];
+  const next = VIGNETTES[currentScene + 1];
+  const span = next ? Math.max(0.5, next.start - sc.start) : 5;
+  const p = clamp01((cur - sc.start) / span);
+
+  // Advance walking cycle continuously in sync with the landscape speed
+  if (!started || isPlaying) {
+    walkPhase += currentLandscapeSpeed * dt * 4.1;
+  }
+
+  // Blend boy's pose smoothly across scene boundaries using time-based cues
+  const nextSc = next || sc;
+  const poseT = clamp01((p - 0.72) / 0.28);
+  boyAnim.x = lerp(lerp(sc.boyX, nextSc.boyX, poseT), sc.boyX, 0.5);
+  boyAnim.headTilt = lerp(sc.boyTilt, nextSc.boyTilt, poseT);
+  boyAnim.browSad = lerp(sc.boySad, nextSc.boySad, poseT);
+  boyAnim.browUp = lerp(sc.boyUp, nextSc.boyUp, poseT);
+  boyAnim.cheekSad = lerp(sc.boySad, nextSc.boySad, poseT);
+  boyAnim.mouthSad = lerp(sc.mouthSad, nextSc.mouthSad, poseT);
+  boyAnim.mouthStraight = lerp(sc.mouthStraight, nextSc.mouthStraight, poseT);
+
+  updateHud();
+  ctx.clearRect(0, 0, W, H);
+  sc.render(tick, p, cur * 18, landscapeScroll, walkPhase);
+  requestAnimationFrame(loop);
+}
+
+audio.addEventListener("canplay", () => { audioReady = true; audioError = false; useTtsFallback = false; });
+audio.addEventListener("error", () => { audioError = true; enableTtsFallback(true); });
+audio.addEventListener("abort", () => { audioError = true; enableTtsFallback(true); });
+audio.addEventListener("play", () => { useTtsFallback = false; stopSpeech(); isPlaying = true; syncPlayPauseButton(); });
+audio.addEventListener("pause", () => { if (!audio.seeking) { isPlaying = false; syncPlayPauseButton(); } });
+
+document.getElementById("startBtn").onclick = startExperience;
+document.getElementById("playPauseBtn").onclick = togglePlayPause;
+canvas.onclick = () => { if (started) togglePlayPause(); };
+document.getElementById("prevBtn").onclick = (e) => { e.preventDefault(); jumpToScene(currentScene - 1); };
+document.getElementById("nextBtn").onclick = (e) => { e.preventDefault(); jumpToScene(currentScene + 1); };
+document.getElementById("restartBtn").onclick = () => {
+  simTime = 0; lastSpokenScene = -1; landscapeScroll = 0; walkPhase = 0; resetBirdsForScene(0); setScene(0); started = true; isPlaying = true;
+  document.getElementById("startOverlay").classList.add("hidden");
+  try { audio.currentTime = 0; } catch (e) {}
+  tryPlayAudio();
+  if (useTtsFallback) speakScene(0, true);
+  syncPlayPauseButton();
+};
+document.getElementById("muteBtn").onclick = (e) => {
+  audio.muted = !audio.muted;
+  e.target.textContent = audio.muted ? "Muted" : "Audio";
+  e.target.classList.toggle("active-toggle", audio.muted);
+  if (audio.muted) stopSpeech();
+  else if (started && isPlaying && useTtsFallback) speakScene(currentScene, true);
+};
+document.getElementById("timerTrack").onclick = (e) => {
+  const dur = getEffectiveDuration();
+  const rect = e.currentTarget.getBoundingClientRect();
+  const sec = clamp01((e.clientX - rect.left) / rect.width) * dur;
+  simTime = sec;
+  if (!useTtsFallback) { try { audio.currentTime = sec; } catch (err) {} }
+  let matched = 0;
+  for (let i = 0; i < VIGNETTES.length; i++) { if (sec >= VIGNETTES[i].start) matched = i; }
+  const changed = matched !== currentScene;
+  resetBirdsForScene(matched);
+  setScene(matched);
+  if (changed && started && isPlaying && useTtsFallback) speakScene(matched, true);
+};
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Space") { e.preventDefault(); togglePlayPause(); }
+  if (e.key === "ArrowLeft") jumpToScene(currentScene - 1);
+  if (e.key === "ArrowRight") jumpToScene(currentScene + 1);
+});
+
+setScene(0);
+requestAnimationFrame(loop);
+</script>
+
+<script>
+(() => {
+  const style = document.createElement('style');
+  style.id = 'cover-text-flush-btn-style';
+  style.textContent = `
+    .start-overlay h1,
+    .start-overlay p:first-of-type {
+      text-align: center;
+    }
+    .start-overlay p:not(:first-of-type) {
+      box-sizing: border-box;
+      margin-left: auto;
+      margin-right: auto;
+      text-align: left;
+    }
+  `;
+  document.head.appendChild(style);
+
+  const syncTextWidthToBtn = () => {
+    document.querySelectorAll('.start-overlay').forEach((overlay) => {
+      const btn = overlay.querySelector('.start-btn');
+      if (!btn) return;
+
+      const btnWidth = btn.getBoundingClientRect().width;
+      if (!btnWidth) return;
+
+      overlay.querySelectorAll('p:not(:first-of-type)').forEach((el) => {
+        el.style.width = `${btnWidth}px`;
+        el.style.maxWidth = `${btnWidth}px`;
+      });
+    });
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', syncTextWidthToBtn, { once: true });
+  } else {
+    syncTextWidthToBtn();
+  }
+
+  window.addEventListener('resize', syncTextWidthToBtn);
+})();
+</script>
+
+
+</body>
+</html>

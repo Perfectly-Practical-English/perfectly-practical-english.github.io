@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 6 — Present Continuous | The Dog and the Cat</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0e0e18;
+    color: #f5eedf;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 10px 10px 28px;
+    gap: 10px;
+  }
+  .stage-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 720px;
+    aspect-ratio: 1;
+    border: 3px solid #6e567a;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.78);
+    background: #161626;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .start-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(18,18,30,0.92) 0%, rgba(26,21,41,0.94) 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 20px;
+    text-align: center;
+    z-index: 10;
+  }
+  .start-overlay.hidden { display: none; }
+  .start-overlay h1 {
+    font-size: clamp(18px, 4vw, 26px);
+    letter-spacing: 1px;
+    color: #f7cb7c;
+    text-shadow: 0 2px 0 #261830;
+  }
+  .start-overlay p {
+    font-size: 14px;
+    color: #e4d9ee;
+    max-width: 420px;
+    line-height: 1.5;
+  }
+  .start-btn {
+    background: #935782;
+    border: 2px solid #ecc0df;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 800;
+    padding: 13px 28px;
+    border-radius: 8px;
+    cursor: pointer;
+    min-width: 220px;
+  }
+  .start-btn:hover { background: #a66494; }
+  .caption-box {
+    position: absolute;
+    left: 10px; right: 10px; bottom: 8px;
+    height: calc(3 * 1.42em + 19px);
+    min-height: calc(3 * 1.42em + 19px);
+    background: #1f1b2b;
+    border: 2px solid #6e567a;
+    border-radius: 10px;
+    padding: 10px 12px 9px;
+    font-size: 15px;
+    line-height: 1.42;
+    color: #f7f0e2;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+    pointer-events: none;
+    z-index: 5;
+    overflow: hidden;
+  }
+  #captionText {
+    height: calc(3 * 1.42em);
+    min-height: calc(3 * 1.42em);
+    white-space: normal;
+    word-wrap: break-word;
+  }
+  .scene-num { color: #eabbe0; font-weight: 800; margin-right: 6px; }
+  .lyric-highlight { color: #ffe4ab; font-weight: 750; }
+  .grammar-tag {
+    color: #161626;
+    background: #f7cb7c;
+    padding: 0 4px;
+    border-radius: 4px;
+    font-weight: 900;
+  }
+  .timer-box {
+    width: 100%;
+    max-width: 720px;
+    background: #1f1b2b;
+    border: 2px solid #6e567a;
+    border-radius: 10px;
+    padding: 8px 14px;
+  }
+  .timer-track {
+    width: 100%;
+    height: 8px;
+    background: rgba(243,234,223,0.16);
+    border-radius: 999px;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .timer-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #e9a863, #f7cf7b);
+    transition: width 0.06s linear;
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0,1fr));
+    gap: 8px;
+    max-width: 720px;
+    width: 100%;
+  }
+  button {
+    background: #282337;
+    color: #f3ead8;
+    border: 2px solid #6e567a;
+    padding: 10px 6px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 46px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  button:hover { background: #3b314b; border-color: #b796b8; }
+  button.primary { background: #6a527e; border-color: #cfa9ce; }
+  button.active-toggle { background: #944e2b; border-color: #e9b06d; }
+  @media (max-width: 480px) {
+    .caption-box { font-size: 13px; }
+    button { font-size: 12.5px; min-height: 44px; }
+  }
+</style>
+</head>
+<!-- Lesson 6 -->
+<div class="stage-wrapper">
+  <canvas id="stage" width="720" height="720"></canvas>
+  <div class="caption-box">
+    <div id="captionText"></div>
+  </div>
+  <div class="start-overlay" id="startOverlay">
+    <h1>THE DOG AND THE CAT</h1>
+    <p>Lesson 6. Present Continuous for actions happening now</p>
+    <p>The dog with fleas is scratching. The cat is licking her fur. Now the dog is barking. Now the dog is chasing the cat. The cat is scratching the dog. They aren't fighting now. Now the dog is licking his wounds. The cat is licking her paws.</p>
+    <button class="start-btn" id="startBtn">▶ START</button>
+  </div>
+</div>
+
+<div class="timer-box">
+  <div class="timer-track" id="timerTrack">
+    <div class="timer-fill" id="timerFill"></div>
+  </div>
+</div>
+
+<div class="controls">
+  <button id="prevBtn">◀ Prev</button>
+  <button id="restartBtn">↺ Restart</button>
+  <button id="playPauseBtn" class="primary">▶ Start</button>
+  <button id="muteBtn">Audio</button>
+  <button id="nextBtn">Next ▶</button>
+</div>
+
+<audio id="bgm" preload="auto" src="Lesson_06_Present_Continuous.mp3"></audio>
+
+<script>
+const canvas = document.getElementById("stage");
+const ctx = canvas.getContext("2d");
+const W = 720, H = 720;
+const audio = document.getElementById("bgm");
+
+function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+
+function hash2(x, y) {
+  const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+  return s - Math.floor(s);
+}
+
+const dustMotes = Array.from({ length: 22 }, (_, i) => ({
+  x: hash2(i, 1) * W,
+  y: hash2(i, 2) * 480,
+  r: 1.5 + hash2(i, 3) * 2.3
+}));
+
+const fernClusters = Array.from({ length: 16 }, (_, i) => ({
+  x: i * 62 + hash2(i, 9) * 20,
+  y: 468 + (i % 3) * 20,
+  scale: 0.72 + hash2(i, 10) * 0.4,
+  fronds: 5 + (i % 3)
+}));
+
+const wildflowers = Array.from({ length: 28 }, (_, i) => ({
+  x: i * 28 + hash2(i, 14) * 14,
+  y: 458 + hash2(i, 15) * 48,
+  color: ["#fff6b8", "#ffd9e6", "#ffe8b3", "#ffffff"][i % 4],
+  r: 2.6 + hash2(i, 16) * 1.8
+}));
+
+function drawSunAndRays(scroll) {
+  const sunX = 590 - ((scroll * 0.04) % 140);
+  const sunY = 92;
+
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, 450);
+  skyGrad.addColorStop(0.0, "#3898d8");
+  skyGrad.addColorStop(0.45, "#72c5ee");
+  skyGrad.addColorStop(0.82, "#bee9f7");
+  skyGrad.addColorStop(1.0, "#e6f7ee");
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, W, 455);
+
+  const glow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 230);
+  glow.addColorStop(0, "rgba(255, 251, 222, 0.95)");
+  glow.addColorStop(0.3, "rgba(255, 238, 178, 0.4)");
+  glow.addColorStop(1, "rgba(255, 238, 178, 0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, 455);
+
+  ctx.fillStyle = "#fffdf0";
+  ctx.beginPath();
+  ctx.arc(sunX, sunY, 34, 0, Math.PI * 2);
+  ctx.fill();
+
+  for (let i = 0; i < 4; i++) {
+    const rx = 120 + i * 155 - ((scroll * 0.08) % 155);
+    const beam = ctx.createLinearGradient(rx, 0, rx + 130, 560);
+    beam.addColorStop(0, "rgba(255, 250, 224, 0.13)");
+    beam.addColorStop(0.7, "rgba(255, 250, 224, 0.04)");
+    beam.addColorStop(1, "rgba(255, 250, 224, 0)");
+    ctx.fillStyle = beam;
+    ctx.beginPath();
+    ctx.moveTo(rx - 26, 0); ctx.lineTo(rx + 56, 0);
+    ctx.lineTo(rx + 185, 580); ctx.lineTo(rx + 55, 580);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+function drawClosedCloudPath(x, y, w, h) {
+  const rx = w * 0.5, ry = h * 0.5;
+  ctx.beginPath();
+  ctx.moveTo(x - rx * 0.85, y + ry * 0.45);
+  ctx.quadraticCurveTo(x - rx * 1.05, y - ry * 0.25, x - rx * 0.52, y - ry * 0.45);
+  ctx.quadraticCurveTo(x - rx * 0.35, y - ry * 1.15, x + rx * 0.06, y - ry * 0.95);
+  ctx.quadraticCurveTo(x + rx * 0.55, y - ry * 1.1, x + rx * 0.68, y - ry * 0.35);
+  ctx.quadraticCurveTo(x + rx * 1.08, y - ry * 0.1, x + rx * 0.88, y + ry * 0.45);
+  ctx.closePath();
+}
+
+function drawLayeredClouds(scroll) {
+  const clouds = [
+    { baseX: 110, y: 88, w: 142, h: 46, alpha: 0.82 },
+    { baseX: 350, y: 122, w: 174, h: 52, alpha: 0.68 },
+    { baseX: 575, y: 76, w: 124, h: 42, alpha: 0.76 }
+  ];
+  const span = W + 240;
+  for (const c of clouds) {
+    const x = (((c.baseX - scroll * 0.18) % span) + span) % span - 120;
+    ctx.save();
+    ctx.globalAlpha = c.alpha;
+    const grad = ctx.createLinearGradient(0, c.y - c.h * 0.6, 0, c.y + c.h * 0.4);
+    grad.addColorStop(0, "#ffffff");
+    grad.addColorStop(1, "#d9eef8");
+    ctx.fillStyle = grad;
+    drawClosedCloudPath(x, c.y, c.w, c.h);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawSmoothWaveLayer(scroll, speed, baseY, freq, amp, color, step = 6) {
+  const period = (Math.PI * 2) / freq;
+  const phase = ((scroll * speed) % period + period) % period;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(0, 452);
+  const pts = [];
+  for (let x = -step; x <= W + step * 2; x += step) {
+    const wx = (x + phase) * freq;
+    const y = baseY - Math.sin(wx) * amp - Math.sin(wx * 2.0 + 0.7) * (amp * 0.22);
+    pts.push({ x, y });
+  }
+  ctx.lineTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length - 1; i++) {
+    const midX = (pts[i].x + pts[i + 1].x) * 0.5;
+    const midY = (pts[i].y + pts[i + 1].y) * 0.5;
+    ctx.quadraticCurveTo(pts[i].x, pts[i].y, midX, midY);
+  }
+  const last = pts[pts.length - 1];
+  ctx.lineTo(last.x, last.y);
+  ctx.lineTo(W, 452);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawGardenFence(scroll = 0) {
+  ctx.fillStyle = "#c7aa86";
+  ctx.fillRect(0, 386, W, 10);
+  ctx.fillRect(0, 434, W, 10);
+  const span = W + 64;
+  for (let i = 0; i < Math.ceil(span / 52) + 1; i++) {
+    const x = (((i * 52 - scroll * 0.9) % span) + span) % span - 32;
+    const pGrad = ctx.createLinearGradient(x, 0, x + 32, 0);
+    pGrad.addColorStop(0, "#d4ba98");
+    pGrad.addColorStop(0.5, "#edd8ba");
+    pGrad.addColorStop(1, "#b89b76");
+    ctx.fillStyle = pGrad;
+    ctx.beginPath();
+    ctx.roundRect(x, 366, 32, 92, [12, 12, 2, 2]);
+    ctx.fill();
+  }
+}
+
+function drawForegroundGround(scroll) {
+  const grassGrad = ctx.createLinearGradient(0, 444, 0, 526);
+  grassGrad.addColorStop(0, "#6eb352");
+  grassGrad.addColorStop(1, "#55993f");
+  ctx.fillStyle = grassGrad;
+  ctx.fillRect(0, 444, W, 86);
+
+  const dirtGrad = ctx.createLinearGradient(0, 526, 0, H);
+  dirtGrad.addColorStop(0, "#c8aa86");
+  dirtGrad.addColorStop(0.32, "#8e7356");
+  dirtGrad.addColorStop(1, "#6b5540");
+  ctx.fillStyle = dirtGrad;
+  ctx.fillRect(0, 526, W, H - 526);
+
+  for (const f of fernClusters) {
+    const fx = (((f.x - scroll * 1.15) % (W + 140)) + (W + 140)) % (W + 140) - 70;
+    const fy = Math.min(508, f.y);
+    for (let k = 0; k < f.fronds; k++) {
+      const ang = -Math.PI * 0.86 + (k / Math.max(1, f.fronds - 1)) * Math.PI * 0.72;
+      const len = (18 + (k % 2) * 6) * f.scale;
+      const tipX = fx + Math.cos(ang) * len;
+      const tipY = fy + Math.sin(ang) * len * 0.62;
+      ctx.strokeStyle = k % 2 === 0 ? "#4c9646" : "#6bb856";
+      ctx.lineWidth = 2.0 * f.scale;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(fx, fy);
+      ctx.quadraticCurveTo(fx + Math.cos(ang) * len * 0.5, fy - 8 * f.scale, tipX, tipY);
+      ctx.stroke();
+    }
+  }
+
+  for (const w of wildflowers) {
+    const wx = (((w.x - scroll * 1.35) % (W + 60)) + (W + 60)) % (W + 60) - 30;
+    ctx.strokeStyle = "#488f3d";
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.moveTo(wx, w.y + 7); ctx.lineTo(wx, w.y);
+    ctx.stroke();
+    ctx.fillStyle = w.color;
+    ctx.beginPath();
+    ctx.arc(wx, w.y, w.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawRecycledBackdrop(t, scroll = 0) {
+  drawSunAndRays(scroll);
+  drawLayeredClouds(scroll);
+  drawSmoothWaveLayer(scroll, 0.35, 354, 0.0087266, 22, "#6ca38f", 6);
+  drawSmoothWaveLayer(scroll, 0.62, 386, 0.0174533, 14, "#48855d", 6);
+  drawGardenFence(scroll);
+  drawForegroundGround(scroll);
+  for (const m of dustMotes) {
+    const mx = (((m.x - scroll * 0.4) % W) + W) % W;
+    ctx.fillStyle = "rgba(255, 252, 232, 0.22)";
+    ctx.beginPath();
+    ctx.arc(mx, m.y, m.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawTaperStripe(baseX, baseY, length, thickness, dir, rot = 0, color = "#2f2420") {
+  ctx.save();
+  ctx.translate(baseX, baseY);
+  ctx.rotate(rot);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  if (dir > 0) {
+    ctx.moveTo(-length * 0.5, -thickness * 0.5);
+    ctx.quadraticCurveTo(length * 0.08, -thickness * 0.15, length * 0.48, thickness * 0.02);
+    ctx.lineTo(length * 0.38, thickness * 0.22);
+    ctx.quadraticCurveTo(0, thickness * 0.35, -length * 0.5, thickness * 0.5);
+  } else {
+    ctx.moveTo(length * 0.5, -thickness * 0.5);
+    ctx.quadraticCurveTo(-length * 0.08, -thickness * 0.15, -length * 0.48, thickness * 0.02);
+    ctx.lineTo(-length * 0.38, thickness * 0.22);
+    ctx.quadraticCurveTo(0, thickness * 0.35, length * 0.5, thickness * 0.5);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawDownTriangleStripe(x0, y0, baseW, height, tilt = 0, color = "#2f2420") {
+  ctx.save();
+  ctx.translate(x0, y0);
+  ctx.rotate(tilt);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(-baseW * 0.5, 0);
+  ctx.lineTo(baseW * 0.5, 0);
+  ctx.lineTo(0, height);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawRoundedTriangleEar(cx, cy, baseW, height, innerColor, outerColor, tilt = 0) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(tilt);
+  ctx.fillStyle = outerColor;
+  ctx.beginPath();
+  ctx.moveTo(-baseW * 0.5, 0);
+  ctx.quadraticCurveTo(-baseW * 0.15, -height * 0.92, 0, -height);
+  ctx.quadraticCurveTo(baseW * 0.15, -height * 0.92, baseW * 0.5, 0);
+  ctx.quadraticCurveTo(0, 4, -baseW * 0.5, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = innerColor;
+  ctx.beginPath();
+  ctx.moveTo(-baseW * 0.28, -2);
+  ctx.quadraticCurveTo(-baseW * 0.07, -height * 0.66, 0, -height * 0.72);
+  ctx.quadraticCurveTo(baseW * 0.07, -height * 0.66, baseW * 0.28, -2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawRoundToenails(points, r = 1.05) {
+  for (const p of points) {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawGreyStripedCat(x, y, scale, t, opts = {}) {
+  const purr = !!opts.purr;
+  const barking = !!opts.barking;
+  const lickingPaw = !!opts.lickingPaw;
+  const pawDetail = !!opts.pawDetail;
+  const lickingFur = !!opts.lickingFur;
+  const scratchingDog = !!opts.scratchingDog;
+  const midTorsoLeg = !!opts.midTorsoLeg;
+  const seated = opts.seated !== false;
+  const facing = opts.facing || 1;
+  const legPeek = opts.legPeek || 0;
+  const fur = "#9fa4b0";
+  const stripe = "#4e5361";
+  const purrBounce = purr ? -Math.abs(Math.sin(t * 0.11)) * 3.0 : 0;
+
+  ctx.save();
+  ctx.translate(x, y + purrBounce);
+  ctx.scale(scale * facing, scale);
+
+  const tailSpeed = 0.065;
+  const sway = Math.sin(t * tailSpeed) * 10;
+  const swayMid = Math.sin(t * tailSpeed - 0.5) * 14;
+  const swayTip = Math.sin(t * tailSpeed - 0.95) * 18;
+  const tailBaseY = seated ? 26 : 0;
+
+  const tP0 = { x: -16, y: 4 + tailBaseY };
+  const tP1 = { x: -56 + sway * 0.45, y: -16 + tailBaseY };
+  const tP2 = { x: -64 + swayMid * 0.65, y: -44 + tailBaseY };
+  const tP3 = { x: -52 + swayTip * 0.8, y: -66 + tailBaseY };
+
+  function bezierPt(p0, p1, p2, p3, u) {
+    const inv = 1 - u;
+    return {
+      x: inv*inv*inv*p0.x + 3*inv*inv*u*p1.x + 3*inv*u*u*p2.x + u*u*u*p3.x,
+      y: inv*inv*inv*p0.y + 3*inv*inv*u*p1.y + 3*inv*u*u*p2.y + u*u*u*p3.y
+    };
+  }
+
+  const samples = 36;
+  const pts = [];
+  for (let i = 0; i <= samples; i++) pts.push(bezierPt(tP0, tP1, tP2, tP3, i / samples));
+
+  ctx.strokeStyle = fur;
+  ctx.lineWidth = 10.5;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.stroke();
+
+  for (let i = 1; i <= 6; i++) {
+    const u = i / 7;
+    const pt = bezierPt(tP0, tP1, tP2, tP3, u);
+    const next = bezierPt(tP0, tP1, tP2, tP3, Math.min(1, u + 0.04));
+    const ang = Math.atan2(next.y - pt.y, next.x - pt.x) + Math.PI / 2;
+    drawTaperStripe(pt.x, pt.y, 10.5, 6.0 - i * 0.25, i % 2 === 0 ? 1 : -1, ang, stripe);
+  }
+
+  const catLean = -0.065 * facing;
+  ctx.save();
+  if (seated) {
+    ctx.translate(0, 6);
+    ctx.rotate(-Math.PI / 2 + catLean);
+  } else {
+    ctx.translate(0, 6);
+    ctx.rotate(catLean);
+  }
+
+  ctx.fillStyle = fur;
+  ctx.beginPath();
+  ctx.roundRect(-34, -18, 64, 36, 16);
+  ctx.fill();
+  drawDownTriangleStripe(-18, -18, 8, 28, -0.04, stripe);
+  drawDownTriangleStripe(-4,  -18, 9, 30,  0.0,  stripe);
+  drawDownTriangleStripe(10,  -18, 8, 28,  0.04, stripe);
+
+  if (scratchingDog) {
+    const reach = 54 + Math.sin(t * 0.55) * 14;
+    const swY = -4 + Math.cos(t * 0.55) * 8;
+    ctx.strokeStyle = fur;
+    ctx.lineWidth = 11;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(22, -4);
+    ctx.lineTo(reach, swY);
+    ctx.stroke();
+    ctx.strokeStyle = "#fff7e4";
+    ctx.lineWidth = 2.4;
+    for (const dy of [-4, 0, 4]) {
+      ctx.beginPath();
+      ctx.moveTo(reach, swY + dy);
+      ctx.lineTo(reach + 9, swY + dy - 2);
+      ctx.stroke();
+    }
+  }
+
+  const headTilt = lickingPaw ? 0.24 : (lickingFur ? 0.16 : 0);
+  ctx.save();
+  if (seated) {
+    ctx.translate(25, 4);
+    ctx.rotate(Math.PI / 2 - catLean + headTilt);
+  } else {
+    ctx.translate(14, -10);
+    ctx.rotate(-catLean + headTilt);
+  }
+
+  ctx.fillStyle = fur;
+  ctx.beginPath();
+  ctx.arc(0, -18, 24, 0, Math.PI * 2);
+  ctx.fill();
+
+  drawRoundedTriangleEar(-11, -34, 16, 20, "#d7dce6", fur, -0.16);
+  drawRoundedTriangleEar(11,  -34, 16, 20, "#d7dce6", fur,  0.16);
+
+  drawDownTriangleStripe(-8, -37, 5,   11, -0.02, stripe);
+  drawDownTriangleStripe(0,  -38, 5.5, 12,  0.0,  stripe);
+  drawDownTriangleStripe(8,  -37, 5,   11,  0.02, stripe);
+
+  ctx.fillStyle = "#d9dde6";
+  ctx.beginPath();
+  ctx.ellipse(0, -10, 13, 8.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  for (const ex of [-8.5, 8.5]) {
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(ex, -19, 5.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#3ca358";
+    ctx.beginPath();
+    ctx.arc(ex + 0.3, -19, 3.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#121713";
+    ctx.beginPath();
+    ctx.ellipse(ex + 0.3, -19, 1.15, 3.1, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(ex - 1.3, -21, 1.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (barking || scratchingDog) {
+    ctx.strokeStyle = "#eb789b";
+    ctx.lineWidth = 1.9;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(0, -7.8); ctx.lineTo(0, -11.6);
+    ctx.moveTo(0, -7.8); ctx.lineTo(3.6, -5.7);
+    ctx.moveTo(0, -7.8); ctx.lineTo(-3.6, -5.7);
+    ctx.stroke();
+  } else {
+    ctx.strokeStyle = "#eb789b";
+    ctx.lineWidth = 1.9;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.arc(-3.6, -9.5, 3.8, 0.15, Math.PI * 0.85);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(3.6, -9.5, 3.8, Math.PI * 0.15, Math.PI - 0.15);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = stripe;
+  ctx.beginPath();
+  ctx.arc(0, -13, 3.0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = "#f2f5fa";
+  ctx.lineWidth = 1.25;
+  ctx.beginPath();
+  ctx.moveTo(-12, -13); ctx.lineTo(-30, -16);
+  ctx.moveTo(-12, -10); ctx.lineTo(-30, -8);
+  ctx.moveTo(12, -13);  ctx.lineTo(30, -16);
+  ctx.moveTo(12, -10);  ctx.lineTo(30, -8);
+  ctx.stroke();
+
+  if (lickingPaw || lickingFur) {
+    const ext = 0.6 + Math.abs(Math.sin(t * 0.24)) * 0.65;
+    ctx.fillStyle = "#ff8aa8";
+    ctx.beginPath();
+    ctx.ellipse(2, -5 + ext * 4, 4.5, 6.2 * ext, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+  ctx.restore();
+
+  if (seated) {
+    ctx.strokeStyle = fur;
+    ctx.lineWidth = 12;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    const legEnd = legPeek > 0 ? legPeek : 36;
+    ctx.beginPath();
+    ctx.moveTo(0, 36);
+    ctx.lineTo(legEnd, 36);
+    ctx.stroke();
+
+    ctx.fillStyle = "#f5f7fb";
+    drawRoundToenails([
+      { x: legEnd + 2.0, y: 33.5 },
+      { x: legEnd + 3.4, y: 36.0 },
+      { x: legEnd + 2.0, y: 38.5 }
+    ], 1.05);
+
+    if (lickingPaw) {
+      const lift = Math.sin(t * 0.24) * 4;
+      const tipX = 14;
+      const tipY = -30 + lift;
+      ctx.strokeStyle = fur;
+      ctx.lineWidth = 9.5;
+      ctx.beginPath();
+      ctx.moveTo(8, -14);
+      ctx.quadraticCurveTo(18, -22 + lift, tipX, tipY);
+      ctx.stroke();
+
+      ctx.fillStyle = "#f5f7fb";
+      drawRoundToenails([
+        { x: tipX - 2.3, y: tipY - 2.0 },
+        { x: tipX,       y: tipY - 3.4 },
+        { x: tipX + 2.3, y: tipY - 2.0 }
+      ], 1.0);
+    }
+  } else {
+    for (const [lx, flip] of [[-16, 1], [15, -1]]) {
+      ctx.fillStyle = fur;
+      ctx.beginPath();
+      ctx.roundRect(lx - 9, 18, 18, 26, [8, 8, 9, 9]);
+      ctx.fill();
+      drawTaperStripe(lx, 25, 17, 5, flip, 0, stripe);
+      drawTaperStripe(lx, 36, 17, 5, -flip, 0, stripe);
+    }
+  }
+
+  if (midTorsoLeg) {
+    const legPulse = Math.sin(t * 0.22) * 0.9;
+    ctx.save();
+    ctx.translate(10, 4);
+    ctx.rotate(Math.PI / 4);
+    ctx.strokeStyle = fur;
+    ctx.lineWidth = 10;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(14, legPulse);
+    ctx.stroke();
+    ctx.fillStyle = "#f5f7fb";
+    drawRoundToenails([
+      { x: 16.2, y: -2.2 + legPulse },
+      { x: 17.5, y:  0.0 + legPulse },
+      { x: 16.2, y:  2.2 + legPulse }
+    ], 1.0);
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+function drawSpottedDog(x, y, scale, t, opts = {}) {
+  const barking = !!opts.barking;
+  const barkWaves = opts.barkWaves !== false;
+  const scratchingFleas = !!opts.scratchingFleas;
+  const fleas = !!opts.fleas;
+  const lickingWounds = !!opts.lickingWounds;
+  const headDropWounds = !!opts.headDropWounds;
+  const seated = opts.seated !== false;
+  const lowerSeatedTail = !!opts.lowerSeatedTail;
+  const wavingTail = opts.wavingTail !== false;
+  const lickingLeg = !!opts.lickingLeg;
+  const midTorsoLeg = !!opts.midTorsoLeg;
+  const headOnTop = !!opts.headOnTop;
+  const facing = opts.facing || 1;
+  const legPeek = opts.legPeek || 0;
+  const woundOnRightArm = !!opts.woundOnRightArm;
+  const darkBrown = "#6b442a";
+  const medBrown = "#c99265";
+  const barkBob = barking ? -Math.abs(Math.sin(t * 0.34)) * 3.5 : 0;
+
+  ctx.save();
+  ctx.translate(x, y + barkBob);
+  ctx.scale(scale * facing, scale);
+
+  // Rigid wagging tail raised back up to the rear/haunch junction, base anchored inside torso
+  const wagAngle = Math.sin(t * 0.32) * (wavingTail ? 0.24 : 0.11);
+  ctx.save();
+  if (seated || lowerSeatedTail) {
+    ctx.translate(12, 24);
+    ctx.rotate(wagAngle);
+    ctx.strokeStyle = medBrown;
+    ctx.lineWidth = 10;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-10, 3);
+    ctx.bezierCurveTo(6, -1, 18, -6, 26, -11);
+    ctx.stroke();
+  } else {
+    ctx.translate(32, -4);
+    ctx.rotate(wagAngle);
+    ctx.strokeStyle = medBrown;
+    ctx.lineWidth = 10;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-10, 2);
+    ctx.bezierCurveTo(2, -4, 10, -11, 16, -21);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  const dogLean = 0.065 * facing;
+  ctx.save();
+  if (seated) {
+    ctx.translate(0, 6);
+    ctx.rotate(-Math.PI / 2 + dogLean);
+  } else {
+    ctx.translate(0, 0);
+    ctx.rotate(dogLean);
+  }
+
+  ctx.fillStyle = medBrown;
+  ctx.beginPath();
+  if (seated) {
+    ctx.roundRect(-34, -18, 64, 36, 16);
+  } else {
+    ctx.roundRect(-38, -18, 78, 40, 19);
+  }
+  ctx.fill();
+
+  ctx.fillStyle = darkBrown;
+  if (seated) {
+    ctx.beginPath();
+    ctx.ellipse(-10, 7, 13, 10, -0.15, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.beginPath();
+    ctx.ellipse(15, -7, 14, 11, -0.2, 0, Math.PI * 2);
+    ctx.ellipse(-14, 8, 9, 7, 0.25, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const headDropY = headDropWounds ? 10 : 0;
+  const headRot = headDropWounds ? -0.25 : 0;
+  ctx.save();
+  if (seated) {
+    ctx.translate(25, 4 + headDropY);
+    ctx.rotate(Math.PI / 2 - dogLean + headRot);
+  } else {
+    ctx.translate(-28, -22 + headDropY);
+    ctx.rotate(-dogLean + headRot);
+  }
+
+  ctx.fillStyle = medBrown;
+  ctx.beginPath();
+  ctx.arc(0, -18, 24, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = darkBrown;
+  ctx.beginPath();
+  ctx.ellipse(-6, -23, 11.5, 10.5, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#e8c5a5";
+  ctx.beginPath();
+  ctx.roundRect(-32, -20, 26, 17, 8);
+  ctx.fill();
+  ctx.fillStyle = darkBrown;
+  ctx.beginPath();
+  ctx.arc(-31, -16, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = darkBrown;
+  for (const [dx, dy] of [[-22.5, -14.2], [-17.5, -11.6], [-22.5, -9.4]]) {
+    ctx.beginPath();
+    ctx.arc(dx, dy, 1.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.strokeStyle = "#161414";
+  ctx.lineWidth = 3.2;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(-17, -30); ctx.lineTo(-3, -34.5);
+  ctx.stroke();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(-7, -23, 5.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#1d1512";
+  ctx.beginPath();
+  ctx.arc(-8, -23, 3.1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(-9.4, -24.5, 1.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (barking) {
+    ctx.fillStyle = "#d93b5c";
+    ctx.beginPath();
+    ctx.roundRect(-27, -7, 24, 15, 6);
+    ctx.fill();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.moveTo(-25, -7); ctx.lineTo(-22, -1); ctx.lineTo(-19, -7);
+    ctx.moveTo(-14, -7); ctx.lineTo(-11, 0);  ctx.lineTo(-8, -7);
+    ctx.moveTo(-21, 8);  ctx.lineTo(-18, 2);  ctx.lineTo(-15, 8);
+    ctx.moveTo(-10, 8);  ctx.lineTo(-7, 2);   ctx.lineTo(-4, 8);
+    ctx.closePath();
+    ctx.fill();
+
+    if (barkWaves) {
+      ctx.strokeStyle = "rgba(255, 232, 130, 0.92)";
+      ctx.lineWidth = 3.2;
+      for (let i = 0; i < 3; i++) {
+        const r = 8 + i * 9 + ((t * 0.45) % 8);
+        ctx.beginPath();
+        ctx.arc(-30, -15, r, Math.PI * 0.72, Math.PI * 1.28);
+        ctx.stroke();
+      }
+    }
+  } else if (lickingWounds) {
+    ctx.fillStyle = "#ff8aa8";
+    ctx.beginPath();
+    ctx.ellipse(-28, -1 + Math.sin(t * 0.25) * 3, 7, 4, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (!headOnTop) {
+    ctx.fillStyle = darkBrown;
+    ctx.beginPath();
+    ctx.ellipse(19, -9, 9, 19, -0.52, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+  ctx.restore();
+
+  if (seated) {
+    ctx.strokeStyle = medBrown;
+    ctx.lineWidth = 12;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    const legEnd = legPeek > 0 ? legPeek : 36;
+    ctx.beginPath();
+    ctx.moveTo(0, 36);
+    ctx.lineTo(-legEnd, 36);
+    ctx.stroke();
+
+    ctx.fillStyle = "#211915";
+    drawRoundToenails([
+      { x: -legEnd - 2.0, y: 33.5 },
+      { x: -legEnd - 3.4, y: 36.0 },
+      { x: -legEnd - 2.0, y: 38.5 }
+    ], 1.05);
+  } else {
+    ctx.fillStyle = medBrown;
+    ctx.beginPath();
+    ctx.roundRect(-27, 18, 14, 26, 7);
+    ctx.roundRect(16, 18, 14, 26, 7);
+    ctx.fill();
+  }
+
+  if (fleas) {
+    ctx.fillStyle = "#231d1b";
+    for (let i = 0; i < 5; i++) {
+      const fx = -28 + i * 14 + Math.sin(t * 0.25 + i * 1.7) * 5;
+      const fy = -20 + Math.cos(t * 0.22 + i * 2.1) * 7;
+      ctx.beginPath();
+      ctx.arc(fx, fy, 1.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  if (scratchingFleas) {
+    const sc = Math.sin(t * 0.55) * 6;
+    const shoulderY = seated ? -22 : -14;
+    ctx.strokeStyle = medBrown;
+    ctx.lineWidth = 8.5;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(-14, shoulderY);
+    ctx.quadraticCurveTo(-24, shoulderY + 12 - sc, -12, shoulderY + 26 - sc);
+    ctx.stroke();
+    ctx.fillStyle = "#211915";
+    drawRoundToenails([
+      { x: -14.2, y: shoulderY + 25.8 - sc },
+      { x: -12.0, y: shoulderY + 27.0 - sc },
+      { x: -9.8,  y: shoulderY + 25.8 - sc }
+    ], 1.0);
+    ctx.beginPath();
+    ctx.moveTo(14, shoulderY);
+    ctx.quadraticCurveTo(24, shoulderY + 12 + sc, 12, shoulderY + 26 + sc);
+    ctx.stroke();
+    ctx.fillStyle = "#211915";
+    drawRoundToenails([
+      { x: 9.8,  y: shoulderY + 25.8 + sc },
+      { x: 12.0, y: shoulderY + 27.0 + sc },
+      { x: 14.2, y: shoulderY + 25.8 + sc }
+    ], 1.0);
+  }
+
+  if (midTorsoLeg) {
+    const legPulse = Math.sin(t * 0.22) * 0.9;
+    ctx.save();
+    ctx.translate(-10, 4);
+    ctx.rotate(-Math.PI / 4);
+    ctx.strokeStyle = medBrown;
+    ctx.lineWidth = 10;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-14, legPulse);
+    ctx.stroke();
+    ctx.fillStyle = "#211915";
+    drawRoundToenails([
+      { x: -16.2, y: -2.2 + legPulse },
+      { x: -17.5, y:  0.0 + legPulse },
+      { x: -16.2, y:  2.2 + legPulse }
+    ], 1.0);
+    ctx.restore();
+  }
+
+  if (seated) {
+    ctx.save();
+    ctx.translate(0, 6);
+    ctx.rotate(-Math.PI / 2 + dogLean);
+    ctx.fillStyle = darkBrown;
+    ctx.beginPath();
+    ctx.ellipse(12, -7, 8, 6, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  if (lickingLeg) {
+    const legPulse = Math.sin(t * 0.22) * 1.2;
+    ctx.strokeStyle = medBrown;
+    ctx.lineWidth = 10.5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-17, -20);
+    ctx.lineTo(-38, -20 + legPulse);
+    ctx.stroke();
+    ctx.fillStyle = "#211915";
+    drawRoundToenails([
+      { x: -39.5, y: -22.2 + legPulse },
+      { x: -41.0, y: -20.0 + legPulse },
+      { x: -39.5, y: -17.8 + legPulse }
+    ], 1.0);
+  }
+
+  if (woundOnRightArm) {
+    const lick = Math.sin(t * 0.25) * 3;
+    ctx.strokeStyle = medBrown;
+    ctx.lineWidth = 9;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(14, -15);
+    ctx.quadraticCurveTo(22, -20 + lick, 16, -32 + lick);
+    ctx.stroke();
+    ctx.fillStyle = "#211915";
+    drawRoundToenails([
+      { x: 13.7, y: -34.0 + lick },
+      { x: 16.0, y: -35.4 + lick },
+      { x: 18.3, y: -34.0 + lick }
+    ], 1.0);
+  }
+
+  if (headOnTop) {
+    ctx.save();
+    if (seated) {
+      ctx.translate(0, 6);
+      ctx.rotate(-Math.PI / 2 + dogLean);
+    } else {
+      ctx.translate(0, 0);
+      ctx.rotate(dogLean);
+    }
+    const headDropY = headDropWounds ? 10 : 0;
+    const headRot = headDropWounds ? -0.25 : 0;
+    ctx.save();
+    if (seated) {
+      ctx.translate(25, 4 + headDropY);
+      ctx.rotate(Math.PI / 2 - dogLean + headRot);
+    } else {
+      ctx.translate(-28, -22 + headDropY);
+      ctx.rotate(-dogLean + headRot);
+    }
+
+    ctx.fillStyle = medBrown;
+    ctx.beginPath();
+    ctx.arc(0, -18, 24, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = darkBrown;
+    ctx.beginPath();
+    ctx.ellipse(-6, -23, 11.5, 10.5, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#e8c5a5";
+    ctx.beginPath();
+    ctx.roundRect(-32, -20, 26, 17, 8);
+    ctx.fill();
+    ctx.fillStyle = darkBrown;
+    ctx.beginPath();
+    ctx.arc(-31, -16, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = darkBrown;
+    for (const [dx, dy] of [[-22.5, -14.2], [-17.5, -11.6], [-22.5, -9.4]]) {
+      ctx.beginPath();
+      ctx.arc(dx, dy, 1.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.strokeStyle = "#161414";
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-17, -30); ctx.lineTo(-3, -34.5);
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(-7, -23, 5.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#1d1512";
+    ctx.beginPath();
+    ctx.arc(-8, -23, 3.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(-9.4, -24.5, 1.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (barking) {
+      ctx.fillStyle = "#d93b5c";
+      ctx.beginPath();
+      ctx.roundRect(-27, -7, 24, 15, 6);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.moveTo(-25, -7); ctx.lineTo(-22, -1); ctx.lineTo(-19, -7);
+      ctx.moveTo(-14, -7); ctx.lineTo(-11, 0);  ctx.lineTo(-8, -7);
+      ctx.moveTo(-21, 8);  ctx.lineTo(-18, 2);  ctx.lineTo(-15, 8);
+      ctx.moveTo(-10, 8);  ctx.lineTo(-7, 2);   ctx.lineTo(-4, 8);
+      ctx.closePath();
+      ctx.fill();
+
+      if (barkWaves) {
+        ctx.strokeStyle = "rgba(255, 232, 130, 0.92)";
+        ctx.lineWidth = 3.2;
+        for (let i = 0; i < 3; i++) {
+          const r = 8 + i * 9 + ((t * 0.45) % 8);
+          ctx.beginPath();
+          ctx.arc(-30, -15, r, Math.PI * 0.72, Math.PI * 1.28);
+          ctx.stroke();
+        }
+      }
+    } else if (lickingWounds) {
+      ctx.fillStyle = "#ff8aa8";
+      ctx.beginPath();
+      ctx.ellipse(-28, -1 + Math.sin(t * 0.25) * 3, 7, 4, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = darkBrown;
+    ctx.beginPath();
+    ctx.ellipse(19, -9, 9, 19, -0.52, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawSoftHeart(x, y, size, alpha) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(x, y);
+  ctx.scale(size, size);
+  ctx.fillStyle = "#ff789f";
+  ctx.beginPath();
+  ctx.moveTo(0, 10);
+  ctx.bezierCurveTo(-16, -2, -14, -16, 0, -6);
+  ctx.bezierCurveTo(14, -16, 16, -2, 0, 10);
+  ctx.fill();
+  ctx.restore();
+}
+
+const DOG_X = 225, DOG_Y = 528;
+const CAT_X = 495, CAT_Y = 528;
+
+const VIGNETTES = [
+  {
+    num: 1, time: "0:00:00",
+    spokenText: "The dog with fleas is scratching.",
+    lyrics: `The dog with fleas <span class="grammar-tag">is scratching</span>.`,
+    render: (t) => {
+      drawRecycledBackdrop(t, 0);
+      drawSpottedDog(DOG_X, DOG_Y, 1.32, t, { seated: true, facing: -1, legPeek: 20, fleas: true, scratchingFleas: true, lowerSeatedTail: true, wavingTail: true, headOnTop: true });
+      drawGreyStripedCat(CAT_X, CAT_Y, 1.32, t, { seated: true, facing: -1, legPeek: 20, purr: true, midTorsoLeg: true });
+    }
+  },
+  {
+    num: 2, time: "0:00:04",
+    spokenText: "The cat is licking her fur.",
+    lyrics: `The cat <span class="grammar-tag">is licking</span> her fur.`,
+    render: (t) => {
+      drawRecycledBackdrop(t, 0);
+      drawSpottedDog(DOG_X, DOG_Y, 1.32, t, { seated: true, facing: -1, legPeek: 20, fleas: true, scratchingFleas: true, lowerSeatedTail: true, wavingTail: true, headOnTop: true });
+      drawGreyStripedCat(CAT_X, CAT_Y, 1.32, t, { seated: true, facing: -1, legPeek: 20, lickingPaw: true, lickingFur: true, midTorsoLeg: true });
+      drawSoftHeart(CAT_X, 405 - ((t * 0.5) % 20), 1.15, 0.85);
+    }
+  },
+  {
+    num: 3, time: "0:00:08",
+    spokenText: "Now the dog is barking.",
+    lyrics: `Now the dog <span class="grammar-tag">is barking</span>.`,
+    render: (t) => {
+      drawRecycledBackdrop(t, 0);
+      drawSpottedDog(DOG_X, DOG_Y, 1.28, t, { seated: false, facing: -1, barking: true, fleas: true });
+      drawGreyStripedCat(CAT_X, CAT_Y, 1.32, t, { seated: false, facing: -1, barking: true });
+    }
+  },
+  {
+    num: 4, time: "0:00:12",
+    spokenText: "Now the dog is chasing the cat.",
+    lyrics: `Now the dog <span class="grammar-tag">is chasing</span> the cat.`,
+    render: (t, p) => {
+      const scroll = (t * 6.5) % 1600;
+      drawRecycledBackdrop(t, scroll);
+      const hop = Math.abs(Math.sin(t * 0.32)) * 18;
+      drawSpottedDog(DOG_X + 35 + Math.sin(t * 0.12) * 20, DOG_Y - hop * 0.8, 1.3, t, { seated: false, facing: -1, barking: true });
+      drawGreyStripedCat(CAT_X + 35 + Math.sin(t * 0.12) * 24, CAT_Y - hop, 1.3, t, { seated: false, facing: 1, barking: true });
+    }
+  },
+  {
+    num: 5, time: "0:00:16",
+    spokenText: "The cat is scratching the dog.",
+    lyrics: `The cat <span class="grammar-tag">is scratching</span> the dog.`,
+    render: (t) => {
+      drawRecycledBackdrop(t, 0);
+      const jitter = Math.sin(t * 0.65) * 5;
+      drawSpottedDog(DOG_X + 75 - jitter, DOG_Y, 1.28, t, { seated: false, facing: -1, barking: true, barkWaves: false });
+      drawGreyStripedCat(CAT_X - 65 + jitter, CAT_Y - 4, 1.34, t, { seated: false, facing: -1, scratchingDog: true, barking: true });
+    }
+  },
+  {
+    num: 6, time: "0:00:20",
+    spokenText: "They aren't fighting now.",
+    lyrics: `They <span class="grammar-tag">aren't fighting</span> now.`,
+    render: (t) => {
+      drawRecycledBackdrop(t, 0);
+      drawSpottedDog(DOG_X, DOG_Y, 1.32, t, { seated: true, facing: -1, legPeek: 20, barking: false, lowerSeatedTail: true, wavingTail: true, headOnTop: true, midTorsoLeg: true });
+      drawGreyStripedCat(CAT_X, CAT_Y, 1.32, t, { seated: true, facing: -1, legPeek: 20, purr: true, midTorsoLeg: true });
+      drawSoftHeart(360, 405 - ((t * 0.5) % 22), 1.35, 0.92);
+    }
+  },
+  {
+    num: 7, time: "0:00:24",
+    spokenText: "Now the dog is licking his wounds.",
+    lyrics: `Now the dog <span class="grammar-tag">is licking</span> his wounds.`,
+    render: (t) => {
+      drawRecycledBackdrop(t, 0);
+      drawSpottedDog(DOG_X, DOG_Y, 1.32, t, { seated: true, facing: -1, legPeek: 20, lickingWounds: true, woundOnRightArm: true, lickingLeg: true, lowerSeatedTail: true, wavingTail: true, headOnTop: true, midTorsoLeg: true });
+      drawGreyStripedCat(CAT_X, CAT_Y, 1.32, t, { seated: true, facing: -1, legPeek: 20, purr: true, midTorsoLeg: true });
+    }
+  },
+  {
+    num: 8, time: "0:00:28",
+    spokenText: "The cat is licking her paws.",
+    lyrics: `The cat <span class="grammar-tag">is licking</span> her paws.`,
+    render: (t) => {
+      drawRecycledBackdrop(t, 0);
+      drawSpottedDog(DOG_X, DOG_Y, 1.32, t, { seated: true, facing: -1, legPeek: 20, lickingWounds: true, lickingLeg: true, lowerSeatedTail: true, wavingTail: true, headOnTop: true, midTorsoLeg: true });
+      drawGreyStripedCat(CAT_X, CAT_Y, 1.32, t, { seated: true, facing: -1, legPeek: 20, lickingPaw: true, pawDetail: true, purr: true, midTorsoLeg: true });
+      drawSoftHeart(CAT_X, 402 - ((t * 0.5) % 20), 1.2, 0.9);
+    }
+  }
+];
+
+function timeToSeconds(s) {
+  const m = /^(\d+):(\d{2}):(\d{2})$/.exec(String(s).trim());
+  if (!m) return 0;
+  return (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]);
+}
+VIGNETTES.forEach(v => { v.start = timeToSeconds(v.time); });
+
+let currentScene = 0, tick = 0, started = false, isPlaying = false;
+let audioReady = false, audioError = false, useTtsFallback = false;
+let lastSpokenScene = -1, simTime = 0, lastFrameMs = performance.now();
+let ttsTimer = null, preferredVoice = null;
+
+const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+
+function pickFemaleEnglishVoice() {
+  if (!ttsSupported) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  const femalePattern = /(aria|jenny|zira|samantha|karen|victoria|moira|tessa|susan|hazel|serena|fiona|libby|sonia|emma|olivia|clara|allison|ava|female|woman|google uk english female)/i;
+  const malePattern = /(david|mark|daniel|george|james|ryan|guy|eric|male|man|google uk english male)/i;
+  preferredVoice =
+    voices.find(v => /^en(-|_)/i.test(v.lang) && femalePattern.test(v.name)) ||
+    voices.find(v => /en(-|_)?(US|GB|AU)/i.test(v.lang) && !malePattern.test(v.name)) ||
+    voices.find(v => /^en(-|_)/i.test(v.lang)) || null;
+  return preferredVoice;
+}
+
+if (ttsSupported) {
+  if (typeof window.speechSynthesis.addEventListener === "function") {
+    window.speechSynthesis.addEventListener("voiceschanged", pickFemaleEnglishVoice);
+  }
+  pickFemaleEnglishVoice();
+}
+
+function stopSpeech() {
+  if (ttsTimer) { clearTimeout(ttsTimer); ttsTimer = null; }
+  if (!ttsSupported) return;
+  try { window.speechSynthesis.cancel(); } catch (e) {}
+}
+
+function speakScene(idx, force = false) {
+  if (!ttsSupported || !useTtsFallback || !started || !isPlaying || audio.muted) return;
+  if (!force && lastSpokenScene === idx) return;
+  const sc = VIGNETTES[idx];
+  if (!sc || !sc.spokenText) return;
+  lastSpokenScene = idx;
+  stopSpeech();
+  ttsTimer = setTimeout(() => {
+    if (!useTtsFallback || !started || !isPlaying || audio.muted) return;
+    try {
+      const utter = new SpeechSynthesisUtterance(sc.spokenText.trim());
+      const voice = preferredVoice || pickFemaleEnglishVoice();
+      if (voice) utter.voice = voice;
+      utter.lang = (voice && voice.lang) || "en-US";
+      utter.rate = 0.92;
+      window.speechSynthesis.speak(utter);
+    } catch (e) {}
+  }, 65);
+}
+
+function enableTtsFallback(speakNow = true) {
+  if (!ttsSupported) return;
+  useTtsFallback = true;
+  if (speakNow && started && isPlaying) speakScene(currentScene, true);
+}
+
+function tryPlayAudio() {
+  if (audioError) { enableTtsFallback(true); return; }
+  try {
+    const p = audio.play();
+    if (p && typeof p.catch === "function") p.catch(() => enableTtsFallback(true));
+  } catch (e) { enableTtsFallback(true); }
+}
+
+function getPlaybackTime() {
+  if (!useTtsFallback && audioReady && !audioError && isFinite(audio.currentTime) && !audio.paused) return audio.currentTime;
+  return simTime;
+}
+
+function getEffectiveDuration() {
+  return VIGNETTES[VIGNETTES.length - 1].start + 9;
+}
+
+function setScene(idx) {
+  currentScene = ((idx % VIGNETTES.length) + VIGNETTES.length) % VIGNETTES.length;
+  const sc = VIGNETTES[currentScene];
+  document.getElementById("captionText").innerHTML =
+    `<span class="scene-num">Scene ${sc.num}</span> <span class="lyric-highlight">${sc.lyrics}</span>`;
+}
+
+function jumpToScene(idx) {
+  const target = ((idx % VIGNETTES.length) + VIGNETTES.length) % VIGNETTES.length;
+  const sec = VIGNETTES[target].start;
+  simTime = sec;
+  lastSpokenScene = -1;
+  setScene(target);
+  if (!useTtsFallback && audioReady && !audioError) {
+    try { audio.currentTime = sec; } catch (e) {}
+  }
+  if (started && isPlaying && useTtsFallback) speakScene(target, true);
+}
+
+function syncSceneWithAudio() {
+  if (!started || !isPlaying) return;
+  const cur = getPlaybackTime();
+  let matched = 0;
+  for (let i = 0; i < VIGNETTES.length; i++) {
+    if (cur >= VIGNETTES[i].start) matched = i;
+  }
+  if (matched !== currentScene) {
+    setScene(matched);
+    if (useTtsFallback) speakScene(matched);
+  }
+}
+
+function updateHud() {
+  const pct = Math.min(100, (getPlaybackTime() / getEffectiveDuration()) * 100);
+  document.getElementById("timerFill").style.width = pct + "%";
+}
+
+function syncPlayPauseButton() {
+  const btn = document.getElementById("playPauseBtn");
+  if (!started) btn.textContent = "▶ Start";
+  else if (!isPlaying) btn.textContent = "▶ Resume";
+  else btn.textContent = "❚❚ Pause";
+}
+
+function startExperience() {
+  started = true; isPlaying = true; simTime = 0; lastSpokenScene = -1;
+  lastFrameMs = performance.now();
+  document.getElementById("startOverlay").classList.add("hidden");
+  setScene(0);
+  try { audio.currentTime = 0; } catch (e) {}
+  tryPlayAudio();
+  if (useTtsFallback) speakScene(0, true);
+  syncPlayPauseButton();
+}
+
+function togglePlayPause() {
+  if (!started) { startExperience(); return; }
+  isPlaying = !isPlaying;
+  if (isPlaying) {
+    lastFrameMs = performance.now();
+    if (useTtsFallback) speakScene(currentScene, true);
+    else tryPlayAudio();
+  } else {
+    try { audio.pause(); } catch (e) {}
+    stopSpeech();
+  }
+  syncPlayPauseButton();
+}
+
+function loop(now = performance.now()) {
+  const dt = Math.min(0.25, (now - lastFrameMs) / 1000);
+  lastFrameMs = now;
+  if (started && isPlaying) {
+    tick++;
+    if (useTtsFallback || !audioReady || audioError || audio.paused) simTime += dt;
+    else simTime = audio.currentTime;
+    if (simTime > getEffectiveDuration()) {
+      simTime = 0; lastSpokenScene = -1; setScene(0);
+      if (useTtsFallback && (!ttsSupported || !window.speechSynthesis.speaking)) {
+        speakScene(0, true);
+      }
+    }
+    syncSceneWithAudio();
+  } else if (!started) {
+    tick++;
+  }
+  const sc = VIGNETTES[currentScene];
+  const next = VIGNETTES[currentScene + 1];
+  const span = next ? Math.max(0.5, next.start - sc.start) : 5;
+  const p = clamp01((getPlaybackTime() - sc.start) / span);
+  updateHud();
+  ctx.clearRect(0, 0, W, H);
+  sc.render(tick, p);
+  requestAnimationFrame(loop);
+}
+
+audio.addEventListener("canplay", () => { audioReady = true; audioError = false; useTtsFallback = false; });
+audio.addEventListener("error", () => { audioError = true; enableTtsFallback(true); });
+audio.addEventListener("abort", () => { audioError = true; enableTtsFallback(true); });
+audio.addEventListener("play", () => { useTtsFallback = false; stopSpeech(); isPlaying = true; syncPlayPauseButton(); });
+audio.addEventListener("pause", () => { if (!audio.seeking) { isPlaying = false; syncPlayPauseButton(); } });
+
+document.getElementById("startBtn").onclick = startExperience;
+document.getElementById("playPauseBtn").onclick = togglePlayPause;
+canvas.onclick = () => { if (started) togglePlayPause(); };
+document.getElementById("prevBtn").onclick = (e) => { e.preventDefault(); jumpToScene(currentScene - 1); };
+document.getElementById("nextBtn").onclick = (e) => { e.preventDefault(); jumpToScene(currentScene + 1); };
+document.getElementById("restartBtn").onclick = () => {
+  simTime = 0; lastSpokenScene = -1; setScene(0); started = true; isPlaying = true;
+  document.getElementById("startOverlay").classList.add("hidden");
+  try { audio.currentTime = 0; } catch (e) {}
+  tryPlayAudio();
+  if (useTtsFallback) speakScene(0, true);
+  syncPlayPauseButton();
+};
+document.getElementById("muteBtn").onclick = (e) => {
+  audio.muted = !audio.muted;
+  e.target.textContent = audio.muted ? "Muted" : "Audio";
+  e.target.classList.toggle("active-toggle", audio.muted);
+  if (audio.muted) stopSpeech();
+  else if (started && isPlaying && useTtsFallback) speakScene(currentScene, true);
+};
+document.getElementById("timerTrack").onclick = (e) => {
+  const dur = getEffectiveDuration();
+  const rect = e.currentTarget.getBoundingClientRect();
+  const sec = clamp01((e.clientX - rect.left) / rect.width) * dur;
+  simTime = sec;
+  if (!useTtsFallback) { try { audio.currentTime = sec; } catch (err) {} }
+  let matched = 0;
+  for (let i = 0; i < VIGNETTES.length; i++) { if (sec >= VIGNETTES[i].start) matched = i; }
+  const changed = matched !== currentScene;
+  setScene(matched);
+  if (changed && started && isPlaying && useTtsFallback) speakScene(matched, true);
+};
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Space") { e.preventDefault(); togglePlayPause(); }
+  if (e.key === "ArrowLeft") jumpToScene(currentScene - 1);
+  if (e.key === "ArrowRight") jumpToScene(currentScene + 1);
+});
+
+setScene(0);
+requestAnimationFrame(loop);
+</script>
+
+<script>
+(() => {
+  const style = document.createElement('style');
+  style.id = 'cover-text-flush-btn-style';
+  style.textContent = `
+    .start-overlay h1,
+    .start-overlay p:first-of-type {
+      text-align: center;
+    }
+    .start-overlay p:not(:first-of-type) {
+      box-sizing: border-box;
+      margin-left: auto;
+      margin-right: auto;
+      text-align: left;
+    }
+  `;
+  document.head.appendChild(style);
+
+  const syncTextWidthToBtn = () => {
+    document.querySelectorAll('.start-overlay').forEach((overlay) => {
+      const btn = overlay.querySelector('.start-btn');
+      if (!btn) return;
+
+      const btnWidth = btn.getBoundingClientRect().width;
+      if (!btnWidth) return;
+
+      overlay.querySelectorAll('p:not(:first-of-type)').forEach((el) => {
+        el.style.width = `${btnWidth}px`;
+        el.style.maxWidth = `${btnWidth}px`;
+      });
+    });
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', syncTextWidthToBtn, { once: true });
+  } else {
+    syncTextWidthToBtn();
+  }
+
+  window.addEventListener('resize', syncTextWidthToBtn);
+})();
+</script>
+
+
+</body>
+</html>

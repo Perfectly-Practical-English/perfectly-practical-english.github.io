@@ -1,0 +1,1568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 2 — Adjectives, Comparatives & Superlatives | The Elephant and His Quest</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0e0e18;
+    color: #f5eedf;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 10px 10px 28px;
+    gap: 10px;
+  }
+  .stage-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 720px;
+    aspect-ratio: 1;
+    border: 3px solid #6e567a;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.78);
+    background: #161626;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .start-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(18,18,30,0.92) 0%, rgba(26,21,41,0.94) 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 20px;
+    text-align: center;
+    z-index: 10;
+  }
+  .start-overlay.hidden { display: none; }
+  .start-overlay h1 {
+    font-size: clamp(18px, 4vw, 26px);
+    letter-spacing: 1px;
+    color: #f7cb7c;
+    text-shadow: 0 2px 0 #261830;
+  }
+  .start-overlay p {
+    font-size: 14px;
+    color: #e4d9ee;
+    max-width: 420px;
+    line-height: 1.5;
+  }
+  .start-btn {
+    background: #935782;
+    border: 2px solid #ecc0df;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 800;
+    padding: 13px 28px;
+    border-radius: 8px;
+    cursor: pointer;
+    min-width: 220px;
+  }
+  .start-btn:hover { background: #a66494; }
+  .caption-box {
+    position: absolute;
+    left: 10px; right: 10px; bottom: 8px;
+    height: calc(3 * 1.42em + 19px);
+    min-height: calc(3 * 1.42em + 19px);
+    background: #1f1b2b;
+    border: 2px solid #6e567a;
+    border-radius: 10px;
+    padding: 10px 12px 9px;
+    font-size: 15px;
+    line-height: 1.42;
+    color: #f7f0e2;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+    pointer-events: none;
+    z-index: 5;
+    overflow: hidden;
+  }
+  #captionText {
+    height: calc(3 * 1.42em);
+    min-height: calc(3 * 1.42em);
+    white-space: normal;
+    word-wrap: break-word;
+  }
+  .scene-num { color: #eabbe0; font-weight: 800; margin-right: 6px; }
+  .lyric-highlight { color: #ffe4ab; font-weight: 750; }
+  .grammar-tag {
+    color: #161626;
+    background: #f7cb7c;
+    padding: 0 4px;
+    border-radius: 4px;
+    font-weight: 900;
+  }
+  .timer-box {
+    width: 100%;
+    max-width: 720px;
+    background: #1f1b2b;
+    border: 2px solid #6e567a;
+    border-radius: 10px;
+    padding: 8px 14px;
+  }
+  .timer-track {
+    width: 100%;
+    height: 8px;
+    background: rgba(243,234,223,0.16);
+    border-radius: 999px;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .timer-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #e9a863, #f7cf7b);
+    transition: width 0.06s linear;
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0,1fr));
+    gap: 8px;
+    max-width: 720px;
+    width: 100%;
+  }
+  button {
+    background: #282337;
+    color: #f3ead8;
+    border: 2px solid #6e567a;
+    padding: 10px 6px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 46px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  button:hover { background: #3b314b; border-color: #b796b8; }
+  button.primary { background: #6a527e; border-color: #cfa9ce; }
+  button.active-toggle { background: #944e2b; border-color: #e9b06d; }
+  @media (max-width: 480px) {
+    .caption-box { font-size: 13px; }
+    button { font-size: 12.5px; min-height: 44px; }
+  }
+</style>
+</head>
+<body>
+<!-- Lesson 2 -->
+<div class="stage-wrapper">
+  <canvas id="stage" width="720" height="720"></canvas>
+  <div class="caption-box">
+    <div id="captionText"></div>
+  </div>
+  <div class="start-overlay" id="startOverlay">
+    <h1>THE ELEPHANT AND HIS QUEST</h1>
+    <p>Lesson 2. Adjectives, Comparatives, and Superlatives</p>
+    <p>An elephant had a banana. The banana was not small. The banana was very big. But the elephant wanted a bigger banana. He wanted the biggest banana in the jungle.</p>
+    <button class="start-btn" id="startBtn">▶ START</button>
+  </div>
+</div>
+
+<div class="timer-box">
+  <div class="timer-track" id="timerTrack">
+    <div class="timer-fill" id="timerFill"></div>
+  </div>
+</div>
+
+<div class="controls">
+  <button id="prevBtn">◀ Prev</button>
+  <button id="restartBtn">↺ Restart</button>
+  <button id="playPauseBtn" class="primary">▶ Start</button>
+  <button id="muteBtn">Audio</button>
+  <button id="nextBtn">Next ▶</button>
+</div>
+
+<audio id="bgm" preload="auto" src="Lesson_02_Adjectives.mp3"></audio>
+
+<script>
+const canvas = document.getElementById("stage");
+const ctx = canvas.getContext("2d");
+const W = 720, H = 720;
+const audio = document.getElementById("bgm");
+
+function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function easeInOut(t) { return t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2)/2; }
+function quadBezier(p0, p1, p2, t) {
+  const u = 1 - t;
+  return u * u * p0 + 2 * u * t * p1 + t * t * p2;
+}
+
+function hash2(x, y) {
+  const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+  return s - Math.floor(s);
+}
+
+const dustMotes = Array.from({ length: 24 }, (_, i) => ({
+  x: hash2(i, 1) * W,
+  y: hash2(i, 2) * 520,
+  r: 1.5 + hash2(i, 3) * 2.4,
+  spd: 0.14 + hash2(i, 4) * 0.3,
+  phase: hash2(i, 5) * Math.PI * 2
+}));
+
+const fernClusters = Array.from({ length: 18 }, (_, i) => ({
+  x: i * 58 + hash2(i, 9) * 22,
+  y: 454 + (i % 3) * 22,
+  scale: 0.72 + hash2(i, 10) * 0.45,
+  fronds: 5 + (i % 3)
+}));
+
+const wildflowers = Array.from({ length: 38 }, (_, i) => ({
+  x: i * 28 + hash2(i, 14) * 14,
+  y: 458 + hash2(i, 15) * 138,
+  color: ["#fff6b8", "#ffd9e6", "#ffe8b3", "#ffffff"][i % 4],
+  r: 2.8 + hash2(i, 16) * 2.2,
+  phase: hash2(i, 17) * Math.PI * 2
+}));
+
+function drawSunAndRays(t, scroll) {
+  const sunX = 590 - scroll * 0.04;
+  const sunY = 92;
+
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, 450);
+  skyGrad.addColorStop(0.0, "#3898d8");
+  skyGrad.addColorStop(0.45, "#72c5ee");
+  skyGrad.addColorStop(0.82, "#bee9f7");
+  skyGrad.addColorStop(1.0, "#e6f7ee");
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, W, 455);
+
+  const glow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 240);
+  glow.addColorStop(0, "rgba(255, 251, 222, 0.95)");
+  glow.addColorStop(0.3, "rgba(255, 238, 178, 0.42)");
+  glow.addColorStop(1, "rgba(255, 238, 178, 0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, 455);
+
+  ctx.fillStyle = "#fffdf0";
+  ctx.beginPath();
+  ctx.arc(sunX, sunY, 34, 0, Math.PI * 2);
+  ctx.fill();
+
+  for (let i = 0; i < 4; i++) {
+    const rx = 120 + i * 155 - scroll * 0.08;
+    const beam = ctx.createLinearGradient(rx, 0, rx + 130, 560);
+    beam.addColorStop(0, "rgba(255, 250, 224, 0.14)");
+    beam.addColorStop(0.7, "rgba(255, 250, 224, 0.04)");
+    beam.addColorStop(1, "rgba(255, 250, 224, 0)");
+    ctx.fillStyle = beam;
+    ctx.beginPath();
+    ctx.moveTo(rx - 26, 0);
+    ctx.lineTo(rx + 56, 0);
+    ctx.lineTo(rx + 185, 580);
+    ctx.lineTo(rx + 55, 580);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+function drawLayeredClouds(t, scroll) {
+  const clouds = [
+    { baseX: 90, y: 88, w: 136, h: 36, spd: 0.18, alpha: 0.78 },
+    { baseX: 330, y: 122, w: 168, h: 40, spd: 0.12, alpha: 0.65 },
+    { baseX: 540, y: 74, w: 114, h: 30, spd: 0.22, alpha: 0.72 }
+  ];
+  for (const c of clouds) {
+    const x = (((c.baseX - scroll * 0.12) % (W + 260)) + (W + 260)) % (W + 260) - 130;
+    ctx.save();
+    ctx.globalAlpha = c.alpha;
+    const grad = ctx.createLinearGradient(0, c.y - c.h, 0, c.y + c.h * 0.5);
+    grad.addColorStop(0, "#ffffff");
+    grad.addColorStop(1, "#d9eef8");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.ellipse(x, c.y, c.w * 0.45, c.h * 0.38, 0, 0, Math.PI * 2);
+    ctx.ellipse(x - c.w * 0.24, c.y + 4, c.w * 0.28, c.h * 0.28, 0, 0, Math.PI * 2);
+    ctx.ellipse(x + c.w * 0.26, c.y + 5, c.w * 0.3, c.h * 0.26, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawDistantJungle(t, scroll) {
+  ctx.fillStyle = "#6ca38f";
+  ctx.beginPath();
+  ctx.moveTo(0, 445);
+  for (let x = 0; x <= W + 24; x += 24) {
+    const wx = x + scroll * 0.16;
+    const y = 328 + Math.sin(wx * 0.009) * 32 + Math.cos(wx * 0.022) * 14;
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(W, 445);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#48855d";
+  ctx.beginPath();
+  ctx.moveTo(0, 450);
+  for (let x = 0; x <= W + 18; x += 18) {
+    const wx = x + scroll * 0.32;
+    const crown = Math.abs(Math.sin(wx * 0.03)) * 22 + Math.sin(wx * 0.012) * 14;
+    ctx.lineTo(x, 376 - crown);
+  }
+  ctx.lineTo(W, 450);
+  ctx.closePath();
+  ctx.fill();
+
+  const mist = ctx.createLinearGradient(0, 300, 0, 448);
+  mist.addColorStop(0, "rgba(214, 240, 228, 0)");
+  mist.addColorStop(1, "rgba(202, 234, 218, 0.42)");
+  ctx.fillStyle = mist;
+  ctx.fillRect(0, 300, W, 148);
+}
+
+function drawForegroundGround(t, scroll) {
+  const groundGrad = ctx.createLinearGradient(0, 435, 0, H);
+  groundGrad.addColorStop(0, "#6eb352");
+  groundGrad.addColorStop(0.32, "#599c43");
+  groundGrad.addColorStop(0.7, "#8e7356");
+  groundGrad.addColorStop(1, "#6b5540");
+  ctx.fillStyle = groundGrad;
+  ctx.fillRect(0, 435, W, H - 435);
+
+  const pathGrad = ctx.createLinearGradient(0, 492, 0, 604);
+  pathGrad.addColorStop(0, "#c8aa86");
+  pathGrad.addColorStop(0.5, "#d8be9b");
+  pathGrad.addColorStop(1, "#b3926d");
+  ctx.fillStyle = pathGrad;
+  ctx.beginPath();
+  ctx.moveTo(0, 504);
+  ctx.bezierCurveTo(210, 490, 480, 496, W, 510);
+  ctx.lineTo(W, 594);
+  ctx.bezierCurveTo(470, 610, 220, 600, 0, 584);
+  ctx.closePath();
+  ctx.fill();
+
+  for (const f of fernClusters) {
+    const fx = (((f.x - scroll * 0.65) % (W + 140)) + (W + 140)) % (W + 140) - 70;
+    for (let k = 0; k < f.fronds; k++) {
+      const ang = -Math.PI * 0.86 + (k / Math.max(1, f.fronds - 1)) * Math.PI * 0.72;
+      const len = (22 + (k % 2) * 8) * f.scale;
+      const tipX = fx + Math.cos(ang) * len;
+      const tipY = f.y + Math.sin(ang) * len * 0.62;
+      ctx.strokeStyle = k % 2 === 0 ? "#4c9646" : "#6bb856";
+      ctx.lineWidth = 3.2 * f.scale;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(fx, f.y);
+      ctx.quadraticCurveTo(fx + Math.cos(ang) * len * 0.5, f.y - 10 * f.scale, tipX, tipY);
+      ctx.stroke();
+    }
+  }
+
+  for (const w of wildflowers) {
+    const wx = (((w.x - scroll * 0.78) % (W + 60)) + (W + 60)) % (W + 60) - 30;
+    ctx.strokeStyle = "#529c45";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(wx, w.y + 8);
+    ctx.lineTo(wx, w.y);
+    ctx.stroke();
+    ctx.fillStyle = w.color;
+    ctx.beginPath();
+    ctx.arc(wx, w.y, w.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawCuteTree(x, baseY, scale, t, opts = {}) {
+  ctx.save();
+  ctx.translate(x, baseY);
+  ctx.scale(scale, scale);
+
+  const sway = 0;
+  const barkGrad = ctx.createLinearGradient(-28, 0, 28, 0);
+  barkGrad.addColorStop(0, "#7a563d");
+  barkGrad.addColorStop(0.45, "#9c7252");
+  barkGrad.addColorStop(1, "#6e4c36");
+
+  ctx.fillStyle = barkGrad;
+  ctx.beginPath();
+  ctx.moveTo(-36, 12);
+  ctx.quadraticCurveTo(-18, -12, -16, -180);
+  ctx.quadraticCurveTo(0, -206, 18, -180);
+  ctx.quadraticCurveTo(20, -12, 38, 12);
+  ctx.closePath();
+  ctx.fill();
+
+  const puffs = [
+    { dx: -52 + sway, dy: -182, rx: 56, ry: 38, c: "#438c47" },
+    { dx: 54 + sway, dy: -178, rx: 54, ry: 36, c: "#4d9c4d" },
+    { dx: 0 + sway, dy: -222, rx: 74, ry: 48, c: "#5cb356" },
+    { dx: -30 + sway, dy: -206, rx: 48, ry: 34, c: "#6ec462" },
+    { dx: 30 + sway, dy: -204, rx: 50, ry: 34, c: "#7fd16b" },
+    { dx: 6 + sway, dy: -236, rx: 44, ry: 26, c: "#9be07e" }
+  ];
+  for (const p of puffs) {
+    ctx.fillStyle = p.c;
+    ctx.beginPath();
+    ctx.ellipse(p.dx, p.dy, p.rx, p.ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function drawNaturalBanana(x, y, scale, angle, opts = {}) {
+  const glow = opts.glow || 0;
+  const alpha = opts.alpha !== undefined ? opts.alpha : 1;
+  const scepter = !!opts.scepter;
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(x, y);
+  if (scepter) {
+    const axisToUp = -Math.PI / 2 - Math.atan2(-20 - 17, -32 - 30);
+    ctx.rotate(axisToUp + (angle || 0));
+    ctx.scale(scale, scale);
+    ctx.translate(-30, -17);
+  } else {
+    ctx.rotate(angle);
+    ctx.scale(scale, scale);
+  }
+
+  if (glow > 0) {
+    const g = ctx.createRadialGradient(0, 0, 4, 0, 0, 56 + glow * 16);
+    g.addColorStop(0, `rgba(255, 250, 185, ${Math.min(0.85, 0.42 * glow)})`);
+    g.addColorStop(0.55, `rgba(255, 232, 120, ${Math.min(0.45, 0.22 * glow)})`);
+    g.addColorStop(1, "rgba(255, 246, 158, 0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, 56 + glow * 16, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const peelGrad = ctx.createLinearGradient(-32, -20, 32, 18);
+  const brightBoost = Math.min(0.35, glow * 0.18);
+  peelGrad.addColorStop(0, brightBoost > 0.15 ? "#f5d74b" : "#e9c53b");
+  peelGrad.addColorStop(0.5, brightBoost > 0.15 ? "#fff7a8" : "#ffe968");
+  peelGrad.addColorStop(1, brightBoost > 0.15 ? "#efd03d" : "#dfb22a");
+
+  ctx.fillStyle = peelGrad;
+  ctx.beginPath();
+  ctx.moveTo(-30, -18);
+  ctx.bezierCurveTo(-12, -32, 18, -22, 34, 10);
+  ctx.quadraticCurveTo(36, 18, 26, 20);
+  ctx.bezierCurveTo(10, 4, -10, 0, -24, -8);
+  ctx.quadraticCurveTo(-32, -12, -30, -18);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = "#9c7448";
+  ctx.lineWidth = 1.05;
+  ctx.lineJoin = "round";
+  ctx.stroke();
+
+  ctx.strokeStyle = "rgba(255, 255, 235, 0.78)";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(-20, -14);
+  ctx.quadraticCurveTo(6, -20, 26, 8);
+  ctx.stroke();
+
+  // Small dark spot on the left end (replacing the stem)
+  ctx.fillStyle = "#7a5330";
+  ctx.beginPath();
+  ctx.arc(-28.5, -14.5, 3.3, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Small dark spot on the right end
+  ctx.fillStyle = "#7a5330";
+  ctx.beginPath();
+  ctx.arc(30, 17, 3.3, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function getBiggestBananaCanvasPos(plantX, plantY, plantScale, biggestScale, biggestPulse) {
+  const sway = 0;
+  const stalkX = 4 + sway * 0.35;
+  const hx = stalkX + 2;
+  const hy = -118;
+  const u = 0;
+  const bx = hx + u * 27 * 0.62;
+  const by = hy + (1 - u * u) * 5 + Math.abs(u) * 8 + 6;
+  const angle = 1.08;
+  const s = biggestScale * (1 + biggestPulse * 0.28);
+  const localY = by + (biggestScale - 1) * 14;
+
+  const tipLocalX = 30 * s;
+  const tipLocalY = 17 * s;
+  const cosA = Math.cos(angle);
+  const sinA = Math.sin(angle);
+  const rotX = tipLocalX * cosA - tipLocalY * sinA;
+  const rotY = tipLocalX * sinA + tipLocalY * cosA;
+
+  return {
+    x: plantX + (bx + rotX) * plantScale,
+    y: plantY + (localY + rotY) * plantScale,
+    angle
+  };
+}
+
+function drawBananaPlant(x, baseY, scale, t, bananaOpts = {}) {
+  ctx.save();
+  ctx.translate(x, baseY);
+  ctx.scale(scale, scale);
+
+  const sway = 0;
+  const crownY = -184;
+
+  const stemGrad = ctx.createLinearGradient(-34, 0, 34, 0);
+  stemGrad.addColorStop(0, "#456d35");
+  stemGrad.addColorStop(0.28, "#78a94e");
+  stemGrad.addColorStop(0.58, "#5e9140");
+  stemGrad.addColorStop(1, "#365f31");
+  ctx.fillStyle = stemGrad;
+  ctx.beginPath();
+  ctx.moveTo(-31, 14);
+  ctx.bezierCurveTo(-25, -48, -23, -126, -19, crownY);
+  ctx.quadraticCurveTo(0, crownY - 12, 19, crownY);
+  ctx.bezierCurveTo(23, -126, 26, -48, 32, 14);
+  ctx.closePath();
+  ctx.fill();
+
+  const sheaths = [
+    [-27, -4, -16, -104, -7, 10, "#a28a5d"],
+    [-13, 8, -7, -122, 5, 12, "#6e8b46"],
+    [2, 10, 12, -112, 23, 10, "#b09a6b"],
+    [17, 12, 19, -72, 29, 12, "#806747"]
+  ];
+  for (const [x1,y1,x2,y2,x3,y3,c] of sheaths) {
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.quadraticCurveTo(x2 - 7, y2, x2, y2);
+    ctx.quadraticCurveTo(x2 + 4, y2 + 48, x3, y3);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  const leaves = [
+    { tip:[-158,-278], c:"#397d38", w:28, bend:-34 },
+    { tip:[-130,-334], c:"#4b9843", w:31, bend:-20 },
+    { tip:[-78,-356],  c:"#66ae4d", w:30, bend:-8 },
+    { tip:[-18,-365],  c:"#78bd55", w:27, bend:8 },
+    { tip:[62,-354],   c:"#579d43", w:30, bend:18 },
+    { tip:[128,-319],  c:"#43883b", w:31, bend:28 },
+    { tip:[166,-264],  c:"#367737", w:27, bend:35 }
+  ];
+  for (const leaf of leaves) {
+    const tx = leaf.tip[0] + sway * 1.8;
+    const ty = leaf.tip[1];
+    const bx = leaf.bend;
+    ctx.fillStyle = leaf.c;
+    ctx.beginPath();
+    ctx.moveTo(0, crownY + 4);
+    ctx.bezierCurveTo(bx - 28, crownY - 64, tx * 0.56 - 18, ty + 54, tx, ty);
+    ctx.bezierCurveTo(tx * 0.72 + 22, ty + 48, bx + 25, crownY - 40, 0, crownY + 4);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(211, 239, 153, 0.62)";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(0, crownY + 4);
+    ctx.quadraticCurveTo(tx * 0.5, ty + 65, tx * 0.94, ty + 7);
+    ctx.stroke();
+  }
+
+  const stalkX = 4 + sway * 0.35;
+  ctx.strokeStyle = "#4d8738";
+  ctx.lineWidth = 13;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(-2, crownY + 8);
+  ctx.bezierCurveTo(30, -210, 62, -178, 52, -140);
+  ctx.bezierCurveTo(42, -100, 16, -80, stalkX, -55);
+  ctx.stroke();
+  ctx.strokeStyle = "#8fba59";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, crownY + 8);
+  ctx.bezierCurveTo(30, -210, 62, -178, 52, -140);
+  ctx.bezierCurveTo(42, -100, 16, -80, stalkX, -55);
+  ctx.stroke();
+
+  if (bananaOpts.showBanana) {
+    const bScale = bananaOpts.bananaScale || 0.86;
+    const biggestScale = bananaOpts.biggestScale || 1.38;
+    const biggestPulse = bananaOpts.biggestPulse || 0;
+    const biggestPicked = !!bananaOpts.biggestPicked;
+
+    const hands = [
+      { x: 2, y: -118, count: 5, span: 27, hero: true, fan: 0.18 }
+    ];
+    for (const hand of hands) {
+      const hx = stalkX + hand.x;
+      const hy = hand.y;
+      ctx.strokeStyle = "#477d35";
+      ctx.lineWidth = 6;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(stalkX, -55);
+      ctx.quadraticCurveTo(stalkX + 4, hy - 20, hx, hy - 7);
+      ctx.stroke();
+
+      for (let i = 0; i < hand.count; i++) {
+        const u = (i / (hand.count - 1)) * 2 - 1;
+        const bx = hx + u * hand.span * 0.62 + 3;
+        const by = hy + (1 - u * u) * 4 + Math.abs(u) * 8 - 1;
+        drawNaturalBanana(bx, by, bScale * 0.76, 1.08 + u * hand.fan, { glow: 0 });
+      }
+
+      for (let i = 0; i < hand.count; i++) {
+        const u = (i / (hand.count - 1)) * 2 - 1;
+        const isBiggest = i === 2;
+        if (isBiggest && biggestPicked) continue;
+
+        const bx = hx + u * hand.span * 0.62;
+        const by = hy + (1 - u * u) * 5 + Math.abs(u) * 8 + 6;
+        const angle = 1.08 + u * hand.fan;
+
+        if (isBiggest) {
+          const s = biggestScale * (1 + biggestPulse * 0.28);
+          drawNaturalBanana(bx, by + (biggestScale - 1) * 14, s, angle, {
+            glow: 0.45 + biggestPulse * 1.15
+          });
+        } else {
+          drawNaturalBanana(bx, by, bScale, angle, { glow: 0 });
+        }
+      }
+    }
+  }
+
+  ctx.restore();
+}
+
+function getTrunkTipCanvasPosForSweep(x, y, scale, pose, opts, sweep) {
+  const bounce = opts.bounce || 0;
+  const trunkShiftX = opts.trunkShiftX || 0;
+  const headTilt = pose === "happy" ? -0.12 : (pose === "idle" ? -0.04 : 0);
+  const pivotX = 44 + trunkShiftX;
+  const pivotY = -14;
+  const arcR = 26;
+  const tipLocalX = arcR;
+  const tipLocalY = 2 * arcR;
+
+  const rot = -sweep * 1.15;
+  const rx = tipLocalX * Math.cos(rot) - tipLocalY * Math.sin(rot);
+  const ry = -(tipLocalX * Math.sin(rot) + tipLocalY * Math.cos(rot));
+
+  const bx = 64 + pivotX + rx;
+  const by = -42 + pivotY + ry;
+  const hCos = Math.cos(headTilt);
+  const hSin = Math.sin(headTilt);
+  const bodyX = bx * hCos - by * hSin;
+  const bodyY = bx * hSin + by * hCos;
+
+  return {
+    x: x + bodyX * scale,
+    y: (y + bounce) + bodyY * scale
+  };
+}
+
+function solveLowestClosestSweep(x, y, scale, pose, opts, targetCanvasPos) {
+  let bestSweep = 0;
+  let bestScore = Infinity;
+  for (let sweep = 0; sweep <= 2.4; sweep += 0.02) {
+    const tip = getTrunkTipCanvasPosForSweep(x, y, scale, pose, opts, sweep);
+    const dist = Math.hypot(tip.x - targetCanvasPos.x, tip.y - targetCanvasPos.y);
+    const lowPenalty = Math.max(0, tip.y - targetCanvasPos.y) * 0.15;
+    const score = dist + lowPenalty;
+    if (score < bestScore) {
+      bestScore = score;
+      bestSweep = sweep;
+    }
+  }
+  return bestSweep;
+}
+
+function drawCuteElephant(x, y, scale, pose, t, opts = {}) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  const walk = pose === "walk";
+  const bounce = opts.bounce || 0;
+  const eyeGrow = opts.eyeGrow || 1;
+  const heldBananas = opts.heldBananas || [];
+  const trunkSweep = opts.trunkSweep || 0;
+  const trunkShiftX = opts.trunkShiftX || 0;
+
+  ctx.fillStyle = "rgba(38, 66, 42, 0.24)";
+  ctx.beginPath();
+  ctx.ellipse(0, 92, 86, 15, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.translate(0, bounce);
+
+  const skinGrad = ctx.createLinearGradient(0, -108, 0, 92);
+  skinGrad.addColorStop(0, "#d8e2e8");
+  skinGrad.addColorStop(0.55, "#b7c6d0");
+  skinGrad.addColorStop(1, "#99abb8");
+
+  const legSwingA = walk ? Math.sin(t * 0.14) * 13 : 0;
+  const legSwingB = walk ? Math.sin(t * 0.14 + Math.PI) * 13 : 0;
+
+  function drawCuteLeg(lx, ly, swing, dark) {
+    ctx.save();
+    ctx.translate(lx, ly);
+    ctx.rotate(swing * 0.011);
+    ctx.fillStyle = dark ? "#9fb1bd" : "#bfd0db";
+    const w = 38, h = 86, x0 = -19, y0 = -4;
+    const rt = 18, rb = 6;
+    ctx.beginPath();
+    ctx.moveTo(x0 + rt, y0);
+    ctx.lineTo(x0 + w - rt, y0);
+    ctx.quadraticCurveTo(x0 + w, y0, x0 + w, y0 + rt);
+    ctx.lineTo(x0 + w, y0 + h - rb);
+    ctx.quadraticCurveTo(x0 + w, y0 + h, x0 + w - rb, y0 + h);
+    ctx.lineTo(x0 + rb, y0 + h);
+    ctx.quadraticCurveTo(x0, y0 + h, x0, y0 + h - rb);
+    ctx.lineTo(x0, y0 + rt);
+    ctx.quadraticCurveTo(x0, y0, x0 + rt, y0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  drawCuteLeg(-54, 12, legSwingB, true);
+  drawCuteLeg(26, 12, legSwingA, true);
+
+  const tailSwish = Math.sin(t * 0.1 + (pose === "happy" ? t * 0.16 : 0)) * 5;
+  const tailEndX = -88 + tailSwish;
+  const tailEndY = 24;
+  ctx.strokeStyle = "#a8b8c4";
+  ctx.lineWidth = 6;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(-70, -18);
+  ctx.quadraticCurveTo(-86, 6, tailEndX, tailEndY);
+  ctx.stroke();
+
+  ctx.save();
+  ctx.translate(tailEndX, tailEndY + 1);
+  ctx.rotate(tailSwish * 0.01);
+  ctx.fillStyle = "#8698a6";
+  ctx.beginPath();
+  ctx.moveTo(0, 16);
+  ctx.bezierCurveTo(8, 9, 7, 1, 0, -4);
+  ctx.bezierCurveTo(-7, 1, -8, 9, 0, 16);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  ctx.fillStyle = skinGrad;
+  ctx.beginPath();
+  ctx.ellipse(-4, -8, 72, 60, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  drawCuteLeg(-42, 16, legSwingA, false);
+  drawCuteLeg(36, 16, legSwingB, false);
+
+  const headTilt = pose === "happy" ? -0.12 : (pose === "idle" ? -0.04 : 0);
+  ctx.save();
+  ctx.translate(64, -42);
+  ctx.rotate(headTilt);
+
+  const pivotX = 44 + trunkShiftX;
+  const pivotY = -14;
+  const arcR = 26;
+  const arcStart = -Math.PI / 2;
+  const arcSweep = Math.PI;
+  const cx = 0;
+  const cy = arcR;
+  const endAngle = arcStart + arcSweep;
+
+  ctx.save();
+  ctx.translate(pivotX, pivotY);
+  ctx.scale(1, -1);
+  ctx.rotate(-trunkSweep * 1.15);
+
+  ctx.strokeStyle = "#b0c2ce";
+  ctx.lineWidth = 22;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.arc(cx, cy, arcR, arcStart, endAngle, false);
+  ctx.stroke();
+
+  ctx.strokeStyle = "#c2d1db";
+  ctx.lineWidth = 18;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.arc(cx, cy, arcR, arcStart, endAngle, false);
+  ctx.stroke();
+
+  const tipLocalX = cx + Math.cos(endAngle) * arcR;
+  const tipLocalY = cy + Math.sin(endAngle) * arcR;
+
+  for (let i = 0; i < heldBananas.length; i++) {
+    const b = heldBananas[i];
+    const offsetX = b.offsetX ?? 0;
+    const offsetY = b.offsetY ?? 0;
+    ctx.save();
+    ctx.translate(tipLocalX + offsetX, tipLocalY + offsetY);
+    ctx.scale(1, -1);
+    drawNaturalBanana(0, 0, b.scale, b.tilt || 0, {
+      glow: b.glow || 0,
+      scepter: true
+    });
+    ctx.restore();
+  }
+  ctx.restore();
+
+  ctx.fillStyle = "#c2d1db";
+  ctx.beginPath();
+  ctx.ellipse(4, -2, 50, 46, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "rgba(255, 152, 186, 0.66)";
+  ctx.beginPath();
+  ctx.arc(33, 2, 6.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  const mouthX = 42;
+  const mouthY = 24;
+  ctx.save();
+  if (opts.happy) {
+    const pulse = 1 + Math.sin(t * 0.22) * 0.14;
+    ctx.fillStyle = "#f28aa9";
+    ctx.beginPath();
+    ctx.arc(mouthX, mouthY, 3.9 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.fillStyle = "#f292af";
+    ctx.beginPath();
+    ctx.arc(mouthX, mouthY, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  const earFlap = Math.sin(t * (pose === "happy" ? 0.22 : 0.065)) * 0.15 + 0.04;
+  ctx.save();
+  ctx.translate(-14, -18);
+  ctx.rotate(earFlap);
+
+  ctx.fillStyle = "#b5c5d1";
+  ctx.beginPath();
+  ctx.ellipse(-26, 6, 34, 46, -0.02, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#ffb8cf";
+  ctx.beginPath();
+  ctx.ellipse(-26, 8, 20, 30, -0.02, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  const blinking = !opts.happy && (t % 160 > 152);
+  const ex = 22, ey = -14;
+  if (opts.happy) {
+    ctx.strokeStyle = "#242c30";
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.arc(ex, ey + 2, 7.5, Math.PI * 1.12, Math.PI * 1.88);
+    ctx.stroke();
+  } else if (blinking) {
+    ctx.strokeStyle = "#242c30";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(ex - 7, ey);
+    ctx.lineTo(ex + 7, ey);
+    ctx.stroke();
+  } else {
+    const r = 7.5 * eyeGrow;
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.ellipse(ex, ey, r * 1.05, r, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#3a2922";
+    ctx.beginPath();
+    ctx.arc(ex + 1.5, ey, r * 0.66, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#111417";
+    ctx.beginPath();
+    ctx.arc(ex + 2, ey, r * 0.42, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(ex - 1.5 * eyeGrow, ey - 2.5 * eyeGrow, Math.max(1.8, 2.5 * eyeGrow), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(ex + 4 * eyeGrow, ey + 2.5 * eyeGrow, Math.max(1, 1.2 * eyeGrow), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+  ctx.restore();
+}
+
+function drawSoftHeart(x, y, size, alpha) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(x, y);
+  ctx.scale(size, size);
+  const grad = ctx.createRadialGradient(-2, -4, 1, 0, 0, 14);
+  grad.addColorStop(0, "#ffc2d6");
+  grad.addColorStop(1, "#ff6b9d");
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.moveTo(0, 10);
+  ctx.bezierCurveTo(-16, -2, -14, -16, 0, -6);
+  ctx.bezierCurveTo(14, -16, 16, -2, 0, 10);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawDustMotes(t) {
+  for (const m of dustMotes) {
+    ctx.fillStyle = "rgba(255, 252, 232, 0.22)";
+    ctx.beginPath();
+    ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function doublePulse(p) {
+  const pulseAt = (center) => {
+    const d = Math.abs(p - center);
+    if (d > 0.22) return 0;
+    return Math.cos((d / 0.22) * (Math.PI / 2));
+  };
+  return Math.max(pulseAt(0.28), pulseAt(0.72));
+}
+
+const ELEPHANT_X = 278;
+const ELEPHANT_Y = 478;
+const ELEPHANT_SCALE = 1.26;
+const PLANT_X = 456;
+const PLANT_Y = 528;
+const PLANT_SCALE = 1.22;
+
+const VIGNETTES = [
+  {
+    num: 1,
+    time: "0:00:00",
+    spokenText: "An elephant had a banana.",
+    lyrics: `An elephant had a <span class="grammar-tag">banana</span>.`,
+    render: (t, p) => {
+      const scroll = 160;
+      drawSunAndRays(t, scroll);
+      drawLayeredClouds(t, scroll);
+      drawDistantJungle(t, scroll);
+      drawForegroundGround(t, scroll);
+
+      drawCuteTree(52, 488, 1.2, t);
+      drawCuteTree(645, 494, 1.28, t);
+
+      drawBananaPlant(PLANT_X, PLANT_Y, PLANT_SCALE, t, {
+        showBanana: true,
+        bananaScale: 0.78,
+        biggestScale: 1.38,
+        biggestPulse: 0,
+        biggestPicked: false
+      });
+
+      const x = lerp(176, ELEPHANT_X, easeInOut(p));
+      const bob = Math.sin(t * 0.14) * 3.5;
+      drawCuteElephant(x, ELEPHANT_Y + bob, ELEPHANT_SCALE, "walk", t, {
+        heldBananas: [{ scale: 1.06, glow: 0.22, offsetX: 0, offsetY: 0, tilt: 0 }]
+      });
+      drawDustMotes(t);
+    }
+  },
+  {
+    num: 2,
+    time: "0:00:05",
+    spokenText: "The banana was not small.",
+    lyrics: `The banana was <span class="grammar-tag">not small</span>.`,
+    render: (t, p) => {
+      const scroll = 160;
+      drawSunAndRays(t, scroll);
+      drawLayeredClouds(t, scroll);
+      drawDistantJungle(t, scroll);
+      drawForegroundGround(t, scroll);
+
+      drawCuteTree(52, 488, 1.2, t);
+      drawCuteTree(645, 494, 1.28, t);
+
+      drawBananaPlant(PLANT_X, PLANT_Y, PLANT_SCALE, t, {
+        showBanana: true,
+        bananaScale: 0.86,
+        biggestScale: 1.38,
+        biggestPulse: 0.15,
+        biggestPicked: false
+      });
+
+      drawCuteElephant(ELEPHANT_X, ELEPHANT_Y, ELEPHANT_SCALE, "idle", t, {
+        eyeGrow: lerp(1.0, 1.2, easeInOut(p)),
+        heldBananas: [{ scale: 1.12, glow: 0.35, offsetX: 0, offsetY: 0, tilt: 0 }]
+      });
+      drawDustMotes(t);
+    }
+  },
+  {
+    num: 3,
+    time: "0:00:10",
+    spokenText: "The banana was very big.",
+    lyrics: `The banana was <span class="grammar-tag">very big</span>.`,
+    render: (t, p) => {
+      const scroll = 160;
+      drawSunAndRays(t, scroll);
+      drawLayeredClouds(t, scroll);
+      drawDistantJungle(t, scroll);
+      drawForegroundGround(t, scroll);
+
+      drawCuteTree(52, 488, 1.2, t);
+      drawCuteTree(645, 494, 1.28, t);
+
+      drawBananaPlant(PLANT_X, PLANT_Y, PLANT_SCALE, t, {
+        showBanana: true,
+        bananaScale: 0.88,
+        biggestScale: 1.38,
+        biggestPulse: 0.2,
+        biggestPicked: false
+      });
+
+      const pulse = doublePulse(p);
+      drawCuteElephant(ELEPHANT_X, ELEPHANT_Y, ELEPHANT_SCALE, "idle", t, {
+        eyeGrow: 1.25,
+        heldBananas: [{
+          scale: 1.18 + pulse * 0.24,
+          glow: 0.4 + pulse * 1.15,
+          offsetX: 0,
+          offsetY: 0,
+          tilt: 0
+        }]
+      });
+      drawDustMotes(t);
+    }
+  },
+  {
+    num: 4,
+    time: "0:00:15",
+    spokenText: "But the elephant wanted a bigger banana.",
+    lyrics: `But the elephant wanted a <span class="grammar-tag">bigger</span> banana.`,
+    render: (t, p) => {
+      const scroll = 160;
+      drawSunAndRays(t, scroll);
+      drawLayeredClouds(t, scroll);
+      drawDistantJungle(t, scroll);
+      drawForegroundGround(t, scroll);
+
+      drawCuteTree(52, 488, 1.2, t);
+      drawCuteTree(645, 494, 1.28, t);
+
+      const treePulse = clamp01((p - 0.55) / 0.45) * 0.55;
+      drawBananaPlant(PLANT_X, PLANT_Y, PLANT_SCALE, t, {
+        showBanana: true,
+        bananaScale: 0.88,
+        biggestScale: 1.38,
+        biggestPulse: treePulse,
+        biggestPicked: false
+      });
+
+      const tossT = clamp01(p / 0.82);
+      const tossDone = tossT >= 1;
+      const eyeGrow = lerp(1.25, 1.5, easeInOut(p));
+
+      drawCuteElephant(ELEPHANT_X, ELEPHANT_Y, ELEPHANT_SCALE, "idle", t, {
+        eyeGrow,
+        heldBananas: []
+      });
+
+      if (!tossDone) {
+        const p0x = ELEPHANT_X + 144, p0y = ELEPHANT_Y - 126;
+        const p1x = ELEPHANT_X + 10,  p1y = ELEPHANT_Y - 360;
+        const p2x = -120,              p2y = ELEPHANT_Y - 60;
+
+        const bx = quadBezier(p0x, p1x, p2x, tossT);
+        const by = quadBezier(p0y, p1y, p2y, tossT);
+        const spin = lerp(-0.18, -1.65, tossT);
+        const alpha = tossT > 0.82 ? clamp01(1 - (tossT - 0.82) / 0.18) : 1;
+
+        drawNaturalBanana(bx, by, 1.16, spin, {
+          glow: 0.22 * (1 - tossT * 0.6),
+          alpha,
+          scepter: true
+        });
+      }
+
+      drawDustMotes(t);
+    }
+  },
+  {
+    num: 5,
+    time: "0:00:20",
+    spokenText: "He wanted the biggest banana in the jungle.",
+    lyrics: `He wanted the <span class="grammar-tag">biggest</span> banana in the jungle.`,
+    render: (t, p) => {
+      const scroll = 160;
+      drawSunAndRays(t, scroll);
+      drawLayeredClouds(t, scroll);
+      drawDistantJungle(t, scroll);
+      drawForegroundGround(t, scroll);
+
+      drawCuteTree(52, 488, 1.2, t);
+      drawCuteTree(645, 494, 1.28, t);
+
+      const pulsePhase = clamp01(p / 0.36);
+      const biggestScale = 1.38;
+      const hasPicked = p >= 0.61;
+      const prizeHold = p >= 0.79;
+      const bigPulse = hasPicked ? 0 : (0.35 + 0.65 * Math.abs(Math.sin(pulsePhase * Math.PI * 3)));
+
+      const targetTip = getBiggestBananaCanvasPos(PLANT_X, PLANT_Y, PLANT_SCALE, biggestScale, bigPulse);
+
+      let sweepRatio = 0;
+      if (p >= 0.36 && p < 0.56) {
+        sweepRatio = easeInOut((p - 0.36) / 0.20);
+      } else if (p >= 0.56 && p < 0.61) {
+        sweepRatio = 1;
+      } else if (p >= 0.61 && p < 0.79) {
+        sweepRatio = 1 - easeInOut((p - 0.61) / 0.18);
+      }
+
+      const trunkShiftX = -10 * sweepRatio;
+      const lowSweep = solveLowestClosestSweep(
+        ELEPHANT_X,
+        ELEPHANT_Y,
+        ELEPHANT_SCALE,
+        "idle",
+        { trunkShiftX },
+        targetTip
+      );
+      const trunkSweep = lowSweep * sweepRatio;
+
+      drawBananaPlant(PLANT_X, PLANT_Y, PLANT_SCALE, t, {
+        showBanana: true,
+        bananaScale: 0.88,
+        biggestScale,
+        biggestPulse: bigPulse,
+        biggestPicked: hasPicked
+      });
+
+      const bounce = prizeHold ? -Math.abs(Math.sin(t * 0.12)) * 14 : 0;
+      const carryScale = lerp(1.38, 1.56, clamp01((p - 0.61) / 0.18));
+      const balanceTilt = prizeHold ? Math.sin(t * 0.12) * 0.05 : 0;
+
+      const heldBananas = hasPicked
+        ? [
+            {
+              scale: prizeHold ? 1.54 + Math.sin(t * 0.12) * 0.04 : carryScale,
+              glow: prizeHold ? 0.9 + Math.sin(t * 0.12) * 0.25 : 0.85,
+              offsetX: 0,
+              offsetY: 0,
+              tilt: balanceTilt
+            }
+          ]
+        : [];
+
+      drawCuteElephant(ELEPHANT_X, ELEPHANT_Y, ELEPHANT_SCALE, prizeHold ? "happy" : "idle", t, {
+        bounce,
+        happy: prizeHold,
+        eyeGrow: prizeHold ? 1.25 : 1.5,
+        trunkSweep,
+        trunkShiftX,
+        heldBananas
+      });
+
+      if (prizeHold) {
+        for (let i = 0; i < 5; i++) {
+          const prog = ((t * 0.008 + i * 0.22) % 1);
+          const hx = 295 + i * 62 + Math.sin(t * 0.04 + i) * 16;
+          const hy = 390 - prog * 180;
+          const alpha = Math.sin(prog * Math.PI) * 0.88;
+          drawSoftHeart(hx, hy, 1.1 + (i % 2) * 0.35, alpha);
+        }
+      }
+      drawDustMotes(t);
+    }
+  }
+];
+
+function timeToSeconds(s) {
+  const m = /^(\d+):(\d{2}):(\d{2})$/.exec(String(s).trim());
+  if (!m) return 0;
+  return (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]);
+}
+VIGNETTES.forEach(v => { v.start = timeToSeconds(v.time); });
+
+let currentScene = 0;
+let tick = 0;
+let started = false;
+let isPlaying = false;
+let audioReady = false;
+let audioError = false;
+let useTtsFallback = false;
+let lastSpokenScene = -1;
+let simTime = 0;
+let lastFrameMs = performance.now();
+let ttsTimer = null;
+let preferredVoice = null;
+
+const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+
+function pickFemaleEnglishVoice() {
+  if (!ttsSupported) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  const femalePattern = /(aria|jenny|zira|samantha|karen|victoria|moira|tessa|susan|hazel|serena|fiona|libby|sonia|emma|olivia|clara|allison|ava|female|woman|google uk english female)/i;
+  const malePattern = /(david|mark|daniel|george|james|ryan|guy|eric|male|man|google uk english male)/i;
+
+  preferredVoice =
+    voices.find(v => /^en(-|_)/i.test(v.lang) && femalePattern.test(v.name)) ||
+    voices.find(v => /en(-|_)?(US|GB|AU)/i.test(v.lang) && !malePattern.test(v.name)) ||
+    voices.find(v => /^en(-|_)/i.test(v.lang)) ||
+    null;
+  return preferredVoice;
+}
+
+if (ttsSupported) {
+  if (typeof window.speechSynthesis.addEventListener === "function") {
+    window.speechSynthesis.addEventListener("voiceschanged", pickFemaleEnglishVoice);
+  }
+  pickFemaleEnglishVoice();
+}
+
+function stopSpeech() {
+  if (ttsTimer) {
+    clearTimeout(ttsTimer);
+    ttsTimer = null;
+  }
+  if (!ttsSupported) return;
+  try { window.speechSynthesis.cancel(); } catch (e) {}
+}
+
+function speakScene(idx, force = false) {
+  if (!ttsSupported || !useTtsFallback || !started || !isPlaying || audio.muted) return;
+  if (!force && lastSpokenScene === idx) return;
+  const sc = VIGNETTES[idx];
+  if (!sc || !sc.spokenText) return;
+  lastSpokenScene = idx;
+
+  stopSpeech();
+  ttsTimer = setTimeout(() => {
+    if (!useTtsFallback || !started || !isPlaying || audio.muted) return;
+    try {
+      const utter = new SpeechSynthesisUtterance(sc.spokenText.trim());
+      const voice = preferredVoice || pickFemaleEnglishVoice();
+      if (voice) utter.voice = voice;
+      utter.lang = (voice && voice.lang) || "en-US";
+      utter.rate = 0.92;
+      utter.pitch = 1.12;
+      utter.volume = 1.0;
+      window.speechSynthesis.speak(utter);
+    } catch (e) {}
+  }, 65);
+}
+
+function enableTtsFallback(speakNow = true) {
+  if (!ttsSupported) return;
+  useTtsFallback = true;
+  if (speakNow && started && isPlaying) {
+    speakScene(currentScene, true);
+  }
+}
+
+function tryPlayAudio() {
+  if (audioError) {
+    enableTtsFallback(true);
+    return;
+  }
+  try {
+    const p = audio.play();
+    if (p && typeof p.catch === "function") {
+      p.catch(() => {
+        enableTtsFallback(true);
+      });
+    }
+  } catch (e) {
+    enableTtsFallback(true);
+  }
+}
+
+function getPlaybackTime() {
+  if (!useTtsFallback && audioReady && !audioError && isFinite(audio.currentTime) && !audio.paused) {
+    return audio.currentTime;
+  }
+  return simTime;
+}
+
+function getEffectiveDuration() {
+  return VIGNETTES[VIGNETTES.length - 1].start + 6;
+}
+
+function setScene(idx) {
+  currentScene = ((idx % VIGNETTES.length) + VIGNETTES.length) % VIGNETTES.length;
+  const sc = VIGNETTES[currentScene];
+  document.getElementById("captionText").innerHTML =
+    `<span class="scene-num">Scene ${sc.num}</span> <span class="lyric-highlight">${sc.lyrics}</span>`;
+}
+
+function jumpToScene(idx) {
+  const target = ((idx % VIGNETTES.length) + VIGNETTES.length) % VIGNETTES.length;
+  const sec = VIGNETTES[target].start;
+  simTime = sec;
+  lastSpokenScene = -1;
+  setScene(target);
+  if (!useTtsFallback && audioReady && !audioError) {
+    try { audio.currentTime = sec; } catch(e) {}
+  }
+  if (started && isPlaying && useTtsFallback) {
+    speakScene(target, true);
+  }
+}
+
+function syncSceneWithAudio() {
+  if (!started || !isPlaying) return;
+  const cur = getPlaybackTime();
+  let matched = 0;
+  for (let i = 0; i < VIGNETTES.length; i++) {
+    if (cur >= VIGNETTES[i].start) matched = i;
+  }
+  if (matched !== currentScene) {
+    setScene(matched);
+    if (useTtsFallback) speakScene(matched);
+  }
+}
+
+function updateHud() {
+  const cur = getPlaybackTime();
+  const dur = getEffectiveDuration();
+  const pct = dur > 0 ? Math.min(100, (cur / dur) * 100) : 0;
+  document.getElementById("timerFill").style.width = pct + "%";
+}
+
+function syncPlayPauseButton() {
+  const btn = document.getElementById("playPauseBtn");
+  if (!started) btn.textContent = "▶ Start";
+  else if (!isPlaying) btn.textContent = "▶ Resume";
+  else btn.textContent = "❚❚ Pause";
+}
+
+function startExperience() {
+  started = true;
+  isPlaying = true;
+  simTime = 0;
+  lastSpokenScene = -1;
+  lastFrameMs = performance.now();
+  document.getElementById("startOverlay").classList.add("hidden");
+  setScene(0);
+  try { audio.currentTime = 0; } catch(e) {}
+  tryPlayAudio();
+  if (useTtsFallback) speakScene(0, true);
+  syncPlayPauseButton();
+}
+
+function togglePlayPause() {
+  if (!started) {
+    startExperience();
+    return;
+  }
+  isPlaying = !isPlaying;
+  if (isPlaying) {
+    lastFrameMs = performance.now();
+    if (useTtsFallback) {
+      speakScene(currentScene, true);
+    } else {
+      tryPlayAudio();
+    }
+  } else {
+    try { audio.pause(); } catch(e) {}
+    stopSpeech();
+  }
+  syncPlayPauseButton();
+}
+
+function loop(now = performance.now()) {
+  const dt = Math.min(0.25, (now - lastFrameMs) / 1000);
+  lastFrameMs = now;
+
+  if (started && isPlaying) {
+    tick++;
+    if (useTtsFallback || !audioReady || audioError || audio.paused) {
+      simTime += dt;
+    } else {
+      simTime = audio.currentTime;
+    }
+    if (simTime > getEffectiveDuration()) {
+      simTime = 0;
+      lastSpokenScene = -1;
+      setScene(0);
+      if (useTtsFallback) speakScene(0, true);
+    }
+    syncSceneWithAudio();
+  } else if (!started) {
+    tick++;
+  }
+
+  const cur = getPlaybackTime();
+  const sc = VIGNETTES[currentScene];
+  const next = VIGNETTES[currentScene + 1];
+  const span = next ? Math.max(0.5, next.start - sc.start) : 6;
+  const p = clamp01((cur - sc.start) / span);
+
+  updateHud();
+  ctx.clearRect(0, 0, W, H);
+  sc.render(tick, p);
+
+  requestAnimationFrame(loop);
+}
+
+audio.addEventListener("canplay", () => {
+  audioReady = true;
+  audioError = false;
+  useTtsFallback = false;
+});
+audio.addEventListener("error", () => {
+  audioError = true;
+  enableTtsFallback(true);
+});
+audio.addEventListener("abort", () => {
+  audioError = true;
+  enableTtsFallback(true);
+});
+audio.addEventListener("play", () => {
+  useTtsFallback = false;
+  stopSpeech();
+  isPlaying = true;
+  syncPlayPauseButton();
+});
+audio.addEventListener("pause", () => {
+  if (!audio.seeking) {
+    isPlaying = false;
+    syncPlayPauseButton();
+  }
+});
+
+document.getElementById("startBtn").onclick = startExperience;
+document.getElementById("playPauseBtn").onclick = togglePlayPause;
+canvas.onclick = () => { if (started) togglePlayPause(); };
+
+document.getElementById("prevBtn").onclick = (e) => {
+  e.preventDefault();
+  jumpToScene(currentScene - 1);
+};
+document.getElementById("nextBtn").onclick = (e) => {
+  e.preventDefault();
+  jumpToScene(currentScene + 1);
+};
+document.getElementById("restartBtn").onclick = () => {
+  simTime = 0;
+  lastSpokenScene = -1;
+  setScene(0);
+  started = true;
+  isPlaying = true;
+  document.getElementById("startOverlay").classList.add("hidden");
+  try { audio.currentTime = 0; } catch(e){}
+  tryPlayAudio();
+  if (useTtsFallback) speakScene(0, true);
+  syncPlayPauseButton();
+};
+document.getElementById("muteBtn").onclick = (e) => {
+  audio.muted = !audio.muted;
+  e.target.textContent = audio.muted ? "Muted" : "Audio";
+  e.target.classList.toggle("active-toggle", audio.muted);
+  if (audio.muted) {
+    stopSpeech();
+  } else if (started && isPlaying && useTtsFallback) {
+    speakScene(currentScene, true);
+  }
+};
+document.getElementById("timerTrack").onclick = (e) => {
+  const dur = getEffectiveDuration();
+  const rect = e.currentTarget.getBoundingClientRect();
+  const ratio = clamp01((e.clientX - rect.left) / rect.width);
+  const sec = ratio * dur;
+  simTime = sec;
+  if (!useTtsFallback) {
+    try { audio.currentTime = sec; } catch(err) {}
+  }
+  let matched = 0;
+  for (let i = 0; i < VIGNETTES.length; i++) {
+    if (sec >= VIGNETTES[i].start) matched = i;
+  }
+  const changed = matched !== currentScene;
+  setScene(matched);
+  if (changed && started && isPlaying && useTtsFallback) {
+    speakScene(matched, true);
+  }
+};
+
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Space") { e.preventDefault(); togglePlayPause(); }
+  if (e.key === "ArrowLeft") jumpToScene(currentScene - 1);
+  if (e.key === "ArrowRight") jumpToScene(currentScene + 1);
+});
+
+setScene(0);
+requestAnimationFrame(loop);
+</script>
+
+<script>
+(() => {
+  const style = document.createElement('style');
+  style.id = 'cover-text-flush-btn-style';
+  style.textContent = `
+    .start-overlay h1,
+    .start-overlay p:first-of-type {
+      text-align: center;
+    }
+    .start-overlay p:not(:first-of-type) {
+      box-sizing: border-box;
+      margin-left: auto;
+      margin-right: auto;
+      text-align: left;
+    }
+  `;
+  document.head.appendChild(style);
+
+  const syncTextWidthToBtn = () => {
+    document.querySelectorAll('.start-overlay').forEach((overlay) => {
+      const btn = overlay.querySelector('.start-btn');
+      if (!btn) return;
+
+      const btnWidth = btn.getBoundingClientRect().width;
+      if (!btnWidth) return;
+
+      overlay.querySelectorAll('p:not(:first-of-type)').forEach((el) => {
+        el.style.width = `${btnWidth}px`;
+        el.style.maxWidth = `${btnWidth}px`;
+      });
+    });
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', syncTextWidthToBtn, { once: true });
+  } else {
+    syncTextWidthToBtn();
+  }
+
+  window.addEventListener('resize', syncTextWidthToBtn);
+})();
+</script>
+
+
+</body>
+</html>

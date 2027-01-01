@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 15 — Basic Connectors | My Favorite Ice Cream Flavor</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0e0e18;
+    color: #f5eedf;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 10px 10px 28px;
+    gap: 10px;
+  }
+  .stage-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 720px;
+    aspect-ratio: 1;
+    border: 2px solid #6e567a;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.78);
+    background: #161626;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .start-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(18,18,30,0.92) 0%, rgba(36,24,46,0.95) 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 20px;
+    text-align: center;
+    z-index: 10;
+  }
+  .start-overlay.hidden { display: none; }
+  .start-overlay h1 {
+    font-size: clamp(18px, 4vw, 26px);
+    letter-spacing: 0.8px;
+    color: #f7cb7c;
+    text-shadow: 0 2px 0 #261830;
+  }
+  .start-overlay p {
+    font-size: 14px;
+    color: #e4d9ee;
+    max-width: 460px;
+    line-height: 1.5;
+  }
+  .start-btn {
+    background: #935782;
+    border: 2px solid #ecc0df;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 800;
+    padding: 13px 28px;
+    border-radius: 8px;
+    cursor: pointer;
+    min-width: 220px;
+  }
+  .start-btn:hover { background: #a66494; }
+  .caption-box {
+    position: absolute;
+    left: 10px; right: 10px; bottom: 8px;
+    min-height: calc(3 * 1.42em + 19px);
+    height: auto;
+    background: #1f1b2b;
+    border: 2px solid #6e567a;
+    border-radius: 10px;
+    padding: 10px 12px 9px;
+    font-size: 15px;
+    line-height: 1.42;
+    color: #f7f0e2;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+    pointer-events: none;
+    z-index: 5;
+    overflow: hidden;
+  }
+  #captionText {
+    min-height: calc(3 * 1.42em);
+    white-space: normal;
+    word-wrap: break-word;
+  }
+  .scene-num { color: #eabbe0; font-weight: 800; margin-right: 6px; }
+  .lyric-highlight { color: #ffe4ab; font-weight: 750; }
+  .connector-tag {
+    color: #161626;
+    background: #f7cb7c;
+    padding: 0 5px;
+    border-radius: 4px;
+    font-weight: 900;
+  }
+  .flavor-tag {
+    color: #161626;
+    background: #ffb3c6;
+    padding: 0 5px;
+    border-radius: 4px;
+    font-weight: 900;
+  }
+  .timer-box {
+    width: 100%;
+    max-width: 720px;
+    background: #1f1b2b;
+    border: 2px solid #6e567a;
+    border-radius: 10px;
+    padding: 8px 14px;
+  }
+  .timer-track {
+    width: 100%;
+    height: 8px;
+    background: rgba(243,234,223,0.16);
+    border-radius: 999px;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .timer-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #ff9ebb, #f7cf7b);
+    transition: width 0.06s linear;
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0,1fr));
+    gap: 8px;
+    max-width: 720px;
+    width: 100%;
+  }
+  button {
+    background: #282337;
+    color: #f3ead8;
+    border: 2px solid #6e567a;
+    padding: 10px 6px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 46px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  button:hover { background: #3b314b; border-color: #b796b8; }
+  button.primary { background: #6a527e; border-color: #cfa9ce; }
+  button.active-toggle { background: #944e2b; border-color: #e9b06d; }
+  @media (max-width: 480px) {
+    .caption-box { font-size: 13px; }
+    button { font-size: 12.5px; min-height: 44px; }
+  }
+</style>
+</head>
+<body>
+<!-- Lesson 15 -->
+<div class="stage-wrapper">
+  <canvas id="stage" width="720" height="720"></canvas>
+  <div class="caption-box">
+    <div id="captionText"></div>
+  </div>
+  <div class="start-overlay" id="startOverlay">
+    <h1>MY FAVORITE ICE CREAM FLAVOR</h1>
+    <p>Lesson 15. Basic Connectors: and, but, or, because, so</p>
+    <p>I like chocolate and vanilla ice cream. But I like strawberry the most. I eat it in a dish or in a waffle cone. I like ice cream because it is delicious. So I often eat it for dessert.</p>
+    <button class="start-btn" id="startBtn">▶ START</button>
+  </div>
+</div>
+
+<div class="timer-box">
+  <div class="timer-track" id="timerTrack">
+    <div class="timer-fill" id="timerFill"></div>
+  </div>
+</div>
+
+<div class="controls">
+  <button id="prevBtn">◀ Prev</button>
+  <button id="restartBtn">↺ Restart</button>
+  <button id="playPauseBtn" class="primary">▶ Start</button>
+  <button id="muteBtn">Audio</button>
+  <button id="nextBtn">Next ▶</button>
+</div>
+
+<audio id="bgm" preload="auto" src="Lesson_15_Basic_Connectors.mp3"></audio>
+
+<script>
+const canvas = document.getElementById("stage");
+const ctx = canvas.getContext("2d");
+ctx.imageSmoothingEnabled = false;
+const W = 720, H = 720;
+const audio = document.getElementById("bgm");
+
+const C = {
+  out: "#2d2038",
+  outWarm: "#46292d",
+  outCool: "#2a384c",
+  outWood: "#472822",
+  pjBlue: "#5ca4e6",
+  pjBlueHi: "#8ac4f8",
+  pjWhite: "#f7fbff",
+  skin: "#f5c5a4",
+  skinHi: "#fbd7be",
+  blush: "#ef959b",
+  hair: "#1b1822",
+  hair2: "#282332",
+  hairHi: "#3d364d",
+  white: "#fff4e4",
+  gold: "#f7cb74",
+  redHi: "#eb8278",
+  jumperNavy: "#3c4b73",
+  jumperNavyHi: "#546799",
+  jumperStrap: "#2b3554",
+  jumperBtn: "#f7cb74"
+};
+
+function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function easeInOut(t) { return t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2)/2; }
+function hash2(x, y) {
+  const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+  return s - Math.floor(s);
+}
+
+function px(x, y, w, h, c) {
+  const rx = Math.round(x), ry = Math.round(y), rw = Math.max(0, Math.round(w)), rh = Math.max(0, Math.round(h));
+  if (rw <= 0 || rh <= 0) return;
+  ctx.fillStyle = c;
+  ctx.fillRect(rx, ry, rw, rh);
+}
+
+function pxRound(x, y, w, h, c, r = 1) {
+  const rx = Math.round(x), ry = Math.round(y), rw = Math.max(0, Math.round(w)), rh = Math.max(0, Math.round(h));
+  if (rw <= 0 || rh <= 0) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(rx, ry, rw, rh, Math.min(r, rw / 2, rh / 2));
+  ctx.fillStyle = c;
+  ctx.fill();
+  ctx.restore();
+}
+
+function pxTriangle(x0, y0, x1, y1, x2, y2, c) {
+  ctx.fillStyle = c;
+  ctx.beginPath();
+  ctx.moveTo(Math.round(x0) + 0.5, Math.round(y0) + 0.5);
+  ctx.lineTo(Math.round(x1) + 0.5, Math.round(y1) + 0.5);
+  ctx.lineTo(Math.round(x2) + 0.5, Math.round(y2) + 0.5);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawRoundRect(x, y, w, h, r, fill, stroke, lw = 1.2) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+}
+
+// Park background matching Lesson_3. Present Simple  The Tiger.html
+const dustMotes = Array.from({ length: 24 }, (_, i) => ({
+  x: hash2(i, 1) * W,
+  y: hash2(i, 2) * 520,
+  r: 1.5 + hash2(i, 3) * 2.4
+}));
+
+const fernClusters = Array.from({ length: 18 }, (_, i) => ({
+  x: i * 58 + hash2(i, 9) * 22,
+  y: 454 + (i % 3) * 22,
+  scale: 0.72 + hash2(i, 10) * 0.45,
+  fronds: 5 + (i % 3)
+}));
+
+const wildflowers = Array.from({ length: 38 }, (_, i) => ({
+  x: i * 28 + hash2(i, 14) * 14,
+  y: 458 + hash2(i, 15) * 138,
+  color: ["#fff6b8", "#ffd9e6", "#ffe8b3", "#ffffff"][i % 4],
+  r: 2.8 + hash2(i, 16) * 2.2
+}));
+
+function drawSunAndRays(scroll) {
+  const sunX = 590 - ((scroll * 0.04) % 140);
+  const sunY = 92;
+
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, 450);
+  skyGrad.addColorStop(0.0, "#3898d8");
+  skyGrad.addColorStop(0.45, "#72c5ee");
+  skyGrad.addColorStop(0.82, "#bee9f7");
+  skyGrad.addColorStop(1.0, "#e6f7ee");
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, W, 455);
+
+  const glow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 240);
+  glow.addColorStop(0, "rgba(255, 251, 222, 0.95)");
+  glow.addColorStop(0.3, "rgba(255, 238, 178, 0.42)");
+  glow.addColorStop(1, "rgba(255, 238, 178, 0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, 455);
+
+  ctx.fillStyle = "#fffdf0";
+  ctx.beginPath();
+  ctx.arc(sunX, sunY, 34, 0, Math.PI * 2);
+  ctx.fill();
+
+  for (let i = 0; i < 4; i++) {
+    const rx = 120 + i * 155 - ((scroll * 0.08) % 155);
+    const beam = ctx.createLinearGradient(rx, 0, rx + 130, 560);
+    beam.addColorStop(0, "rgba(255, 250, 224, 0.14)");
+    beam.addColorStop(0.7, "rgba(255, 250, 224, 0.04)");
+    beam.addColorStop(1, "rgba(255, 250, 224, 0)");
+    ctx.fillStyle = beam;
+    ctx.beginPath();
+    ctx.moveTo(rx - 26, 0);
+    ctx.lineTo(rx + 56, 0);
+    ctx.lineTo(rx + 185, 580);
+    ctx.lineTo(rx + 55, 580);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+function drawClosedCloudPath(x, y, w, h) {
+  const rx = w * 0.5, ry = h * 0.5;
+  ctx.beginPath();
+  ctx.moveTo(x - rx * 0.85, y + ry * 0.45);
+  ctx.quadraticCurveTo(x - rx * 1.05, y - ry * 0.25, x - rx * 0.52, y - ry * 0.45);
+  ctx.quadraticCurveTo(x - rx * 0.35, y - ry * 1.15, x + rx * 0.06, y - ry * 0.95);
+  ctx.quadraticCurveTo(x + rx * 0.55, y - ry * 1.1, x + rx * 0.68, y - ry * 0.35);
+  ctx.quadraticCurveTo(x + rx * 1.08, y - ry * 0.1, x + rx * 0.88, y + ry * 0.45);
+  ctx.closePath();
+}
+
+function drawLayeredClouds(scroll) {
+  const clouds = [
+    { baseX: 110, y: 88, w: 142, h: 46, alpha: 0.82 },
+    { baseX: 350, y: 122, w: 174, h: 52, alpha: 0.68 },
+    { baseX: 575, y: 76, w: 124, h: 42, alpha: 0.76 }
+  ];
+  const span = W + 240;
+  for (const c of clouds) {
+    const x = (((c.baseX - scroll * 0.18) % span) + span) % span - 120;
+    ctx.save();
+    ctx.globalAlpha = c.alpha;
+    const grad = ctx.createLinearGradient(0, c.y - c.h * 0.6, 0, c.y + c.h * 0.4);
+    grad.addColorStop(0, "#ffffff");
+    grad.addColorStop(1, "#d9eef8");
+    ctx.fillStyle = grad;
+    drawClosedCloudPath(x, c.y, c.w, c.h);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawSmoothWaveLayer(scroll, speed, baseY, freq, amp, color, step = 6) {
+  const period = (Math.PI * 2) / freq;
+  const phase = ((scroll * speed) % period + period) % period;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(0, 452);
+  const pts = [];
+  for (let x = -step; x <= W + step * 2; x += step) {
+    const wx = (x + phase) * freq;
+    const y = baseY - Math.sin(wx) * amp - Math.sin(wx * 2.0 + 0.7) * (amp * 0.22);
+    pts.push({ x, y });
+  }
+  ctx.lineTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length - 1; i++) {
+    const midX = (pts[i].x + pts[i + 1].x) * 0.5;
+    const midY = (pts[i].y + pts[i + 1].y) * 0.5;
+    ctx.quadraticCurveTo(pts[i].x, pts[i].y, midX, midY);
+  }
+  const last = pts[pts.length - 1];
+  ctx.lineTo(last.x, last.y);
+  ctx.lineTo(W, 452);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawDistantJungle(scroll) {
+  drawSmoothWaveLayer(scroll, 0.35, 336, 0.0087266, 26, "#6ca38f", 6);
+  drawSmoothWaveLayer(scroll, 0.62, 384, 0.0174533, 18, "#48855d", 6);
+  const mist = ctx.createLinearGradient(0, 300, 0, 448);
+  mist.addColorStop(0, "rgba(214, 240, 228, 0)");
+  mist.addColorStop(1, "rgba(202, 234, 218, 0.42)");
+  ctx.fillStyle = mist;
+  ctx.fillRect(0, 300, W, 148);
+}
+
+function drawForegroundGround(scroll) {
+  const groundGrad = ctx.createLinearGradient(0, 435, 0, H);
+  groundGrad.addColorStop(0, "#6eb352");
+  groundGrad.addColorStop(0.32, "#599c43");
+  groundGrad.addColorStop(0.7, "#8e7356");
+  groundGrad.addColorStop(1, "#6b5540");
+  ctx.fillStyle = groundGrad;
+  ctx.fillRect(0, 435, W, H - 435);
+
+  const pathGrad = ctx.createLinearGradient(0, 492, 0, 604);
+  pathGrad.addColorStop(0, "#c8aa86");
+  pathGrad.addColorStop(0.5, "#d8be9b");
+  pathGrad.addColorStop(1, "#b3926d");
+  ctx.fillStyle = pathGrad;
+  ctx.beginPath();
+  ctx.moveTo(0, 504);
+  ctx.bezierCurveTo(210, 490, 480, 496, W, 510);
+  ctx.lineTo(W, 594);
+  ctx.bezierCurveTo(470, 610, 220, 600, 0, 584);
+  ctx.closePath();
+  ctx.fill();
+
+  for (const f of fernClusters) {
+    const fx = (((f.x - scroll * 1.15) % (W + 140)) + (W + 140)) % (W + 140) - 70;
+    for (let k = 0; k < f.fronds; k++) {
+      const ang = -Math.PI * 0.86 + (k / Math.max(1, f.fronds - 1)) * Math.PI * 0.72;
+      const len = (22 + (k % 2) * 8) * f.scale;
+      const tipX = fx + Math.cos(ang) * len;
+      const tipY = f.y + Math.sin(ang) * len * 0.62;
+      ctx.strokeStyle = k % 2 === 0 ? "#4c9646" : "#6bb856";
+      ctx.lineWidth = 2.2 * f.scale;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(fx, f.y);
+      ctx.quadraticCurveTo(fx + Math.cos(ang) * len * 0.5, f.y - 10 * f.scale, tipX, tipY);
+      ctx.stroke();
+    }
+  }
+
+  for (const w of wildflowers) {
+    const wx = (((w.x - scroll * 1.35) % (W + 60)) + (W + 60)) % (W + 60) - 30;
+    ctx.strokeStyle = "#529c45";
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.moveTo(wx, w.y + 8);
+    ctx.lineTo(wx, w.y);
+    ctx.stroke();
+    ctx.fillStyle = w.color;
+    ctx.beginPath();
+    ctx.arc(wx, w.y, w.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawCuteTree(x, baseY, scale) {
+  ctx.save();
+  ctx.translate(x, baseY);
+  ctx.scale(scale, scale);
+
+  const barkGrad = ctx.createLinearGradient(-28, 0, 28, 0);
+  barkGrad.addColorStop(0, "#7a563d");
+  barkGrad.addColorStop(0.45, "#9c7252");
+  barkGrad.addColorStop(1, "#6e4c36");
+  ctx.fillStyle = barkGrad;
+  ctx.beginPath();
+  ctx.moveTo(-36, 12);
+  ctx.quadraticCurveTo(-18, -12, -16, -180);
+  ctx.quadraticCurveTo(0, -206, 18, -180);
+  ctx.quadraticCurveTo(20, -12, 38, 12);
+  ctx.closePath();
+  ctx.fill();
+
+  const puffs = [
+    { dx: -52, dy: -182, rx: 56, ry: 38, c: "#438c47" },
+    { dx: 54, dy: -178, rx: 54, ry: 36, c: "#4d9c4d" },
+    { dx: 0, dy: -222, rx: 74, ry: 48, c: "#5cb356" },
+    { dx: -30, dy: -206, rx: 48, ry: 34, c: "#6ec462" },
+    { dx: 30, dy: -204, rx: 50, ry: 34, c: "#7fd16b" },
+    { dx: 6, dy: -236, rx: 44, ry: 26, c: "#9be07e" }
+  ];
+  for (const p of puffs) {
+    ctx.fillStyle = p.c;
+    ctx.beginPath();
+    ctx.ellipse(p.dx, p.dy, p.rx, p.ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawDustMotes(scroll = 0) {
+  for (const m of dustMotes) {
+    const mx = (((m.x - scroll * 0.4) % W) + W) % W;
+    ctx.fillStyle = "rgba(255, 252, 232, 0.22)";
+    ctx.beginPath();
+    ctx.arc(mx, m.y, m.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawStaticTrees() {
+  drawCuteTree(46, 486, 1.05);
+  drawCuteTree(678, 486, 1.05);
+}
+
+function drawParkBackground(t, scroll = 0) {
+  ctx.save();
+  ctx.translate(W, 0);
+  ctx.scale(-1, 1);
+  drawSunAndRays(0);
+  drawLayeredClouds(0);
+  drawDistantJungle(0);
+  drawForegroundGround(0);
+  drawStaticTrees();
+  drawDustMotes(0);
+  ctx.restore();
+}
+
+// Improved realistic waffle cone (cones only, no shadows)
+function drawWaffleCone(x, y, scale) {
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  ctx.scale(scale, scale);
+
+  const coneGrad = ctx.createLinearGradient(-34, -24, 34, 72);
+  coneGrad.addColorStop(0, "#e9b26d");
+  coneGrad.addColorStop(0.5, "#cf8f48");
+  coneGrad.addColorStop(1, "#9a5d25");
+  ctx.fillStyle = coneGrad;
+  ctx.beginPath();
+  ctx.moveTo(-34, -24);
+  ctx.lineTo(34, -24);
+  ctx.lineTo(0, 72);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "#5c3314";
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(-32, -22);
+  ctx.lineTo(32, -22);
+  ctx.lineTo(0, 69);
+  ctx.closePath();
+  ctx.clip();
+
+  ctx.strokeStyle = "rgba(92, 48, 16, 0.45)";
+  ctx.lineWidth = 1.6;
+  for (let i = -70; i <= 70; i += 10) {
+    ctx.beginPath();
+    ctx.moveTo(i, -24);
+    ctx.lineTo(i + 48, 72);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(i, -24);
+    ctx.lineTo(i - 48, 72);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  drawRoundRect(-37, -30, 74, 11, 5, "#dfa35c", "#5c3314", 2);
+  ctx.fillStyle = "rgba(255, 240, 204, 0.45)";
+  ctx.fillRect(-31, -28, 62, 3);
+
+  ctx.restore();
+}
+
+// Realistic soft-serve poop emoji ice cream on a waffle cone
+function drawPoopSoftServe(x, y, scale, flavor, t = 0, staticSway = false) {
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  ctx.scale(scale, scale);
+
+  drawWaffleCone(0, 44, 1.0);
+
+  let baseCol = "#8a5230", midCol = "#734124", hiCol = "#a86b43", rimCol = "#542d17";
+  if (flavor === "vanilla") {
+    baseCol = "#e8d2ae"; midCol = "#d4ba90"; hiCol = "#fff3dc"; rimCol = "#8f7450";
+  } else if (flavor === "strawberry") {
+    baseCol = "#e06c8e"; midCol = "#c75174"; hiCol = "#ff9bb8"; rimCol = "#7d2d46";
+  }
+
+  const sway = staticSway ? 0 : Math.sin(t * 0.06 + x * 0.02) * 1.2;
+  ctx.translate(sway, 0);
+
+  ctx.fillStyle = baseCol;
+  ctx.strokeStyle = rimCol;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(-36, 16);
+  ctx.bezierCurveTo(-44, 16, -44, -2, -28, -4);
+  ctx.lineTo(28, -4);
+  ctx.bezierCurveTo(44, -2, 44, 16, 36, 16);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = midCol;
+  ctx.beginPath();
+  ctx.moveTo(-29, -2);
+  ctx.bezierCurveTo(-36, -4, -35, -22, -20, -24);
+  ctx.lineTo(20, -24);
+  ctx.bezierCurveTo(35, -22, 36, -4, 29, -2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = baseCol;
+  ctx.beginPath();
+  ctx.moveTo(-20, -22);
+  ctx.bezierCurveTo(-26, -24, -24, -40, -10, -42);
+  ctx.lineTo(10, -42);
+  ctx.bezierCurveTo(24, -40, 26, -24, 20, -22);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = hiCol;
+  ctx.beginPath();
+  ctx.moveTo(-10, -40);
+  ctx.quadraticCurveTo(-12, -59, 6, -64);
+  ctx.quadraticCurveTo(18, -60, 14, -48);
+  ctx.quadraticCurveTo(6, -44, 10, -40);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "rgba(255,255,255,0.34)";
+  ctx.beginPath();
+  ctx.ellipse(-20, 6, 9, 3.2, -0.15, 0, Math.PI * 2);
+  ctx.ellipse(-14, -13, 7, 2.6, -0.15, 0, Math.PI * 2);
+  ctx.ellipse(-7, -32, 5, 2.1, -0.15, 0, Math.PI * 2);
+  ctx.fill();
+
+  for (const ex of [-11, 11]) {
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(ex, -6, 5.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#2a7a3b";
+    ctx.beginPath();
+    ctx.arc(ex, -6, 3.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#111417";
+    ctx.beginPath();
+    ctx.arc(ex, -6, 1.9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(ex - 1.7, -8.2, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.strokeStyle = "#241510";
+  ctx.lineWidth = 2.6;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.arc(0, -3, 9, 0.25, Math.PI - 0.25);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+// Ice cream truck with optional parlor employee (apron + hat) holding up cones
+function drawIceCreamTruckAndServer(t, offeredFlavor = "chocolate", opts = {}) {
+  const { skipServer = false } = opts;
+  const truckBaseY = 532;
+  const bodyBottomY = truckBaseY - 26;
+
+  // 1. Roof-mounted ice cream cone BEHIND the truck, moved up slightly
+  drawPoopSoftServe(578, truckBaseY - 332, 0.644, "strawberry", 0, true);
+
+  // 2. Sloped front hood & cab nose (white body)
+  ctx.fillStyle = "#f9f7f5";
+  ctx.strokeStyle = "#2b2530";
+  ctx.lineWidth = 2.8;
+  ctx.beginPath();
+  ctx.moveTo(364, bodyBottomY);
+  ctx.lineTo(364, truckBaseY - 118);
+  ctx.lineTo(398, truckBaseY - 134);
+  ctx.lineTo(414, truckBaseY - 246);
+  ctx.lineTo(426, truckBaseY - 258);
+  ctx.lineTo(426, bodyBottomY);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Narrower windshield fitting strictly inside the white cab area (medium blue)
+  ctx.fillStyle = "#4f8bc9";
+  ctx.strokeStyle = "#2b2530";
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(405, truckBaseY - 150);
+  ctx.lineTo(416, truckBaseY - 232);
+  ctx.lineTo(422, truckBaseY - 232);
+  ctx.lineTo(422, truckBaseY - 150);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Side mirror arm
+  ctx.strokeStyle = "#d9dee6";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(414, truckBaseY - 232);
+  ctx.lineTo(356, truckBaseY - 226);
+  ctx.stroke();
+  ctx.fillStyle = "#cfd7e0";
+  ctx.beginPath();
+  ctx.arc(356, truckBaseY - 226, 7, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Cab door with medium blue window
+  drawRoundRect(426, truckBaseY - 258, 64, 232, 0, "#f9f7f5", "#2b2530", 2.6);
+  drawRoundRect(435, truckBaseY - 244, 46, 122, 0, "#4f8bc9", "#2b2530", 2.0);
+
+  // Silver side marker
+  drawRoundRect(382, truckBaseY - 112, 18, 22, 2, "#cfd7e0", "#4a5562", 1.8);
+
+  // Main ice cream area of the truck: NO rounded corners
+  drawRoundRect(488, truckBaseY - 264, 186, 238, 0, "#f9f7f5", "#2b2530", 2.8);
+  drawRoundRect(418, truckBaseY - 268, 260, 12, 0, "#f9f7f5", "#2b2530", 2.4);
+
+  // Wide serving window & open area: medium blue, NO rounded corners
+  drawRoundRect(498, truckBaseY - 242, 166, 124, 0, "#4f8bc9", "#2b2530", 2.6);
+
+  // Wheels resting on park ground (no shadows)
+  for (const wx of [416, 616]) {
+    ctx.fillStyle = "#1f1c24";
+    ctx.beginPath();
+    ctx.arc(wx, truckBaseY - 28, 30, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#cfd7e0";
+    ctx.beginPath();
+    ctx.arc(wx, truckBaseY - 28, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#4a5562";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(wx, truckBaseY - 28, 9, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  const lift = Math.sin(t * 0.14) * 3;
+  const conesToDraw = [];
+
+  if (!skipServer) {
+    // Ice cream parlor employee inside wide window — moved down slightly so red counter overlaps lower body even when jumping
+    const bob = Math.sin(t * 0.08) * 2;
+    const sx = 581, sy = truckBaseY - 136 + bob;
+
+    // Arms lower in stacking order (behind shirt), with same outline (#3d2842) as shirt
+    function drawArmSegment(x0, y0, x1, y1) {
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "#3d2842";
+      ctx.lineWidth = 13.4;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 9.0;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+    }
+
+    if (offeredFlavor === "choc_vanilla_only" || offeredFlavor === "both") {
+      drawArmSegment(sx - 22, sy - 8, 532, truckBaseY - 156 + lift);
+      drawArmSegment(sx + 22, sy - 8, 632, truckBaseY - 156 + lift);
+      conesToDraw.push({ x: 532, y: truckBaseY - 184 + lift, sc: 0.56, flavor: "chocolate", phase: t, handX: 532, handY: truckBaseY - 156 + lift, handR: 6 });
+      conesToDraw.push({ x: 632, y: truckBaseY - 184 + lift, sc: 0.56, flavor: "vanilla", phase: t + 8, handX: 632, handY: truckBaseY - 156 + lift, handR: 6 });
+    } else if (offeredFlavor === "strawberry") {
+      drawArmSegment(sx - 22, sy - 8, 516, truckBaseY - 168 + lift);
+      conesToDraw.push({ x: 516, y: truckBaseY - 198 + lift, sc: 0.64, flavor: "strawberry", phase: t + 12, handX: 516, handY: truckBaseY - 168 + lift, handR: 6.5 });
+    } else {
+      conesToDraw.push({ x: 522, y: truckBaseY - 180 + lift, sc: 0.52, flavor: "chocolate", phase: t });
+      conesToDraw.push({ x: 581, y: truckBaseY - 180 + lift, sc: 0.52, flavor: "vanilla", phase: t + 6 });
+      conesToDraw.push({ x: 640, y: truckBaseY - 180 + lift, sc: 0.52, flavor: "strawberry", phase: t + 12 });
+    }
+
+    // White shirt torso (on top of arms)
+    drawRoundRect(sx - 26, sy - 20, 52, 46, 8, "#ffffff", "#3d2842", 2.2);
+
+    // Pink bib apron (strictly inside the window)
+    ctx.fillStyle = "#ff7aa8";
+    ctx.strokeStyle = "#3d2842";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(sx - 14, sy - 18);
+    ctx.lineTo(sx + 14, sy - 18);
+    ctx.lineTo(sx + 14, sy - 4);
+    ctx.lineTo(sx + 22, sy - 4);
+    ctx.lineTo(sx + 22, sy + 24);
+    ctx.lineTo(sx - 22, sy + 24);
+    ctx.lineTo(sx - 22, sy - 4);
+    ctx.lineTo(sx - 14, sy - 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Head
+    ctx.fillStyle = "#f5c5a4";
+    ctx.strokeStyle = "#46292d";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(sx, sy - 42, 20, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Tiger-style eyes on the man — straight stare only (no movement)
+    for (const ex of [sx - 7.5, sx + 7.5]) {
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(ex, sy - 44, 5.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#2a7a3b";
+      ctx.beginPath();
+      ctx.arc(ex, sy - 44, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#111417";
+      ctx.beginPath();
+      ctx.arc(ex, sy - 44, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(ex - 1.6, sy - 46.2, 1.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Smiling mouth on the man
+    ctx.strokeStyle = "#46292d";
+    ctx.lineWidth = 1.8;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.arc(sx, sy - 35, 6.2, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+
+    // Smaller ice cream parlor hat
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "#3d2842";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(sx - 17, sy - 56);
+    ctx.lineTo(sx - 14, sy - 71);
+    ctx.lineTo(sx + 14, sy - 71);
+    ctx.lineTo(sx + 17, sy - 56);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#ff7aa8";
+    ctx.fillRect(sx - 15, sy - 61, 30, 4.5);
+
+    // Hands at end of arms
+    for (const c of conesToDraw) {
+      if (c.handX != null) {
+        ctx.fillStyle = "#f5c5a4";
+        ctx.strokeStyle = "#3d2842";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(c.handX, c.handY, c.handR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+  } else {
+    // Keep window cones intact when skipping the employee inside Scene 1
+    if (offeredFlavor === "choc_vanilla_only" || offeredFlavor === "both") {
+      conesToDraw.push({ x: 532, y: truckBaseY - 184 + lift, sc: 0.56, flavor: "chocolate", phase: t });
+      conesToDraw.push({ x: 632, y: truckBaseY - 184 + lift, sc: 0.56, flavor: "vanilla", phase: t + 8 });
+    } else if (offeredFlavor === "strawberry") {
+      conesToDraw.push({ x: 516, y: truckBaseY - 198 + lift, sc: 0.64, flavor: "strawberry", phase: t + 12 });
+    } else {
+      conesToDraw.push({ x: 522, y: truckBaseY - 180 + lift, sc: 0.52, flavor: "chocolate", phase: t });
+      conesToDraw.push({ x: 581, y: truckBaseY - 180 + lift, sc: 0.52, flavor: "vanilla", phase: t + 6 });
+      conesToDraw.push({ x: 640, y: truckBaseY - 180 + lift, sc: 0.52, flavor: "strawberry", phase: t + 12 });
+    }
+  }
+
+  // Red counter bar: ONLY as wide as the open window (498..664), ON TOP of the man
+  drawRoundRect(498, truckBaseY - 122, 166, 14, 0, "#d63636", "#4a1919", 2.0);
+
+  // Ice cream ALWAYS appears in a higher stacking order / z-index than the red counter
+  for (const c of conesToDraw) {
+    drawPoopSoftServe(c.x, c.y, c.sc, c.flavor, c.phase);
+  }
+
+  // Silver front & rear bumpers overlapping the truck body flush at bodyBottomY
+  drawRoundRect(354, bodyBottomY - 14, 28, 14, 2, "#cfd7e0", "#4a5562", 2.0);
+  drawRoundRect(654, bodyBottomY - 14, 28, 14, 2, "#cfd7e0", "#4a5562", 2.0);
+}
+
+function drawSingleBow(cx, cy, faceDir = 1) {
+  pxTriangle(cx - 1, cy + 2, cx - 7, cy - 2, cx - 7, cy + 6, C.outCool);
+  pxTriangle(cx - 1, cy + 2, cx - 6, cy - 1, cx - 6, cy + 5, faceDir >= 0 ? C.pjBlueHi : C.pjBlue);
+  pxTriangle(cx + 1, cy + 2, cx + 7, cy - 2, cx + 7, cy + 6, C.outCool);
+  pxTriangle(cx + 1, cy + 2, cx + 6, cy - 1, cx + 6, cy + 5, faceDir >= 0 ? C.pjBlue : C.pjBlueHi);
+  pxRound(cx - 1, cy, 3, 5, C.outCool, 1);
+  pxRound(cx, cy + 1, 1, 3, C.pjBlueHi, 0);
+}
+
+// Clara sprite & hair bow ribbon adapted from The_Nutcracker_and_the _Rat_King_3.html
+function drawClaraBodyFromNutcracker(t, opts = {}) {
+  const { wideAwake = false, surprised = false, cheering = false, handsUp = false, sleeping = false } = opts;
+  ctx.fillStyle = "#f8f0e8"; ctx.fillRect(-15, -22, 9, 16); ctx.fillRect(6, -22, 9, 16);
+  drawRoundRect(-18, -8, 14, 8, 3, "#c41e32", null, 0);
+  drawRoundRect(4, -8, 14, 8, 3, "#c41e32", null, 0);
+
+  // Light blue dress matching truck window (#4f8bc9), no border
+  ctx.fillStyle = "#4f8bc9";
+  ctx.beginPath(); ctx.moveTo(-15, -64); ctx.lineTo(15, -64); ctx.lineTo(27, -20); ctx.lineTo(-27, -20); ctx.closePath(); ctx.fill();
+
+  // Ribbon belt going all the way across the dress, with ends following the left & right side contours
+  const beltTopY = -52;
+  const beltH = 6;
+  const beltBotY = beltTopY + beltH;
+  const leftTopX = lerp(-15, -27, (beltTopY - (-64)) / 44);
+  const leftBotX = lerp(-15, -27, (beltBotY - (-64)) / 44);
+  const rightTopX = lerp(15, 27, (beltTopY - (-64)) / 44);
+  const rightBotX = lerp(15, 27, (beltBotY - (-64)) / 44);
+  ctx.fillStyle = "#c02236";
+  ctx.beginPath();
+  ctx.moveTo(leftTopX, beltTopY);
+  ctx.lineTo(rightTopX, beltTopY);
+  ctx.lineTo(rightBotX, beltBotY);
+  ctx.lineTo(leftBotX, beltBotY);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#f5c8a8"; ctx.beginPath(); ctx.arc(0, -84, 20, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#7d5444"; ctx.lineWidth = 0.7; ctx.stroke();
+  ctx.fillStyle = "#e8c040"; ctx.beginPath(); ctx.arc(0, -89, 21, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
+  ctx.fillRect(-21, -86, 7, 26); ctx.fillRect(14, -86, 7, 26);
+
+  // Exact hair bow ribbon from The_Nutcracker_and_the _Rat_King_3.html
+  ctx.fillStyle = "#d92236"; ctx.strokeStyle = "#78111c"; ctx.lineWidth = 0.65;
+  ctx.beginPath();
+  ctx.moveTo(0, -108); ctx.lineTo(-14, -118); ctx.lineTo(-12, -101);
+  ctx.moveTo(0, -108); ctx.lineTo(14, -118); ctx.lineTo(12, -101);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, -108, 4.2, 0, Math.PI * 2); ctx.fill();
+
+  if (sleeping) {
+    ctx.strokeStyle = "#5c3c30"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(-11, -84); ctx.lineTo(-4, -84); ctx.moveTo(4, -84); ctx.lineTo(11, -84); ctx.stroke();
+  } else {
+    // Tiger-style eyes on the little girl — straight stare only (no movement)
+    for (const ex of [-7.5, 7.5]) {
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(ex, -84, 5.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#2a7a3b";
+      ctx.beginPath();
+      ctx.arc(ex, -84, 3.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#111417";
+      ctx.beginPath();
+      ctx.arc(ex, -84, 1.9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(ex - 1.7, -86.2, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Only the little girl smiles
+  ctx.strokeStyle = "#5c1e28"; ctx.lineWidth = 1.5; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.arc(1, -76, 5.6, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+
+  // Exact arm logic from The_Nutcracker_and_the _Rat_King_3.html (Scene 6 rotates rightmost arm to hold ice cream)
+  ctx.strokeStyle = "#f5c8a8"; ctx.lineWidth = 7.5; ctx.lineCap = "round";
+  if (opts.holdIceCream) {
+    ctx.beginPath();
+    ctx.moveTo(-13, -60); ctx.lineTo(-28, -96);
+    ctx.moveTo(13, -60); ctx.lineTo(34, -56);
+    ctx.stroke();
+  } else if (cheering || handsUp) {
+    ctx.beginPath(); ctx.moveTo(-13, -60); ctx.lineTo(-28, -96); ctx.moveTo(13, -60); ctx.lineTo(28, -96); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.moveTo(-13, -60); ctx.lineTo(-20, -36); ctx.moveTo(13, -60); ctx.lineTo(20, -36); ctx.stroke();
+  }
+}
+
+function drawJumperGirl(x, baseY, t, opts = {}) {
+  const scale = (opts.scale || 3.55) * 0.34;
+  const excited = !!opts.excited;
+  const eatingStrawberry = !!opts.eatingStrawberry;
+  const armsUp = excited && !eatingStrawberry;
+  const bob = armsUp ? -Math.abs(Math.sin(t * 0.22)) * 10 : Math.sin(t * 0.08) * 2;
+
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(baseY + bob));
+  ctx.scale(scale, scale);
+
+  drawClaraBodyFromNutcracker(t, {
+    cheering: armsUp,
+    handsUp: armsUp,
+    surprised: excited,
+    holdIceCream: eatingStrawberry
+  });
+
+  if (eatingStrawberry) {
+    drawPoopSoftServe(42, -84, 0.56, "strawberry", t);
+  }
+
+  ctx.restore();
+}
+
+const VIGNETTES = [
+  {
+    num: 1, time: "0:00:00",
+    spokenText: "My Favorite Ice Cream Flavor.",
+    lyrics: `My Favorite <span class="flavor-tag">Ice Cream</span> Flavor.`,
+    render: (t, p = 1) => {
+      drawParkBackground(t, 0);
+      const truckOffsetX = lerp(420, 0, easeInOut(clamp01(p * 1.35)));
+      ctx.save();
+      ctx.translate(Math.round(truckOffsetX), 0);
+      drawIceCreamTruckAndServer(t, "all", { skipServer: true });
+      ctx.restore();
+      drawJumperGirl(215, 536, t, { scale: 3.55, excited: false });
+    }
+  },
+  {
+    num: 2, time: "0:00:04",
+    spokenText: "I like chocolate and vanilla ice cream.",
+    lyrics: `I like chocolate <span class="connector-tag">and</span> vanilla ice cream.`,
+    render: (t) => {
+      drawParkBackground(t, 0);
+      drawIceCreamTruckAndServer(t, "both");
+      drawJumperGirl(215, 536, t, { scale: 3.55, excited: false });
+    }
+  },
+  {
+    num: 3, time: "0:00:09",
+    spokenText: "But I like strawberry the most.",
+    lyrics: `<span class="connector-tag">But</span> I like <span class="flavor-tag">strawberry</span> the most.`,
+    render: (t) => {
+      drawParkBackground(t, 0);
+      drawIceCreamTruckAndServer(t, "strawberry");
+      drawJumperGirl(215, 536, t, { scale: 3.55, excited: true });
+    }
+  },
+  {
+    num: 4, time: "0:00:14",
+    spokenText: "I eat it in a cup or in a waffle cone.",
+    lyrics: `I eat it in a cup <span class="connector-tag">or</span> in a waffle cone.`,
+    render: (t) => {
+      drawParkBackground(t, 0);
+      drawIceCreamTruckAndServer(t, "strawberry");
+      drawJumperGirl(215, 536, t, { scale: 3.55, excited: true });
+    }
+  },
+  {
+    num: 5, time: "0:00:19",
+    spokenText: "I like ice cream because it is delicious.",
+    lyrics: `I like ice cream <span class="connector-tag">because</span> it is delicious.`,
+    render: (t) => {
+      drawParkBackground(t, 0);
+      drawIceCreamTruckAndServer(t, "strawberry");
+      drawJumperGirl(215, 536, t, { scale: 3.55, excited: true });
+    }
+  },
+  {
+    num: 6, time: "0:00:25",
+    spokenText: "So I enjoy it as often as I can.",
+    lyrics: `<span class="connector-tag">So</span> I enjoy it as often as I can.`,
+    render: (t) => {
+      drawParkBackground(t, 0);
+      drawIceCreamTruckAndServer(t, "choc_vanilla_only");
+      drawJumperGirl(215, 536, t, { scale: 3.55, excited: true, eatingStrawberry: true });
+    }
+  }
+];
+
+function timeToSeconds(s) {
+  const m = /^(\d+):(\d{2}):(\d{2})$/.exec(String(s).trim());
+  if (!m) return 0;
+  return (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]);
+}
+VIGNETTES.forEach(v => { v.start = timeToSeconds(v.time); });
+
+let currentScene = 0, tick = 0, started = false, isPlaying = false;
+let audioReady = false, audioError = false, useTtsFallback = false;
+let lastSpokenScene = -1, simTime = 0, lastFrameMs = performance.now();
+let ttsTimer = null, preferredVoice = null;
+
+const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+
+function pickFemaleEnglishVoice() {
+  if (!ttsSupported) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  const femalePattern = /(aria|jenny|zira|samantha|karen|victoria|moira|tessa|susan|hazel|serena|fiona|libby|sonia|emma|olivia|clara|allison|ava|female|woman|google uk english female)/i;
+  const malePattern = /(david|mark|daniel|george|james|ryan|guy|eric|male|man|google uk english male)/i;
+  preferredVoice =
+    voices.find(v => /^en(-|_)/i.test(v.lang) && femalePattern.test(v.name)) ||
+    voices.find(v => /en(-|_)?(US|GB|AU)/i.test(v.lang) && !malePattern.test(v.name)) ||
+    voices.find(v => /^en(-|_)/i.test(v.lang)) || null;
+  return preferredVoice;
+}
+
+if (ttsSupported) {
+  if (typeof window.speechSynthesis.addEventListener === "function") {
+    window.speechSynthesis.addEventListener("voiceschanged", pickFemaleEnglishVoice);
+  }
+  pickFemaleEnglishVoice();
+}
+
+function stopSpeech() {
+  if (ttsTimer) { clearTimeout(ttsTimer); ttsTimer = null; }
+  if (!ttsSupported) return;
+  try { window.speechSynthesis.cancel(); } catch (e) {}
+}
+
+function speakScene(idx, force = false) {
+  if (!ttsSupported || !useTtsFallback || !started || !isPlaying || audio.muted) return;
+  if (!force && lastSpokenScene === idx) return;
+  const sc = VIGNETTES[idx];
+  if (!sc || !sc.spokenText) return;
+  lastSpokenScene = idx;
+  if (ttsTimer) { clearTimeout(ttsTimer); ttsTimer = null; }
+  if (force) {
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+  }
+  ttsTimer = setTimeout(() => {
+    if (!useTtsFallback || !started || !isPlaying || audio.muted) return;
+    try {
+      if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+      const utter = new SpeechSynthesisUtterance(sc.spokenText.trim());
+      const voice = preferredVoice || pickFemaleEnglishVoice();
+      if (voice) utter.voice = voice;
+      utter.lang = (voice && voice.lang) || "en-US";
+      utter.rate = 0.92;
+      utter.pitch = 1.1;
+      utter.volume = 1.0;
+      window.speechSynthesis.speak(utter);
+    } catch (e) {}
+  }, force ? 40 : 10);
+}
+
+function enableTtsFallback(speakNow = true) {
+  if (!ttsSupported) return;
+  useTtsFallback = true;
+  if (speakNow && started && isPlaying) speakScene(currentScene, true);
+}
+
+function tryPlayAudio() {
+  if (audioError) { enableTtsFallback(true); return; }
+  try {
+    const p = audio.play();
+    if (p && typeof p.catch === "function") p.catch(() => enableTtsFallback(true));
+  } catch (e) { enableTtsFallback(true); }
+}
+
+function getPlaybackTime() {
+  if (!useTtsFallback && audioReady && !audioError && isFinite(audio.currentTime) && !audio.paused) return audio.currentTime;
+  return simTime;
+}
+
+function getEffectiveDuration() {
+  return VIGNETTES[VIGNETTES.length - 1].start + 7;
+}
+
+function setScene(idx) {
+  currentScene = ((idx % VIGNETTES.length) + VIGNETTES.length) % VIGNETTES.length;
+  const sc = VIGNETTES[currentScene];
+  document.getElementById("captionText").innerHTML =
+    `<span class="scene-num">Scene ${sc.num}</span> <span class="lyric-highlight">${sc.lyrics}</span>`;
+}
+
+function jumpToScene(idx) {
+  const target = ((idx % VIGNETTES.length) + VIGNETTES.length) % VIGNETTES.length;
+  const sec = VIGNETTES[target].start;
+  simTime = sec;
+  lastSpokenScene = -1;
+  setScene(target);
+  if (!useTtsFallback && audioReady && !audioError) {
+    try { audio.currentTime = sec; } catch (e) {}
+  }
+  if (started && isPlaying && useTtsFallback) speakScene(target, true);
+}
+
+function syncSceneWithAudio() {
+  if (!started || !isPlaying) return;
+  const cur = getPlaybackTime();
+  let matched = 0;
+  for (let i = 0; i < VIGNETTES.length; i++) {
+    if (cur >= VIGNETTES[i].start) matched = i;
+  }
+  if (matched !== currentScene) {
+    setScene(matched);
+    if (useTtsFallback) speakScene(matched);
+  }
+}
+
+function updateHud() {
+  const pct = Math.min(100, (getPlaybackTime() / getEffectiveDuration()) * 100);
+  document.getElementById("timerFill").style.width = pct + "%";
+}
+
+function syncPlayPauseButton() {
+  const btn = document.getElementById("playPauseBtn");
+  if (!started) btn.textContent = "▶ Start";
+  else if (!isPlaying) btn.textContent = "▶ Resume";
+  else btn.textContent = "❚❚ Pause";
+}
+
+function startExperience() {
+  started = true; isPlaying = true; simTime = 0; lastSpokenScene = -1;
+  lastFrameMs = performance.now();
+  document.getElementById("startOverlay").classList.add("hidden");
+  setScene(0);
+  try { audio.currentTime = 0; } catch (e) {}
+  tryPlayAudio();
+  if (useTtsFallback) speakScene(0, true);
+  syncPlayPauseButton();
+}
+
+function togglePlayPause() {
+  if (!started) { startExperience(); return; }
+  isPlaying = !isPlaying;
+  if (isPlaying) {
+    lastFrameMs = performance.now();
+    if (useTtsFallback) speakScene(currentScene, true);
+    else tryPlayAudio();
+  } else {
+    try { audio.pause(); } catch (e) {}
+    stopSpeech();
+  }
+  syncPlayPauseButton();
+}
+
+function loop(now = performance.now()) {
+  const dt = Math.min(0.25, (now - lastFrameMs) / 1000);
+  lastFrameMs = now;
+  if (started && isPlaying) {
+    tick += dt * 60;
+    if (useTtsFallback || !audioReady || audioError || audio.paused) simTime += dt;
+    else simTime = audio.currentTime;
+    if (simTime > getEffectiveDuration()) {
+      simTime = 0; lastSpokenScene = -1; setScene(0);
+      if (useTtsFallback && (!ttsSupported || !window.speechSynthesis.speaking)) {
+        speakScene(0, true);
+      }
+    }
+    syncSceneWithAudio();
+  } else if (!started) {
+    tick += dt * 60;
+  }
+  const sc = VIGNETTES[currentScene];
+  const next = VIGNETTES[currentScene + 1];
+  const span = next ? Math.max(0.5, next.start - sc.start) : 7;
+  const p = clamp01((getPlaybackTime() - sc.start) / span);
+  updateHud();
+  ctx.clearRect(0, 0, W, H);
+  sc.render(tick, p);
+  requestAnimationFrame(loop);
+}
+
+audio.addEventListener("canplay", () => { audioReady = true; audioError = false; useTtsFallback = false; });
+audio.addEventListener("error", () => { audioError = true; enableTtsFallback(true); });
+audio.addEventListener("abort", () => { audioError = true; enableTtsFallback(true); });
+audio.addEventListener("play", () => { useTtsFallback = false; stopSpeech(); isPlaying = true; syncPlayPauseButton(); });
+audio.addEventListener("pause", () => { if (!audio.seeking) { isPlaying = false; syncPlayPauseButton(); } });
+
+document.getElementById("startBtn").onclick = startExperience;
+document.getElementById("playPauseBtn").onclick = togglePlayPause;
+canvas.onclick = () => { if (started) togglePlayPause(); };
+document.getElementById("prevBtn").onclick = (e) => { e.preventDefault(); jumpToScene(currentScene - 1); };
+document.getElementById("nextBtn").onclick = (e) => { e.preventDefault(); jumpToScene(currentScene + 1); };
+document.getElementById("restartBtn").onclick = () => {
+  simTime = 0; lastSpokenScene = -1; setScene(0); started = true; isPlaying = true;
+  document.getElementById("startOverlay").classList.add("hidden");
+  try { audio.currentTime = 0; } catch (e) {}
+  tryPlayAudio();
+  if (useTtsFallback) speakScene(0, true);
+  syncPlayPauseButton();
+};
+document.getElementById("muteBtn").onclick = (e) => {
+  audio.muted = !audio.muted;
+  e.target.textContent = audio.muted ? "Muted" : "Audio";
+  e.target.classList.toggle("active-toggle", audio.muted);
+  if (audio.muted) stopSpeech();
+  else if (started && isPlaying && useTtsFallback) speakScene(currentScene, true);
+};
+document.getElementById("timerTrack").onclick = (e) => {
+  const dur = getEffectiveDuration();
+  const rect = e.currentTarget.getBoundingClientRect();
+  const sec = clamp01((e.clientX - rect.left) / rect.width) * dur;
+  simTime = sec;
+  if (!useTtsFallback) { try { audio.currentTime = sec; } catch (err) {} }
+  let matched = 0;
+  for (let i = 0; i < VIGNETTES.length; i++) { if (sec >= VIGNETTES[i].start) matched = i; }
+  const changed = matched !== currentScene;
+  setScene(matched);
+  if (changed && started && isPlaying && useTtsFallback) speakScene(matched, true);
+};
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Space") { e.preventDefault(); togglePlayPause(); }
+  if (e.key === "ArrowLeft") jumpToScene(currentScene - 1);
+  if (e.key === "ArrowRight") jumpToScene(currentScene + 1);
+});
+
+setScene(0);
+requestAnimationFrame(loop);
+</script>
+
+<script>
+(() => {
+  const style = document.createElement('style');
+  style.id = 'cover-text-flush-btn-style';
+  style.textContent = `
+    .start-overlay h1,
+    .start-overlay p:first-of-type {
+      text-align: center;
+    }
+    .start-overlay p:not(:first-of-type) {
+      box-sizing: border-box;
+      margin-left: auto;
+      margin-right: auto;
+      text-align: left;
+    }
+  `;
+  document.head.appendChild(style);
+
+  const syncTextWidthToBtn = () => {
+    document.querySelectorAll('.start-overlay').forEach((overlay) => {
+      const btn = overlay.querySelector('.start-btn');
+      if (!btn) return;
+
+      const btnWidth = btn.getBoundingClientRect().width;
+      if (!btnWidth) return;
+
+      overlay.querySelectorAll('p:not(:first-of-type)').forEach((el) => {
+        el.style.width = `${btnWidth}px`;
+        el.style.maxWidth = `${btnWidth}px`;
+      });
+    });
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', syncTextWidthToBtn, { once: true });
+  } else {
+    syncTextWidthToBtn();
+  }
+
+  window.addEventListener('resize', syncTextWidthToBtn);
+})();
+</script>
+
+
+</body>
+</html>

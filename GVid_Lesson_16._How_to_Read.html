@@ -1,0 +1,1497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>16. How to Read | Reading is Like Eating a Steak</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0e0e18;
+    color: #f5eedf;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 10px 10px 28px;
+    gap: 10px;
+  }
+  .stage-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 720px;
+    aspect-ratio: 1;
+    border: 2px solid #6e567a;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.78);
+    background: #161626;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .start-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(18,18,30,0.92) 0%, rgba(44,24,34,0.95) 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 20px;
+    text-align: center;
+    z-index: 10;
+  }
+  .start-overlay.hidden { display: none; }
+  .start-overlay h1 {
+    font-size: clamp(18px, 4vw, 26px);
+    letter-spacing: 0.8px;
+    color: #f7cb7c;
+    text-shadow: 0 2px 0 #261830;
+  }
+  .start-overlay p {
+    font-size: 14px;
+    color: #e4d9ee;
+    max-width: 480px;
+    line-height: 1.5;
+  }
+  .start-btn {
+    background: #935782;
+    border: 2px solid #ecc0df;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 800;
+    padding: 13px 28px;
+    border-radius: 8px;
+    cursor: pointer;
+    min-width: 220px;
+  }
+  .start-btn:hover { background: #a66494; }
+  .caption-box {
+    position: absolute;
+    left: 10px; right: 10px; bottom: 8px;
+    min-height: calc(3.6 * 1.42em + 19px);
+    max-height: 168px;
+    background: #1f1b2b;
+    border: 2px solid #6e567a;
+    border-radius: 10px;
+    padding: 10px 12px 9px;
+    font-size: 14px;
+    line-height: 1.42;
+    color: #f7f0e2;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+    pointer-events: none;
+    z-index: 5;
+    overflow-y: auto;
+  }
+  #captionText {
+    white-space: normal;
+    word-wrap: break-word;
+  }
+  .scene-num { color: #eabbe0; font-weight: 800; margin-right: 6px; }
+  .lyric-highlight { color: #ffe4ab; font-weight: 700; }
+  .part-tag {
+    color: #161626;
+    background: #f7cb7c;
+    padding: 0 5px;
+    border-radius: 4px;
+    font-weight: 900;
+  }
+  .caption-list {
+    margin: 4px 0 0 18px;
+    padding: 0;
+  }
+  .caption-list li {
+    margin: 1px 0;
+  }
+  .timer-box {
+    width: 100%;
+    max-width: 720px;
+    background: #1f1b2b;
+    border: 2px solid #6e567a;
+    border-radius: 10px;
+    padding: 8px 14px;
+  }
+  .timer-track {
+    width: 100%;
+    height: 8px;
+    background: rgba(243,234,223,0.16);
+    border-radius: 999px;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .timer-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #ff9ebb, #f7cf7b);
+    transition: width 0.06s linear;
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0,1fr));
+    gap: 8px;
+    max-width: 720px;
+    width: 100%;
+  }
+  button {
+    background: #282337;
+    color: #f3ead8;
+    border: 2px solid #6e567a;
+    padding: 10px 6px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 46px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  button:hover { background: #3b314b; border-color: #b796b8; }
+  button.primary { background: #6a527e; border-color: #cfa9ce; }
+  button.active-toggle { background: #944e2b; border-color: #e9b06d; }
+  @media (max-width: 480px) {
+    .caption-box { font-size: 12.5px; }
+    button { font-size: 12.5px; min-height: 44px; }
+  }
+</style>
+</head>
+<body>
+<!-- Lesson 16 -->
+<div class="stage-wrapper">
+  <canvas id="stage" width="720" height="720"></canvas>
+  <div class="caption-box">
+    <div id="captionText"></div>
+  </div>
+  <div class="start-overlay" id="startOverlay">
+    <h1>READING IS LIKE EATING A STEAK.</h1>
+    <p>Lesson 16. How to Read</p>
+    <p>• Use what you already know.<br>
+    • Cut texts into smaller parts.<br>
+    • Use known words to understand unknown words.<br>
+    • Read and reread until you understand.<br>
+    Reading is like eating a steak.<br>
+    Anticipate eating a steak. Look at the menu. What do you see? Think about what your steak will taste like. What do you already know about steak? Look at that steak! It's big, isn't it? Cut it into small pieces. Do not try to swallow it all at once. Notice the details. Details add flavor. Some flavors are known, and some flavors are new. Put it all together and savor the flavor. Keep chewing until you can swallow it.</p>
+    <button class="start-btn" id="startBtn">▶ START</button>
+  </div>
+</div>
+
+<div class="timer-box">
+  <div class="timer-track" id="timerTrack">
+    <div class="timer-fill" id="timerFill"></div>
+  </div>
+</div>
+
+<div class="controls">
+  <button id="prevBtn">◀ Prev</button>
+  <button id="restartBtn">↺ Restart</button>
+  <button id="playPauseBtn" class="primary">▶ Start</button>
+  <button id="muteBtn">Audio</button>
+  <button id="nextBtn">Next ▶</button>
+</div>
+
+<audio id="bgm" preload="auto" src="Lesson_16_How_to_Read.mp3"></audio>
+
+<script>
+const canvas = document.getElementById("stage");
+const ctx = canvas.getContext("2d");
+ctx.imageSmoothingEnabled = true;
+const W = 720, H = 720;
+const audio = document.getElementById("bgm");
+
+function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+
+function drawRoundRect(x, y, w, h, r, fill, stroke, lw = 1.6) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+}
+
+function drawSharpQuad(pts, fill, stroke, lw = 2.0) {
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+}
+
+const NOTEBOOK_LAYOUT = { x: 46, y: 14, w: 628, h: 194 };
+
+const SCENE_CENTER = {
+  tx: 274,
+  tw: 432,
+  topY: 484,
+  tigerX: 162,
+  tigerY: 516,
+  tigerScale: 1.98,
+  plateX: 392,
+  plateY: 492,
+  bottleX: 540,
+  bottleY: 485,
+  candleX: 656,
+  candleY: 485,
+  sceneScale: 0.86
+};
+
+function drawSpiralBinding(h) {
+  ctx.save();
+  for (let y = 16; y < h - 8; y += 20) {
+    ctx.fillStyle = "#4b3b52";
+    ctx.beginPath(); ctx.arc(12, y, 3.4, 0, Math.PI * 2); ctx.fill();
+    const wireGrad = ctx.createLinearGradient(-12, y - 4, 14, y + 4);
+    wireGrad.addColorStop(0, "#7f8a99"); wireGrad.addColorStop(0.5, "#f0f4f8"); wireGrad.addColorStop(1, "#5c6675");
+    ctx.strokeStyle = wireGrad; ctx.lineWidth = 3.0; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(12, y); ctx.bezierCurveTo(-16, y - 6, -16, y + 7, 6, y + 4); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawNotebookCard(x, y, w, h, title, linesList, activeIdx = -1) {
+  ctx.save(); ctx.translate(x, y);
+  drawRoundRect(5, 7, w, h, 8, "rgba(18,14,26,0.38)", null, 0);
+  drawRoundRect(0, 0, w, h, 8, "#fbf8ef", "#4a3b52", 2.2);
+
+  ctx.save(); ctx.beginPath(); ctx.roundRect(0, 0, w, h, 8); ctx.clip();
+  ctx.strokeStyle = "rgba(104, 155, 208, 0.45)"; ctx.lineWidth = 1.2;
+  const lineStep = 19, firstLineY = 32;
+  for (let ly = firstLineY; ly < h - 4; ly += lineStep) {
+    ctx.beginPath(); ctx.moveTo(28, ly); ctx.lineTo(w - 12, ly); ctx.stroke();
+  }
+  ctx.strokeStyle = "rgba(218, 108, 134, 0.58)"; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(46, 8); ctx.lineTo(46, h - 8); ctx.stroke();
+
+  ctx.fillStyle = "#243154"; ctx.font = "800 15.5px system-ui, -apple-system, sans-serif"; ctx.textAlign = "left";
+  ctx.fillText(title, 58, firstLineY - 4);
+
+  const textX = 58, maxTextW = w - 78;
+  let row = 2;
+
+  linesList.forEach((item, idx) => {
+    const isHi = idx === activeIdx;
+    ctx.font = isHi ? "700 13.4px system-ui, sans-serif" : "600 13px system-ui, sans-serif";
+    const words = item.split(/\s+/);
+    let cur = "";
+    const wrapped = [];
+    for (const word of words) {
+      const test = cur ? `${cur} ${word}` : word;
+      if (ctx.measureText(test).width > maxTextW && cur) { wrapped.push(cur); cur = word; }
+      else { cur = test; }
+    }
+    if (cur) wrapped.push(cur);
+
+    const startY = firstLineY + row * lineStep - 4;
+    if (isHi && wrapped.length > 0) {
+      const hiH = wrapped.length * lineStep;
+      drawRoundRect(textX - 6, startY - 15, maxTextW + 12, hiH, 5, "rgba(255, 226, 135, 0.34)", null, 0);
+    }
+    ctx.fillStyle = isHi ? "#5c172c" : "#22202b";
+    for (const wl of wrapped) {
+      const yPos = firstLineY + row * lineStep - 4;
+      if (yPos > h - 4) break;
+      ctx.fillText(wl, textX, yPos);
+      row++;
+    }
+  });
+  ctx.restore();
+  drawSpiralBinding(h);
+  ctx.restore();
+}
+
+function drawDiningRoomAndLargeTable(t) {
+  const { tx, tw, topY } = SCENE_CENTER;
+
+  const wallGrad = ctx.createLinearGradient(0, 0, 0, topY + 8);
+  wallGrad.addColorStop(0.0, "#331d22");
+  wallGrad.addColorStop(0.56, "#522b2d");
+  wallGrad.addColorStop(0.76, "#2c1820");
+  wallGrad.addColorStop(1.0, "#140e19");
+  ctx.fillStyle = wallGrad;
+  ctx.fillRect(0, 0, W, topY + 12);
+
+  ctx.fillStyle = "#140e19";
+  ctx.fillRect(0, topY + 8, W, H - (topY + 8));
+
+  const glow = ctx.createRadialGradient(480, 445, 16, 480, 445, 270);
+  glow.addColorStop(0, "rgba(255, 212, 132, 0.24)");
+  glow.addColorStop(1, "rgba(255, 212, 132, 0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(200, 220, 520, 360);
+
+  drawRoundRect(tx + 24, topY + 120, 34, 150, 4, "#4b2916", "#2b160b", 2);
+  drawRoundRect(tx + tw - 58, topY + 120, 34, 150, 4, "#4b2916", "#2b160b", 2);
+
+  const woodGrad = ctx.createLinearGradient(0, topY, 0, topY + 160);
+  woodGrad.addColorStop(0, "#8c5230");
+  woodGrad.addColorStop(1, "#4b2916");
+  drawRoundRect(tx, topY + 14, tw, 156, 8, woodGrad, "#3d2111", 2.2);
+
+  const clothGrad = ctx.createLinearGradient(0, topY - 4, 0, topY + 165);
+  clothGrad.addColorStop(0, "#f8f3ea");
+  clothGrad.addColorStop(0.75, "#ebe3d5");
+  clothGrad.addColorStop(1, "#cfc3b0");
+  ctx.fillStyle = clothGrad;
+  ctx.strokeStyle = "#8a7a68";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(tx, topY);
+  ctx.lineTo(tx + tw, topY);
+  ctx.lineTo(tx + tw + 6, topY + 158);
+  ctx.quadraticCurveTo(tx + tw * 0.74, topY + 174, tx + tw * 0.46, topY + 158);
+  ctx.quadraticCurveTo(tx + tw * 0.22, topY + 174, tx - 6, topY + 158);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.save();
+  ctx.clip();
+  ctx.globalAlpha = 0.28;
+  const sq = 22;
+  for (let gx = tx - 12; gx < tx + tw + 14; gx += sq) {
+    for (let gy = topY - 4; gy < topY + 180; gy += sq) {
+      if (((Math.floor(gx / sq) + Math.floor(gy / sq)) % 2) === 0) {
+        ctx.fillStyle = "#b8434a";
+        ctx.fillRect(gx, gy, sq, sq);
+      }
+    }
+  }
+  ctx.restore();
+}
+
+function drawFoldedNapkinBelowPlate(x, y) {
+  ctx.save();
+  ctx.translate(x, y + 12);
+  ctx.scale(1.65, 1.65);
+  ctx.fillStyle = "#fffaf0";
+  ctx.strokeStyle = "#8a7864";
+  ctx.lineWidth = 1.7;
+  ctx.beginPath();
+  ctx.moveTo(-36, -12);
+  ctx.lineTo(36, -12);
+  ctx.lineTo(0, 22);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.strokeStyle = "#b8353f";
+  ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  ctx.moveTo(-26, -6);
+  ctx.lineTo(26, -6);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawWineBottleAndGlass(x, y) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(1.68, 1.68);
+  const bGrad = ctx.createLinearGradient(-12, 0, 12, 0);
+  bGrad.addColorStop(0, "#1c4a2b"); bGrad.addColorStop(0.5, "#2f7848"); bGrad.addColorStop(1, "#143820");
+  ctx.fillStyle = bGrad; ctx.strokeStyle = "#0e2616"; ctx.lineWidth = 1.7;
+  ctx.beginPath();
+  ctx.moveTo(-11, 0); ctx.lineTo(11, 0); ctx.lineTo(11, -50);
+  ctx.quadraticCurveTo(10, -61, 4.5, -65); ctx.lineTo(4.5, -86);
+  ctx.lineTo(-4.5, -86); ctx.lineTo(-4.5, -65);
+  ctx.quadraticCurveTo(-10, -61, -11, -50);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+
+  drawRoundRect(-8, -41, 16, 19, 3, "#f7eedc", "#8a6d3b", 1.1);
+  ctx.fillStyle = "#5c1b24"; ctx.fillRect(-5.5, -35, 11, 2.8); ctx.fillRect(-3.8, -30, 7.6, 2.2);
+
+  const gx = 28;
+  ctx.fillStyle = "rgba(138, 24, 48, 0.85)";
+  ctx.beginPath();
+  ctx.moveTo(gx - 9.6, -33.5); ctx.lineTo(gx + 9.6, -33.5);
+  ctx.quadraticCurveTo(gx + 9.6, -13.5, gx, -13.5);
+  ctx.quadraticCurveTo(gx - 9.6, -13.5, gx - 9.6, -33.5);
+  ctx.closePath(); ctx.fill();
+
+  ctx.strokeStyle = "rgba(235, 245, 255, 0.85)"; ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(gx - 10, -34); ctx.quadraticCurveTo(gx - 10, -13, gx, -13);
+  ctx.quadraticCurveTo(gx + 10, -13, gx + 10, -34);
+  ctx.moveTo(gx, -13); ctx.lineTo(gx, -2);
+  ctx.moveTo(gx - 8.5, -2); ctx.lineTo(gx + 8.5, -2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawCandle(x, y, t) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(1.68, 1.68);
+  drawRoundRect(-11, -6, 22, 6, 3, "#d4af37", "#6e5514", 1.4);
+  drawRoundRect(-3.8, -11, 7.6, 5.5, 2, "#c29b27", "#6e5514", 1.2);
+  drawRoundRect(-5.5, -41, 11, 30, 3, "#fff5df", "#9e8868", 1.2);
+
+  const flick = Math.sin(t * 0.28) * 1.8;
+  ctx.fillStyle = "#ff9d2e";
+  ctx.beginPath();
+  ctx.moveTo(0, -56 + flick * 0.4);
+  ctx.quadraticCurveTo(6, -46, 0, -41);
+  ctx.quadraticCurveTo(-6, -46, 0, -56 + flick * 0.4);
+  ctx.closePath(); ctx.fill();
+
+  ctx.fillStyle = "#fff4a8";
+  ctx.beginPath(); ctx.ellipse(0, -46, 2.5, 4, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawPlateWithBakedPotato(cx, cy, r = 92) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.fillStyle = "rgba(0,0,0,0.28)";
+  ctx.beginPath(); ctx.ellipse(0, 12, r * 1.04, r * 0.42, 0, 0, Math.PI * 2); ctx.fill();
+
+  const rimGrad = ctx.createLinearGradient(-r, -r * 0.4, r, r * 0.4);
+  rimGrad.addColorStop(0, "#e6ebf0"); rimGrad.addColorStop(0.5, "#ffffff"); rimGrad.addColorStop(1, "#c7d0da");
+  ctx.fillStyle = rimGrad; ctx.strokeStyle = "#5c6878"; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.39, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = "#eef2f6"; ctx.strokeStyle = "#9aa7b8"; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.ellipse(0, 0, r * 0.74, r * 0.28, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  const px = -46, py = -12;
+  const potGrad = ctx.createLinearGradient(px - 28, py - 18, px + 28, py + 18);
+  potGrad.addColorStop(0, "#c89666");
+  potGrad.addColorStop(0.55, "#b37c4c");
+  potGrad.addColorStop(1, "#8d5b32");
+  ctx.fillStyle = potGrad;
+  ctx.strokeStyle = "#5e3a1d";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.ellipse(px, py, 30, 18, -0.14, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.save();
+  ctx.translate(px, py - 2);
+  ctx.rotate(-0.14);
+  ctx.fillStyle = "#f5ebd6";
+  ctx.strokeStyle = "#8a5a30";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 21, 9, 0, Math.PI, 0, false);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  drawRoundRect(px - 9, py - 16, 18, 11, 3.5, "#ffe97d", "#9e7918", 1.4);
+  ctx.restore();
+}
+
+function drawSteakPiece(x, y, rx, ry, rot = 0, slicesGone = 0, showGrill = true) {
+  if (slicesGone >= 4) return;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  const totalWidth = rx * 2;
+  const minX = -rx + (slicesGone / 4) * totalWidth;
+  if (minX >= rx) { ctx.restore(); return; }
+
+  ctx.save();
+  ctx.beginPath(); ctx.rect(minX, -ry - 28, rx - minX + 18, ry * 2 + 56); ctx.clip();
+
+  const baseGrad = ctx.createLinearGradient(0, 0, 0, ry * 0.9);
+  baseGrad.addColorStop(0, "#4b1b0e"); baseGrad.addColorStop(1, "#2a0c05");
+  ctx.fillStyle = baseGrad; ctx.strokeStyle = "#1d0703"; ctx.lineWidth = 2.0;
+  ctx.beginPath(); ctx.ellipse(0, 8, rx * 0.99, ry * 0.96, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  const grad = ctx.createRadialGradient(-rx * 0.25, -ry * 0.25, 6, 0, 0, rx * 1.1);
+  grad.addColorStop(0, "#b85f3c"); grad.addColorStop(0.55, "#7e371f"); grad.addColorStop(1, "#4f1f12");
+  ctx.fillStyle = grad; ctx.strokeStyle = "#2d1109"; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  if (showGrill) {
+    ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, rx - 1, ry - 1, 0, 0, Math.PI * 2); ctx.clip();
+    ctx.strokeStyle = "rgba(25, 8, 4, 0.52)"; ctx.lineWidth = 3.6;
+    for (let i = -rx; i <= rx; i += 18) {
+      ctx.beginPath(); ctx.moveTo(i - 12, -ry); ctx.lineTo(i + 12, ry); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  drawRoundRect(-8, -5.5, 16, 10, 3.5, "#ffe680", "#9e7c1c", 1.2);
+  ctx.restore(); ctx.restore();
+}
+
+function drawSteakCube(x, y, size, rot = 0, bounceY = 0) {
+  ctx.save(); ctx.translate(x, y + bounceY); ctx.rotate(rot);
+  drawRoundRect(-size * 0.5, -size * 0.32 + 4, size, size * 0.62, 4, "#361208", "#1d0703", 1.4);
+  const g = ctx.createLinearGradient(-size * 0.5, -size * 0.5, size * 0.5, size * 0.5);
+  g.addColorStop(0, "#b55d3b"); g.addColorStop(1, "#6f2e18");
+  drawRoundRect(-size * 0.5, -size * 0.45, size, size * 0.66, 4, g, "#2d1109", 1.6);
+  ctx.restore();
+}
+
+function drawSteam(cx, cy, t, count = 3) {
+  ctx.save();
+  ctx.font = "700 62px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  for (let i = 0; i < count; i++) {
+    const x0 = cx + (i - 1) * 52;
+    const phase = ((t * 0.025 + i * 0.32) % 1);
+    const y0 = cy - phase * 60;
+    ctx.save();
+    ctx.translate(x0 + Math.sin(t * 0.1 + i) * 4.5, y0);
+    ctx.rotate(Math.PI / 2);
+    ctx.globalAlpha = Math.sin(phase * Math.PI) * 0.42;
+    ctx.fillStyle = "rgba(255, 250, 242, 0.85)";
+    ctx.fillText("~", 0, 0);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+const TARGET_PAW_DIAMETER = 35;
+const BASE_PAW_DIAMETER = 27;
+
+function getCurrentCanvasScale() {
+  const m = ctx.getTransform();
+  return Math.hypot(m.a, m.b) || 1;
+}
+
+function drawGradientPaw(px, py, clawDir = 1, pawScale = 1.0) {
+  ctx.save();
+  ctx.translate(px, py);
+  const currentScale = getCurrentCanvasScale();
+  const targetLocalScale = TARGET_PAW_DIAMETER / (BASE_PAW_DIAMETER * currentScale);
+  ctx.scale(targetLocalScale * pawScale, targetLocalScale * pawScale);
+
+  const r = 13.5;
+  const g = ctx.createRadialGradient(-3, -3, 2, 0, 0, r);
+  g.addColorStop(0, "#fff1d6");
+  g.addColorStop(0.55, "#f7b55c");
+  g.addColorStop(1, "#f29b38");
+  ctx.fillStyle = g;
+  ctx.strokeStyle = "#2f2420";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  const dir = clawDir < 0 ? -1 : 1;
+  ctx.fillStyle = "#ffffff";
+  ctx.strokeStyle = "#2f2420";
+  ctx.lineWidth = 0.8;
+  for (const cy of [-6.5, -2.2, 2.2, 6.5]) {
+    ctx.beginPath();
+    ctx.moveTo(dir * (r - 1), cy - 1.5);
+    ctx.lineTo(dir * (r + 5.5), cy);
+    ctx.lineTo(dir * (r - 1), cy + 1.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawFoldableMenuInPaws(x, y, t, clawDir = 1, pawScale = 1.0) {
+  const sway = Math.sin(t * 0.06) * 1.4;
+  ctx.save(); ctx.translate(x, y + sway);
+
+  const leftOuter = [
+    [-86, -84],
+    [0,   -64],
+    [0,    96],
+    [-86,  76]
+  ];
+  const leftInner = [
+    [-79, -75],
+    [-6,  -58],
+    [-6,   87],
+    [-79,  70]
+  ];
+  drawSharpQuad(leftOuter, "#d62828", "#221818", 2.4);
+  drawSharpQuad(leftInner, "#f6eed8", "#221818", 1.6);
+
+  ctx.save();
+  ctx.transform(1, 0.21, 0, 1, -86, -84);
+  ctx.fillStyle = "#5c1b24"; ctx.font = "900 11px system-ui, sans-serif"; ctx.textAlign = "left";
+  ctx.fillText("WINE", 12, 24);
+  drawRoundRect(12, 30, 26, 38, 0, "#fffdf5", "#221818", 1.2);
+  ctx.fillStyle = "#2b6e44"; ctx.strokeStyle = "#143820"; ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(21, 64); ctx.lineTo(30, 64); ctx.lineTo(30, 50);
+  ctx.quadraticCurveTo(29, 46, 27, 45); ctx.lineTo(27, 38);
+  ctx.lineTo(24, 38); ctx.lineTo(24, 45);
+  ctx.quadraticCurveTo(22, 46, 21, 50);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#f7eedc"; ctx.fillRect(23, 52, 5, 6);
+
+  ctx.strokeStyle = "#221818"; ctx.lineWidth = 1.3;
+  for (let ly = 36; ly <= 64; ly += 6) {
+    ctx.beginPath(); ctx.moveTo(43, ly); ctx.lineTo(72, ly); ctx.stroke();
+  }
+
+  ctx.fillStyle = "#3b1c10"; ctx.font = "900 10.5px system-ui, sans-serif";
+  ctx.fillText("DESSERTS", 12, 98);
+  drawRoundRect(12, 104, 28, 30, 0, "#fffdf5", "#221818", 1.2);
+  ctx.fillStyle = "#6b3822"; ctx.strokeStyle = "#221818"; ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(16, 129); ctx.lineTo(37, 129); ctx.lineTo(37, 118); ctx.lineTo(16, 123);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#3b1c10";
+  ctx.beginPath();
+  ctx.moveTo(16, 123); ctx.lineTo(37, 118); ctx.lineTo(29, 111); ctx.lineTo(16, 117);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  for (let ly = 110; ly <= 130; ly += 6.5) {
+    ctx.beginPath(); ctx.moveTo(45, ly); ctx.lineTo(72, ly); ctx.stroke();
+  }
+  ctx.restore();
+
+  const rightOuter = [
+    [0,   -64],
+    [86,  -84],
+    [86,   76],
+    [0,    96]
+  ];
+  const rightInner = [
+    [6,   -58],
+    [79,  -75],
+    [79,   70],
+    [6,    87]
+  ];
+  drawSharpQuad(rightOuter, "#d62828", "#221818", 2.4);
+  drawSharpQuad(rightInner, "#f6eed8", "#221818", 1.6);
+
+  ctx.save();
+  ctx.transform(1, -0.21, 0, 1, 0, -64);
+  ctx.fillStyle = "#1b1615"; ctx.font = "900 13px system-ui, sans-serif"; ctx.textAlign = "left";
+  ctx.fillText("MENU", 14, 24);
+
+  ctx.fillStyle = "#d99b52"; ctx.strokeStyle = "#221818"; ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.ellipse(29, 46, 13, 7, 0, Math.PI, 0); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#f7c948"; ctx.fillRect(17, 48, 24, 4);
+  ctx.fillStyle = "#6e3b23"; ctx.fillRect(17, 52, 24, 5);
+  ctx.fillStyle = "#d99b52"; ctx.fillRect(17, 57, 24, 5);
+
+  ctx.strokeStyle = "#221818"; ctx.lineWidth = 1.3;
+  for (let ly = 72; ly <= 96; ly += 6) {
+    ctx.beginPath(); ctx.moveTo(14, ly); ctx.lineTo(72, ly); ctx.stroke();
+  }
+
+  drawRoundRect(16, 108, 28, 30, 0, "#e87a1e", "#221818", 1.3);
+  ctx.fillStyle = "#ffd43b";
+  for (const fx of [20, 26, 32, 37]) {
+    ctx.fillRect(fx, 100, 4, 14);
+  }
+  for (let ly = 114; ly <= 134; ly += 6.5) {
+    ctx.beginPath(); ctx.moveTo(49, ly); ctx.lineTo(73, ly); ctx.stroke();
+  }
+  ctx.restore();
+
+  ctx.strokeStyle = "#221818"; ctx.lineWidth = 3.2;
+  ctx.beginPath(); ctx.moveTo(0, -65); ctx.lineTo(0, 97); ctx.stroke();
+
+  const leftClawDir = clawDir === "center" ? 1 : -1;
+  const rightClawDir = clawDir === "center" ? -1 : 1;
+  drawGradientPaw(-78, 52, leftClawDir, pawScale);
+  drawGradientPaw(78, 52, rightClawDir, pawScale);
+  ctx.restore();
+}
+
+function drawTaperStripe(baseX, baseY, length, thickness, dir, rot = 0, color = "#2f2420") {
+  ctx.save(); ctx.translate(baseX, baseY); ctx.rotate(rot); ctx.fillStyle = color;
+  ctx.beginPath();
+  if (dir > 0) {
+    ctx.moveTo(-length * 0.5, -thickness * 0.5);
+    ctx.quadraticCurveTo(length * 0.08, -thickness * 0.15, length * 0.48, thickness * 0.02);
+    ctx.lineTo(length * 0.38, thickness * 0.22);
+    ctx.quadraticCurveTo(0, thickness * 0.35, -length * 0.5, thickness * 0.5);
+  } else {
+    ctx.moveTo(length * 0.5, -thickness * 0.5);
+    ctx.quadraticCurveTo(-length * 0.08, -thickness * 0.15, -length * 0.48, thickness * 0.02);
+    ctx.lineTo(-length * 0.38, thickness * 0.22);
+    ctx.quadraticCurveTo(0, thickness * 0.35, length * 0.5, thickness * 0.5);
+  }
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+
+function drawDownTriangleStripe(x0, y0, baseW, height, tilt = 0, color = "#2f2420") {
+  ctx.save(); ctx.translate(x0, y0); ctx.rotate(tilt); ctx.fillStyle = color;
+  ctx.beginPath(); ctx.moveTo(-baseW * 0.5, 0); ctx.lineTo(baseW * 0.5, 0); ctx.lineTo(0, height);
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+
+function drawVerticalFork(x, y, scale = 1.0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
+  const hg = ctx.createLinearGradient(-4, 0, 4, 0);
+  hg.addColorStop(0, "#8f9aa8"); hg.addColorStop(0.5, "#f5f8fc"); hg.addColorStop(1, "#626d7b");
+  drawRoundRect(-4, -14, 8, 52, 4, hg, "#39424d", 1.6);
+  drawRoundRect(-6.5, -28, 13, 15, 3, "#e6edf5", "#39424d", 1.5);
+  for (const tx of [-5.5, -1.8, 1.8, 5.5]) {
+    drawRoundRect(tx - 1.3, -44, 2.6, 17, 1.2, "#f4f8fc", "#39424d", 1.1);
+  }
+  ctx.restore();
+}
+
+function drawVerticalKnife(x, y, scale = 1.0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
+  const hg = ctx.createLinearGradient(-4.5, 0, 4.5, 0);
+  hg.addColorStop(0, "#242730"); hg.addColorStop(0.5, "#464b59"); hg.addColorStop(1, "#181a21");
+  drawRoundRect(-4.5, -10, 9, 48, 4, hg, "#101116", 1.6);
+  const bg = ctx.createLinearGradient(-6, -48, 6, -10);
+  bg.addColorStop(0, "#eef3f8"); bg.addColorStop(0.6, "#cbd5e1"); bg.addColorStop(1, "#94a3b8");
+  ctx.fillStyle = bg; ctx.strokeStyle = "#39424d"; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(-4, -10); ctx.lineTo(5, -10); ctx.lineTo(5, -44); ctx.quadraticCurveTo(4, -52, -4, -48);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
+function drawSampleTigerTail(t) {
+  const tailSpeed = 0.065;
+  const sway = Math.sin(t * tailSpeed) * 6;
+  const swayMid = Math.sin(t * tailSpeed - 0.5) * 8;
+  const swayTip = Math.sin(t * tailSpeed - 0.95) * 9;
+
+  const tP0 = { x: -34, y: 26 };
+  const tP1 = { x: -64 + sway * 0.45,    y: 4 };
+  const tP2 = { x: -78 + swayMid * 0.65, y: -22 };
+  const tP3 = { x: -70 + swayTip * 0.8,  y: -48 };
+
+  function bezierPt(p0, p1, p2, p3, u) {
+    const inv = 1 - u;
+    return {
+      x: inv*inv*inv*p0.x + 3*inv*inv*u*p1.x + 3*inv*u*u*p2.x + u*u*u*p3.x,
+      y: inv*inv*inv*p0.y + 3*inv*inv*u*p1.y + 3*inv*u*u*p2.y + u*u*u*p3.y
+    };
+  }
+
+  const samples = 48;
+  const pts = [];
+  for (let i = 0; i <= samples; i++) {
+    pts.push(bezierPt(tP0, tP1, tP2, tP3, i / samples));
+  }
+
+  ctx.strokeStyle = "#f29b38";
+  ctx.lineWidth = 13;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) {
+    ctx.lineTo(pts[i].x, pts[i].y);
+  }
+  ctx.stroke();
+
+  const stripeCount = 8;
+  for (let i = 1; i <= stripeCount; i++) {
+    const u = i / (stripeCount + 1);
+    const pt = bezierPt(tP0, tP1, tP2, tP3, u);
+    const next = bezierPt(tP0, tP1, tP2, tP3, Math.min(1, u + 0.03));
+    const ang = Math.atan2(next.y - pt.y, next.x - pt.x) + Math.PI / 2;
+    drawTaperStripe(pt.x, pt.y, 13, 9.0 - i * 0.35, i % 2 === 0 ? 1 : -1, ang);
+  }
+}
+
+function drawSeatedTigerAtTable(x, y, t, opts = {}) {
+  const scale = opts.scale || SCENE_CENTER.tigerScale;
+  const mode = opts.mode || "scene1";
+  const lick = !!opts.lick;
+  const menuClaws = opts.menuClaws || "normal";
+  const menuPawScale = opts.menuPawScale || 1.0;
+  const menuOffsetY = opts.menuOffsetY || 0;
+  const menuOffsetX = opts.menuOffsetX || 0;
+  const muzzleOffsetY = opts.muzzleOffsetY || 0;
+  const eatingMouthOffsetY = opts.eatingMouthOffsetY || 0;
+  const tongueOffsetY = opts.tongueOffsetY || 0;
+  const useScene1Muzzle = !!opts.useScene1Muzzle;
+  const cubesEaten = opts.cubesEaten || 0;
+  const eyesClosed = mode === "savor" || (mode === "forkEat" && Math.sin(t * 0.06) > 0.3);
+  const cutAnim = mode === "cut" ? Math.sin(t * 0.11) : 0;
+  const chewWave = mode === "forkEat" ? Math.abs(Math.sin(t * 0.14)) : 0;
+  const forkPhase = (t * 0.055) % (Math.PI * 2);
+  const forkCycle = mode === "forkEat" ? (0.5 + 0.5 * Math.sin(forkPhase)) : 0;
+
+  const CREAM_COLOR = "#fff1d6";
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  drawSampleTigerTail(t);
+
+  const tuxGrad = ctx.createLinearGradient(-36, -76, 42, 132);
+  tuxGrad.addColorStop(0, "#23252d"); tuxGrad.addColorStop(0.55, "#14151b"); tuxGrad.addColorStop(1, "#0b0c10");
+  ctx.fillStyle = tuxGrad;
+  ctx.beginPath(); ctx.roundRect(-36, -76, 78, 208, 16); ctx.fill();
+
+  ctx.fillStyle = "#f7f9fc";
+  ctx.beginPath();
+  ctx.moveTo(-16, -74);
+  ctx.lineTo(24, -74);
+  ctx.lineTo(14, 22);
+  ctx.lineTo(-10, 22);
+  ctx.closePath();
+  ctx.fill();
+
+  const bowX = 3, bowY = -58;
+  ctx.fillStyle = "#111216";
+  ctx.beginPath();
+  ctx.moveTo(bowX, bowY); ctx.lineTo(bowX - 17, bowY - 8); ctx.lineTo(bowX - 17, bowY + 8); ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(bowX, bowY); ctx.lineTo(bowX + 17, bowY - 8); ctx.lineTo(bowX + 17, bowY + 8); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(bowX - 5, bowY - 5, 10, 10, 2.5); ctx.fill();
+
+  const headBob = mode === "forkEat" ? -chewWave * 2.2 : (mode === "savor" ? -Math.abs(Math.sin(t * 0.08)) * 1.8 : 0);
+  const headX = 12;
+  const headY = -104 + headBob;
+
+  const tummyLift = 20 / scale;
+
+  if (mode === "scene1") {
+    ctx.strokeStyle = "#1a1c24"; ctx.lineWidth = 16; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-30, -34); ctx.lineTo(-60, -18); ctx.stroke();
+    drawGradientPaw(-62, -16, -1);
+    drawVerticalKnife(-62, -38, 1.0);
+
+    ctx.strokeStyle = "#1a1c24"; ctx.lineWidth = 16; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(38, -34); ctx.lineTo(68, -18); ctx.stroke();
+    drawGradientPaw(70, -16, 1);
+    drawVerticalFork(70, -38, 1.0);
+  } else if (mode === "cut") {
+    ctx.strokeStyle = "#1a1c24"; ctx.lineWidth = 16; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-30, -34); ctx.lineTo(-56, -20 + cutAnim * 4); ctx.stroke();
+    drawGradientPaw(-58, -20 + cutAnim * 4, -1);
+    drawVerticalKnife(-58, -40 + cutAnim * 4, 0.96);
+
+    ctx.strokeStyle = "#1a1c24"; ctx.lineWidth = 16; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(38, -34); ctx.lineTo(72, -20 + cutAnim * 10); ctx.stroke();
+    drawGradientPaw(74, -20 + cutAnim * 10, 1);
+    drawVerticalFork(74, -40 + cutAnim * 10, 0.96);
+  } else if (mode === "forkEat") {
+    const rubX = Math.cos(t * 0.14) * 8;
+    const rubY = Math.sin(t * 0.14) * 5 - tummyLift;
+    ctx.strokeStyle = "#1a1c24"; ctx.lineWidth = 15; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-30, -32); ctx.quadraticCurveTo(-48, -14, -16 + rubX, 6 + rubY); ctx.stroke();
+    drawGradientPaw(-16 + rubX, 6 + rubY, 1);
+  } else if (mode === "menu") {
+    ctx.strokeStyle = "#1a1c24"; ctx.lineWidth = 16; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(38, -32); ctx.lineTo(56 + menuOffsetX, -22 + menuOffsetY * 0.4); ctx.stroke();
+  } else if (mode === "savor") {
+    const rubX = Math.cos(t * 0.16) * 9;
+    const rubY = Math.sin(t * 0.16) * 6 - tummyLift;
+    ctx.strokeStyle = "#1a1c24"; ctx.lineWidth = 15; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-30, -32); ctx.quadraticCurveTo(-48, -14, -16 + rubX, 6 + rubY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(38, -32); ctx.quadraticCurveTo(54, -14, 22 - rubX, 6 - rubY - tummyLift * 0.35); ctx.stroke();
+    drawGradientPaw(-16 + rubX, 6 + rubY, 1);
+    drawGradientPaw(22 - rubX, 6 - rubY - tummyLift * 0.35, -1);
+  } else {
+    ctx.strokeStyle = "#1a1c24"; ctx.lineWidth = 16; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-30, -32); ctx.lineTo(-56, -8); ctx.stroke();
+    drawGradientPaw(-58, -6, -1);
+    ctx.beginPath(); ctx.moveTo(38, -32); ctx.lineTo(64, -8); ctx.stroke();
+    drawGradientPaw(66, -6, 1);
+  }
+
+  ctx.save();
+  ctx.translate(headX, headY);
+  ctx.rotate(mode === "savor" ? -0.05 : 0);
+
+  ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 0.95; ctx.lineCap = "round";
+  for (const [x0, y0, x1, y1] of [[18, -18, 33, -23], [21, -15, 36, -18]]) {
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  }
+
+  for (const [ex, ey] of [[-26, -34], [8, -34]]) {
+    ctx.fillStyle = "#f29b38"; ctx.beginPath(); ctx.roundRect(ex - 12, ey - 12, 24, 24, 7); ctx.fill();
+    ctx.fillStyle = CREAM_COLOR; ctx.beginPath(); ctx.roundRect(ex - 6, ey - 6, 12, 12, 4); ctx.fill();
+  }
+
+  ctx.save();
+  ctx.beginPath(); ctx.roundRect(-46, -34, 70, 68, 16); ctx.clip();
+  ctx.fillStyle = "#fff8ec"; ctx.fillRect(-46, -34, 70, 68);
+  const orangeGrad = ctx.createRadialGradient(26, -36, 6, 22, -32, 78);
+  orangeGrad.addColorStop(0.0, "#ffaa44"); orangeGrad.addColorStop(0.62, "#f29332");
+  orangeGrad.addColorStop(1.0, "rgba(255, 248, 236, 0)");
+  ctx.fillStyle = orangeGrad; ctx.fillRect(-46, -34, 70, 68);
+  drawDownTriangleStripe(-16, -34, 9,  24, -0.02);
+  drawDownTriangleStripe(-3,  -34, 10, 26,  0.0);
+  drawDownTriangleStripe(10,  -34, 9,  24,  0.02);
+  ctx.restore();
+
+  if (eyesClosed) {
+    ctx.strokeStyle = "rgba(36, 28, 24, 0.85)"; ctx.lineWidth = 2.0; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.arc(2, -6, 7.2, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+  } else {
+    ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(2, -7, 6.8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#2a7a3b"; ctx.beginPath(); ctx.arc(3.5, -7, 4.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#111417"; ctx.beginPath(); ctx.arc(4, -7, 2.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(1.2, -9.2, 1.9, 0, Math.PI * 2); ctx.fill();
+  }
+
+  ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 0.9;
+  ctx.beginPath(); ctx.moveTo(-3, -15); ctx.lineTo(-14, -22); ctx.moveTo(1, -15); ctx.lineTo(-7, -24); ctx.stroke();
+
+  ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 0.95;
+  const whiskers = [
+    [16, 10, 25, 9,   34, 12], [16, 14, 26, 14,  36, 18], [15, 18, 24, 20,  32, 24],
+    [-2, 10, -13, 9,  -25, 13], [-2, 14, -15, 15, -28, 19], [-1, 18, -12, 20, -24, 24]
+  ];
+  for (const [x0, y0, cx, cy, x1, y1] of whiskers) {
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(cx, cy, x1, y1); ctx.stroke();
+  }
+
+  ctx.save();
+  ctx.translate(0, muzzleOffsetY);
+
+  if (mode === "forkEat") {
+    const jawDrop = chewWave * 3.0;
+    const openH = 10.2 + jawDrop;
+    const lowerLipY = 9.5 + jawDrop * 0.4;
+    const lickDip = 5.2 + Math.sin(t * 0.2) * 1.2;
+    const shiftX = -3;
+
+    // Muzzle: same as Scene 1 when useScene1Muzzle is true
+    if (useScene1Muzzle) {
+      ctx.fillStyle = CREAM_COLOR;
+      ctx.beginPath(); ctx.roundRect(-2, 0, 28, 26, 9); ctx.fill();
+      ctx.strokeStyle = "#e06086"; ctx.lineWidth = 2.2; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.arc(15, 13, 7.2, 0.15, Math.PI * 0.85); ctx.stroke();
+    } else {
+      ctx.fillStyle = CREAM_COLOR;
+      ctx.beginPath(); ctx.roundRect(-2, lowerLipY, 27, 13.5, 7.5); ctx.fill();
+    }
+
+    // Eating mouth (upper and lower fangs, pink mouth throat and tongue)
+    ctx.save();
+    ctx.translate(0, eatingMouthOffsetY);
+
+    ctx.fillStyle = "#ff9bb5";
+    ctx.beginPath(); ctx.roundRect(0, 2, 25, openH, 6.5); ctx.fill();
+
+    ctx.fillStyle = "#f26b93";
+    ctx.beginPath(); ctx.ellipse(12.5 + shiftX * 0.4, 6.5 + jawDrop * 0.35, 7.2, 2.8, 0, 0, Math.PI * 2); ctx.fill();
+
+    const tx = 15.5 + shiftX;
+    const fangW = 3.6, fangH = 4.6;
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath(); ctx.moveTo(tx - 6.8 - fangW / 2, 2.2); ctx.lineTo(tx - 6.8, 2.2 + fangH); ctx.lineTo(tx - 6.8 + fangW / 2, 2.2); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(tx + 6.8 - fangW / 2, 2.2); ctx.lineTo(tx + 6.8, 2.2 + fangH); ctx.lineTo(tx + 6.8 + fangW / 2, 2.2); ctx.closePath(); ctx.fill();
+
+    for (const offset of [-1.6, 1.6]) {
+      ctx.beginPath(); ctx.moveTo(tx + offset - 1.3, 2.2); ctx.lineTo(tx + offset, 2.2 + 3.1); ctx.lineTo(tx + offset + 1.3, 2.2); ctx.closePath(); ctx.fill();
+    }
+
+    const lowerBaseY = lowerLipY + 0.8;
+    for (const lx of [8.5, 21.5]) {
+      ctx.beginPath(); ctx.moveTo(lx + shiftX - 1.2, lowerBaseY); ctx.lineTo(lx + shiftX, lowerBaseY - 3.6); ctx.lineTo(lx + shiftX + 1.2, lowerBaseY); ctx.closePath(); ctx.fill();
+    }
+
+    ctx.save();
+    ctx.translate(0, tongueOffsetY);
+    const tyTop = lowerLipY + 2.0;
+    const tBot = lowerLipY + lickDip + 2.6;
+    ctx.fillStyle = "#e02c47"; ctx.strokeStyle = "#8a1529"; ctx.lineWidth = 0.75;
+    ctx.beginPath();
+    ctx.moveTo(tx, tyTop + 1.0);
+    ctx.bezierCurveTo(tx - 1.6, tyTop - 1.4, tx - 4.8, tyTop - 0.3, tx - 4.8, tyTop + 2.2);
+    ctx.bezierCurveTo(tx - 4.8, tBot - 1.6, tx - 3.2, tBot, tx, tBot);
+    ctx.bezierCurveTo(tx + 3.2, tBot, tx + 4.8, tBot - 1.6, tx + 4.8, tyTop + 2.2);
+    ctx.bezierCurveTo(tx + 4.8, tyTop - 0.3, tx + 1.6, tyTop - 1.4, tx, tyTop + 1.0);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+
+    ctx.restore();
+  } else {
+    ctx.fillStyle = CREAM_COLOR; ctx.beginPath(); ctx.roundRect(-2, 0, 28, 26, 9); ctx.fill();
+    ctx.strokeStyle = "#e06086"; ctx.lineWidth = 2.2; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.arc(15, 13, 7.2, 0.15, Math.PI * 0.85); ctx.stroke();
+
+    if (lick) {
+      const ext = 0.65 + Math.abs(Math.sin(t * 0.22)) * 0.45;
+      ctx.fillStyle = "#ff7d9d";
+      ctx.beginPath(); ctx.ellipse(16, 19 + ext * 2.5, 6.5, 4.2 * ext, 0.15, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  ctx.fillStyle = "#e6738a";
+  ctx.beginPath();
+  ctx.ellipse(14.5, 1.5, 5.8, 4.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+
+  ctx.restore();
+
+  if (mode === "forkEat") {
+    const shoulderX = 36, shoulderY = -22;
+    const tAngle = lerp(0.42, -0.58, forkCycle);
+    ctx.save();
+    ctx.translate(shoulderX, shoulderY);
+    ctx.rotate(tAngle);
+
+    ctx.strokeStyle = "#1a1c24"; ctx.lineWidth = 15; ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(22, -4, 36, 2);
+    ctx.stroke();
+
+    drawGradientPaw(38, 2, 1);
+    drawVerticalFork(38, -10, 0.92);
+
+    if (!drawSeatedTigerAtTable._forkLoaded) drawSeatedTigerAtTable._forkLoaded = false;
+    if (forkCycle <= 0.04 && cubesEaten < 5) {
+      drawSeatedTigerAtTable._forkLoaded = true;
+    } else if (forkCycle >= 0.96) {
+      drawSeatedTigerAtTable._forkLoaded = false;
+    }
+
+    if (cubesEaten < 5 && drawSeatedTigerAtTable._forkLoaded && forkCycle > 0.04) {
+      drawSteakCube(38, -54, 13, 0, 0);
+    }
+    ctx.restore();
+  }
+
+  ctx.restore();
+
+  if (mode === "menu") {
+    drawFoldableMenuInPaws(x + 56 + menuOffsetX, y - 24 + menuOffsetY, t, menuClaws, menuPawScale);
+  }
+}
+
+function drawTableSettings(t) {
+  const { plateX, plateY, bottleX, bottleY, candleX, candleY } = SCENE_CENTER;
+  drawPlateWithBakedPotato(plateX, plateY, 92);
+  drawFoldedNapkinBelowPlate(plateX, plateY + 54);
+  drawWineBottleAndGlass(bottleX, bottleY);
+  drawCandle(candleX, candleY, t);
+}
+
+function renderScaledScene(t, p, drawExtras) {
+  ctx.save();
+  ctx.translate(W * 0.5, H * 0.5);
+  ctx.scale(SCENE_CENTER.sceneScale, SCENE_CENTER.sceneScale);
+  ctx.translate(-W * 0.5, -H * 0.5);
+  drawExtras(t, p);
+  ctx.restore();
+}
+
+const CUT_CUBE_COORDS = [
+  { dx: -12, dy: -8, rot: -0.1,  phase: 0.0 },
+  { dx:  8,  dy: -9, rot:  0.08, phase: 1.1 },
+  { dx: 28,  dy: -7, rot: -0.08, phase: 2.2 },
+  { dx:  0,  dy:  6, rot:  0.12, phase: 3.3 },
+  { dx: 22,  dy:  7, rot: -0.1,  phase: 4.4 }
+];
+
+const VIGNETTES = [
+  {
+    num: 1, time: "0:00:00",
+    cardTitle: "How to Read",
+    lines: [
+      "Here is how to read.",
+      "- When you read use what you already know.",
+      "- When you read, cut texts into smaller parts.",
+      "- Use known words to understand unknown words.",
+      "- Read and reread until you understand."
+    ],
+    captionHtml: `<span class="part-tag">How to Read</span> Here is how to read.<ul class="caption-list"><li>When you read use what you already know.</li><li>When you read, cut texts into smaller parts.</li><li>Use known words to understand unknown words.</li><li>Read and reread until you understand.</li></ul>`,
+    spokenText: "How to Read. Here is how to read. When you read use what you already know. When you read, cut texts into smaller parts. Use known words to understand unknown words. Read and reread until you understand.",
+    render: (t, p) => renderScaledScene(t, p, () => {
+      drawDiningRoomAndLargeTable(t);
+      drawNotebookCard(NOTEBOOK_LAYOUT.x, NOTEBOOK_LAYOUT.y, NOTEBOOK_LAYOUT.w, NOTEBOOK_LAYOUT.h, VIGNETTES[0].cardTitle, VIGNETTES[0].lines, -1);
+      drawTableSettings(t);
+      drawSteakPiece(SCENE_CENTER.plateX + 12, SCENE_CENTER.plateY - 4, 54, 25, -0.06, 0, true);
+      drawSteam(SCENE_CENTER.plateX, SCENE_CENTER.plateY - 34, t, 3);
+      ctx.save();
+      ctx.translate(0, 20);
+      drawSeatedTigerAtTable(SCENE_CENTER.tigerX, SCENE_CENTER.tigerY, t, { scale: SCENE_CENTER.tigerScale, mode: "scene1" });
+      ctx.restore();
+    })
+  },
+  {
+    num: 2, time: "0:00:20",
+    cardTitle: "Reading is like eating a steak.",
+    lines: ["Reading is like eating a steak."],
+    captionHtml: `Reading is like eating a steak.`,
+    spokenText: `Reading is like eating a steak.`,
+    render: (t, p) => renderScaledScene(t, p, () => {
+      drawDiningRoomAndLargeTable(t);
+      drawNotebookCard(NOTEBOOK_LAYOUT.x, NOTEBOOK_LAYOUT.y, NOTEBOOK_LAYOUT.w, NOTEBOOK_LAYOUT.h, VIGNETTES[1].cardTitle, VIGNETTES[1].lines, 0);
+      drawTableSettings(t);
+      drawSteakPiece(SCENE_CENTER.plateX + 12, SCENE_CENTER.plateY - 4, 56, 26, -0.07, 0, true);
+      drawSteam(SCENE_CENTER.plateX, SCENE_CENTER.plateY - 34, t, 3);
+      ctx.save();
+      ctx.translate(0, 20);
+      drawSeatedTigerAtTable(SCENE_CENTER.tigerX, SCENE_CENTER.tigerY, t, {
+        scale: SCENE_CENTER.tigerScale,
+        mode: "menu",
+        lick: false,
+        menuClaws: "center",
+        menuPawScale: 1.0,
+        menuOffsetX: -10,
+        menuOffsetY: -18
+      });
+      ctx.restore();
+    })
+  },
+  {
+    num: 3, time: "0:00:34",
+    cardTitle: "Anticipate & Connect",
+    lines: [
+      "Look at the menu. What do you see? Anticipate eating a steak. Think about what you already know about steak. Think about what your steak will taste like. (When you read use what you already know.)"
+    ],
+    captionHtml: `Look at the menu. What do you see? Anticipate eating a steak. Think about what you already know about steak. Think about what your steak will taste like. (When you read use what you already know.)`,
+    spokenText: `Look at the menu. What do you see? Anticipate eating a steak. Think about what you already know about steak. Think about what your steak will taste like. When you read, use what you already know.`,
+    render: (t, p) => renderScaledScene(t, p, () => {
+      drawDiningRoomAndLargeTable(t);
+      drawNotebookCard(NOTEBOOK_LAYOUT.x, NOTEBOOK_LAYOUT.y, NOTEBOOK_LAYOUT.w, NOTEBOOK_LAYOUT.h, VIGNETTES[2].cardTitle, VIGNETTES[2].lines, 0);
+      drawTableSettings(t);
+      drawSteakPiece(SCENE_CENTER.plateX + 12, SCENE_CENTER.plateY - 4, 56, 26, -0.07, 0, true);
+      drawSteam(SCENE_CENTER.plateX, SCENE_CENTER.plateY - 34, t, 3);
+      ctx.save();
+      ctx.translate(0, 20);
+      drawSeatedTigerAtTable(SCENE_CENTER.tigerX, SCENE_CENTER.tigerY, t, {
+        scale: SCENE_CENTER.tigerScale,
+        mode: "menu",
+        lick: true,
+        menuClaws: "center",
+        menuPawScale: 1.0,
+        menuOffsetX: -10,
+        menuOffsetY: -18
+      });
+      ctx.restore();
+    })
+  },
+  {
+    num: 5, time: "0:00:58",
+    cardTitle: "Cut Into Smaller Parts",
+    lines: [
+      "Look at that steak! It's big, isn't it? Cut it into small pieces. Do not try to swallow it all at once. (When you read, cut texts into smaller parts.)"
+    ],
+    captionHtml: `Look at that steak! It's big, isn't it? Cut it into small pieces. Do not try to swallow it all at once. (When you read, cut texts into smaller parts.)`,
+    spokenText: `Look at that steak! It's big, isn't it? Cut it into small pieces. Do not try to swallow it all at once. When you read, cut texts into smaller parts.`,
+    render: (t, p) => renderScaledScene(t, p, () => {
+      drawDiningRoomAndLargeTable(t);
+      drawNotebookCard(NOTEBOOK_LAYOUT.x, NOTEBOOK_LAYOUT.y, NOTEBOOK_LAYOUT.w, NOTEBOOK_LAYOUT.h, VIGNETTES[3].cardTitle, VIGNETTES[3].lines, 0);
+      drawTableSettings(t);
+
+      const cutProg = clamp01(p / 0.72);
+      const slicesGone = cutProg < 0.2 ? 0 : (cutProg < 0.45 ? 1 : (cutProg < 0.7 ? 2 : (cutProg < 0.9 ? 3 : 4)));
+      drawSteakPiece(SCENE_CENTER.plateX + 18, SCENE_CENTER.plateY - 4, 58, 26, -0.05, slicesGone, true);
+
+      const cubesCount = Math.min(5, Math.floor(cutProg * 6));
+      for (let i = 0; i < cubesCount; i++) {
+        const c = CUT_CUBE_COORDS[i];
+        const age = clamp01((cutProg * 6 - i) / 0.8);
+        const bounce = age < 1 ? -Math.abs(Math.sin(age * Math.PI * 2.2)) * (1 - age) * 14 : Math.sin(t * 0.12 + c.phase) * 1.5;
+        drawSteakCube(SCENE_CENTER.plateX + 18 + c.dx, SCENE_CENTER.plateY - 4 + c.dy, 19, c.rot, bounce);
+      }
+      drawSteam(SCENE_CENTER.plateX, SCENE_CENTER.plateY - 34, t, 3);
+      ctx.save();
+      ctx.translate(0, 20);
+      drawSeatedTigerAtTable(SCENE_CENTER.tigerX, SCENE_CENTER.tigerY, t, { scale: SCENE_CENTER.tigerScale, mode: "cut" });
+      ctx.restore();
+    })
+  },
+  {
+    num: 6, time: "0:01:22",
+    cardTitle: "Notice the Details",
+    lines: [
+      "Notice the details. Details add flavor. Some flavors are known, and some flavors are new. Put it all together and savor the flavor. (Use known words to understand unknown words.)"
+    ],
+    captionHtml: `Notice the details. Details add flavor. Some flavors are known, and some flavors are new. Put it all together and savor the flavor. (Use known words to understand unknown words.)`,
+    spokenText: `Notice the details. Details add flavor. Some flavors are known, and some flavors are new. Put it all together and savor the flavor. Use known words to understand unknown words.`,
+    render: (t, p) => renderScaledScene(t, p, () => {
+      drawDiningRoomAndLargeTable(t);
+      drawNotebookCard(NOTEBOOK_LAYOUT.x, NOTEBOOK_LAYOUT.y, NOTEBOOK_LAYOUT.w, NOTEBOOK_LAYOUT.h, VIGNETTES[4].cardTitle, VIGNETTES[4].lines, 0);
+      drawTableSettings(t);
+      for (const c of CUT_CUBE_COORDS) {
+        drawSteakCube(SCENE_CENTER.plateX + 18 + c.dx, SCENE_CENTER.plateY - 4 + c.dy, 19, c.rot, 0);
+      }
+      drawSteam(SCENE_CENTER.plateX, SCENE_CENTER.plateY - 34, t, 3);
+      ctx.save();
+      ctx.translate(0, 20);
+      drawSeatedTigerAtTable(SCENE_CENTER.tigerX, SCENE_CENTER.tigerY, t, { scale: SCENE_CENTER.tigerScale, mode: "savor" });
+      ctx.restore();
+
+      const tags = [
+        { x: 430, y: 244, label: "Known", col: "#3c6e47" },
+        { x: 540, y: 244, label: "Details", col: "#8c4a27" },
+        { x: 650, y: 244, label: "New", col: "#5b428a" }
+      ];
+      for (const tg of tags) {
+        drawRoundRect(tg.x - 46, tg.y - 15, 92, 30, 9, tg.col, "#ffe4ab", 1.5);
+        ctx.fillStyle = "#fff7e6"; ctx.font = "800 12.5px system-ui"; ctx.textAlign = "center";
+        ctx.fillText(tg.label, tg.x, tg.y + 4);
+      }
+    })
+  },
+  {
+    num: 7, time: "0:01:48",
+    cardTitle: "Read and Reread",
+    lines: [
+      "Keep chewing until you can swallow it. (Read and reread until you understand.)"
+    ],
+    captionHtml: `Keep chewing until you can swallow it. (Read and reread until you understand.)`,
+    spokenText: `Keep chewing until you can swallow it. Read and reread until you understand.`,
+    render: (t, p) => renderScaledScene(t, p, () => {
+      drawDiningRoomAndLargeTable(t);
+      drawNotebookCard(NOTEBOOK_LAYOUT.x, NOTEBOOK_LAYOUT.y, NOTEBOOK_LAYOUT.w, NOTEBOOK_LAYOUT.h, VIGNETTES[5].cardTitle, VIGNETTES[5].lines, 0);
+      drawTableSettings(t);
+      const cubesEaten = Math.min(5, Math.floor(p * 5.2));
+      for (let i = cubesEaten; i < CUT_CUBE_COORDS.length; i++) {
+        const c = CUT_CUBE_COORDS[i];
+        drawSteakCube(SCENE_CENTER.plateX + 18 + c.dx, SCENE_CENTER.plateY - 4 + c.dy, 19, c.rot, 0);
+      }
+      drawSteam(SCENE_CENTER.plateX, SCENE_CENTER.plateY - 34, t, 3);
+      ctx.save();
+      ctx.translate(0, 20);
+      drawSeatedTigerAtTable(SCENE_CENTER.tigerX, SCENE_CENTER.tigerY, t, {
+        scale: SCENE_CENTER.tigerScale,
+        mode: "forkEat",
+        cubesEaten,
+        useScene1Muzzle: true,
+        muzzleOffsetY: 0,
+        eatingMouthOffsetY: (5 + 10) / SCENE_CENTER.tigerScale,
+        tongueOffsetY: -5 / SCENE_CENTER.tigerScale
+      });
+      ctx.restore();
+    })
+  }
+];
+
+function timeToSeconds(s) {
+  const m = /^(\d+):(\d{2}):(\d{2})$/.exec(String(s).trim());
+  return m ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : 0;
+}
+VIGNETTES.forEach(v => { v.start = timeToSeconds(v.time); });
+
+let currentScene = 0, tick = 0, started = false, isPlaying = false;
+let audioReady = false, audioError = false, useTtsFallback = true;
+let lastSpokenScene = -1, simTime = 0, lastFrameMs = performance.now();
+let ttsTimer = null, preferredVoice = null, sceneSpeechToken = 0;
+
+const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+function pickFemaleEnglishVoice() {
+  if (!ttsSupported) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  const femalePattern = /(aria|jenny|zira|samantha|karen|victoria|moira|tessa|susan|hazel|serena|fiona|libby|sonia|emma|olivia|clara|allison|ava|female|woman|google uk english female)/i;
+  const malePattern = /(david|mark|daniel|george|james|ryan|guy|eric|male|man|google uk english male)/i;
+  preferredVoice =
+    voices.find(v => /^en(-|_)/i.test(v.lang) && femalePattern.test(v.name)) ||
+    voices.find(v => /en(-|_)?(US|GB|AU)/i.test(v.lang) && !malePattern.test(v.name)) ||
+    voices.find(v => /^en(-|_)/i.test(v.lang)) || null;
+  return preferredVoice;
+}
+if (ttsSupported) {
+  if (typeof window.speechSynthesis.addEventListener === "function") {
+    window.speechSynthesis.addEventListener("voiceschanged", pickFemaleEnglishVoice);
+  }
+  pickFemaleEnglishVoice();
+}
+function stopSpeech() {
+  sceneSpeechToken++;
+  if (ttsTimer) { clearTimeout(ttsTimer); ttsTimer = null; }
+  if (!ttsSupported) return;
+  try { window.speechSynthesis.cancel(); } catch (e) {}
+}
+function speakScene(idx, force = false) {
+  if (!started || !isPlaying || audio.muted) return;
+  if (!force && lastSpokenScene === idx) return;
+  const sc = VIGNETTES[idx];
+  const spokenText = sc ? sc.spokenText : "";
+  if (!spokenText) return;
+  lastSpokenScene = idx;
+  const token = ++sceneSpeechToken;
+  if (ttsTimer) { clearTimeout(ttsTimer); ttsTimer = null; }
+  if (!useTtsFallback && audioReady && !audioError) {
+    try {
+      audio.currentTime = sc.start;
+      const p = audio.play();
+      if (p && typeof p.catch === "function") p.catch(() => { useTtsFallback = true; speakScene(idx, true); });
+      return;
+    } catch (e) { useTtsFallback = true; }
+  }
+  if (!ttsSupported) return;
+  try { window.speechSynthesis.cancel(); } catch (e) {}
+  ttsTimer = setTimeout(() => {
+    if (token !== sceneSpeechToken || !started || !isPlaying || audio.muted) return;
+    try {
+      if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+      const utter = new SpeechSynthesisUtterance(spokenText);
+      const voice = preferredVoice || pickFemaleEnglishVoice();
+      if (voice) utter.voice = voice;
+      utter.lang = (voice && voice.lang) || "en-US";
+      utter.rate = 0.92; utter.pitch = 1.08; utter.volume = 1.0;
+      const next = VIGNETTES[idx + 1];
+      const sceneSpan = next ? Math.max(6, next.start - sc.start) : 14;
+      const totalChars = Math.max(1, spokenText.length);
+      utter.onboundary = (ev) => {
+        if (token !== sceneSpeechToken || !started || !isPlaying) return;
+        if (typeof ev.charIndex === "number") simTime = sc.start + clamp01(ev.charIndex / totalChars) * (sceneSpan - 0.8);
+      };
+      utter.onend = () => {
+        if (token !== sceneSpeechToken || !started || !isPlaying || audio.muted) return;
+        const nextIdx = currentScene + 1;
+        if (nextIdx < VIGNETTES.length) { simTime = VIGNETTES[nextIdx].start; setScene(nextIdx); speakScene(nextIdx, true); }
+        else { isPlaying = false; syncPlayPauseButton(); }
+      };
+      window.speechSynthesis.speak(utter);
+    } catch (e) {}
+  }, force ? 50 : 20);
+}
+function getPlaybackTime() {
+  if (!useTtsFallback && audioReady && !audioError && isFinite(audio.currentTime) && !audio.paused) return audio.currentTime;
+  return simTime;
+}
+function getEffectiveDuration() { return VIGNETTES[VIGNETTES.length - 1].start + 14; }
+function setScene(idx) {
+  currentScene = ((idx % VIGNETTES.length) + VIGNETTES.length) % VIGNETTES.length;
+  const sc = VIGNETTES[currentScene];
+  document.getElementById("captionText").innerHTML =
+    `<span class="scene-num">Scene ${sc.num}</span> <span class="lyric-highlight">${sc.captionHtml}</span>`;
+}
+function jumpToScene(idx) {
+  const target = ((idx % VIGNETTES.length) + VIGNETTES.length) % VIGNETTES.length;
+  simTime = VIGNETTES[target].start; lastSpokenScene = -1; setScene(target);
+  if (started && isPlaying) speakScene(target, true);
+}
+function updateHud() {
+  document.getElementById("timerFill").style.width = Math.min(100, (getPlaybackTime() / getEffectiveDuration()) * 100) + "%";
+}
+function syncPlayPauseButton() {
+  const btn = document.getElementById("playPauseBtn");
+  btn.textContent = !started ? "▶ Start" : (!isPlaying ? "▶ Resume" : "❚❚ Pause");
+}
+function startExperience() {
+  started = true; isPlaying = true; simTime = 0; lastSpokenScene = -1; lastFrameMs = performance.now();
+  document.getElementById("startOverlay").classList.add("hidden");
+  setScene(0); speakScene(0, true); syncPlayPauseButton();
+}
+function togglePlayPause() {
+  if (!started) { startExperience(); return; }
+  isPlaying = !isPlaying;
+  if (isPlaying) { lastFrameMs = performance.now(); speakScene(currentScene, true); }
+  else { try { audio.pause(); } catch (e) {} stopSpeech(); }
+  syncPlayPauseButton();
+}
+function loop(now = performance.now()) {
+  const dt = Math.min(0.25, (now - lastFrameMs) / 1000);
+  lastFrameMs = now;
+  if (started && isPlaying) {
+    tick += dt * 60;
+    const sc = VIGNETTES[currentScene];
+    const next = VIGNETTES[currentScene + 1];
+    const capTime = next ? Math.max(sc.start, next.start - 0.15) : getEffectiveDuration();
+    if (!useTtsFallback && audioReady && !audioError && !audio.paused) {
+      simTime = audio.currentTime;
+      if (next && simTime >= next.start) setScene(currentScene + 1);
+    } else if (!ttsSupported || audio.muted) {
+      simTime += dt;
+      if (next && simTime >= next.start) { setScene(currentScene + 1); speakScene(currentScene, true); }
+      else if (!next && simTime >= getEffectiveDuration()) { simTime = 0; setScene(0); }
+    } else if (window.speechSynthesis && window.speechSynthesis.speaking) {
+      simTime = Math.min(capTime, simTime + dt * 0.25);
+    } else {
+      simTime += dt;
+      if (next && simTime >= next.start) { setScene(currentScene + 1); speakScene(currentScene, true); }
+    }
+  } else { tick += dt * 60; }
+  const sc = VIGNETTES[currentScene];
+  const next = VIGNETTES[currentScene + 1];
+  const span = next ? Math.max(0.5, next.start - sc.start) : 14;
+  const p = clamp01((getPlaybackTime() - sc.start) / span);
+  updateHud();
+  ctx.clearRect(0, 0, W, H);
+  sc.render(tick, p);
+  requestAnimationFrame(loop);
+}
+
+audio.addEventListener("canplay", () => { audioReady = true; audioError = false; });
+audio.addEventListener("error", () => { audioError = true; useTtsFallback = true; });
+audio.addEventListener("abort", () => { audioError = true; useTtsFallback = true; });
+
+document.getElementById("startBtn").onclick = startExperience;
+document.getElementById("playPauseBtn").onclick = togglePlayPause;
+canvas.onclick = () => { if (started) togglePlayPause(); };
+document.getElementById("prevBtn").onclick = (e) => { e.preventDefault(); jumpToScene(currentScene - 1); };
+document.getElementById("nextBtn").onclick = (e) => { e.preventDefault(); jumpToScene(currentScene + 1); };
+document.getElementById("restartBtn").onclick = () => {
+  simTime = 0; lastSpokenScene = -1; setScene(0); started = true; isPlaying = true;
+  document.getElementById("startOverlay").classList.add("hidden");
+  speakScene(0, true); syncPlayPauseButton();
+};
+document.getElementById("muteBtn").onclick = (e) => {
+  audio.muted = !audio.muted;
+  e.target.textContent = audio.muted ? "Muted" : "Audio";
+  e.target.classList.toggle("active-toggle", audio.muted);
+  if (audio.muted) { try { audio.pause(); } catch (err) {} stopSpeech(); }
+  else if (started && isPlaying) { lastSpokenScene = -1; speakScene(currentScene, true); }
+};
+document.getElementById("timerTrack").onclick = (e) => {
+  const dur = getEffectiveDuration();
+  const rect = e.currentTarget.getBoundingClientRect();
+  const sec = clamp01((e.clientX - rect.left) / rect.width) * dur;
+  simTime = sec;
+  let matched = 0;
+  for (let i = 0; i < VIGNETTES.length; i++) { if (sec >= VIGNETTES[i].start) matched = i; }
+  const changed = matched !== currentScene;
+  setScene(matched);
+  if ((changed || !window.speechSynthesis.speaking) && started && isPlaying) speakScene(matched, true);
+};
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Space") { e.preventDefault(); togglePlayPause(); }
+  if (e.key === "ArrowLeft") jumpToScene(currentScene - 1);
+  if (e.key === "ArrowRight") jumpToScene(currentScene + 1);
+});
+
+setScene(0);
+requestAnimationFrame(loop);
+</script>
+
+<script>
+(() => {
+  const style = document.createElement('style');
+  style.id = 'cover-text-flush-btn-style';
+  style.textContent = `
+    .start-overlay h1,
+    .start-overlay p:first-of-type {
+      text-align: center;
+    }
+    .start-overlay p:not(:first-of-type) {
+      box-sizing: border-box;
+      margin-left: auto;
+      margin-right: auto;
+      text-align: left;
+    }
+  `;
+  document.head.appendChild(style);
+
+  const syncTextWidthToBtn = () => {
+    document.querySelectorAll('.start-overlay').forEach((overlay) => {
+      const btn = overlay.querySelector('.start-btn');
+      if (!btn) return;
+
+      const btnWidth = btn.getBoundingClientRect().width;
+      if (!btnWidth) return;
+
+      overlay.querySelectorAll('p:not(:first-of-type)').forEach((el) => {
+        el.style.width = `${btnWidth}px`;
+        el.style.maxWidth = `${btnWidth}px`;
+      });
+    });
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', syncTextWidthToBtn, { once: true });
+  } else {
+    syncTextWidthToBtn();
+  }
+
+  window.addEventListener('resize', syncTextWidthToBtn);
+})();
+</script>
+</body>
+</html>
