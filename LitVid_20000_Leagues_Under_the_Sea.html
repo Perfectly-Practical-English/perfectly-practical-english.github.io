@@ -1,0 +1,2194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>20,000 Leagues Under the Sea — Musical Pixel Storybook</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #10171c;
+    color: #f3ead8;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 100vh;
+    padding: 10px 10px 28px 10px;
+    gap: 10px;
+  }
+  .stage-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 720px;
+    aspect-ratio: 1 / 1;
+    border: 3px solid #48636e;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7);
+    background: #0b1921;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .start-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(10, 17, 22, 0.86);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 20px;
+    text-align: center;
+    z-index: 10;
+  }
+  .start-overlay.hidden {
+    display: none;
+  }
+  .start-overlay h1 {
+    font-size: 22px;
+    letter-spacing: 1px;
+    color: #e3ab6b;
+    text-shadow: 0 2px 0 #141c21;
+  }
+  .start-overlay p {
+    font-size: 14px;
+    color: #d6e4e8;
+    max-width: 430px;
+    line-height: 1.45;
+  }
+  .start-btn {
+    background: #c96b38;
+    border: 2px solid #f2c288;
+    color: #fff8eb;
+    font-size: 17px;
+    font-weight: 800;
+    padding: 13px 28px;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+    width: auto;
+    min-width: 220px;
+  }
+  .start-btn:hover {
+    background: #de7a43;
+  }
+  .caption-box {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 8px;
+    height: calc(3 * 1.42em + 19px);
+    min-height: calc(3 * 1.42em + 19px);
+    background: rgba(23, 33, 40, 0.88);
+    border: 2px solid #597682;
+    border-radius: 10px;
+    padding: 10px 12px 9px 12px;
+    font-size: 15px;
+    line-height: 1.42;
+    color: #f7f0e2;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+    z-index: 5;
+    overflow: hidden;
+  }
+  #captionText {
+    height: calc(3 * 1.42em);
+    min-height: calc(3 * 1.42em);
+    white-space: normal;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+  }
+  .scene-num {
+    color: #e3ab6b;
+    font-weight: 800;
+    margin-right: 6px;
+  }
+  .lyric-highlight {
+    color: #ffe0a3;
+    font-weight: 700;
+  }
+  .timer-box {
+    width: 100%;
+    max-width: 720px;
+    background: #172128;
+    border: 2px solid #597682;
+    border-radius: 10px;
+    padding: 8px 14px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  }
+  .timer-track {
+    width: 100%;
+    height: 8px;
+    background: rgba(243, 234, 216, 0.16);
+    border-radius: 999px;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .timer-fill {
+    height: 100%;
+    width: 0%;
+    background: #e3ab6b;
+    transition: width 0.06s linear;
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+    max-width: 720px;
+    width: 100%;
+  }
+  button {
+    background: #213038;
+    color: #f3ead8;
+    border: 2px solid #4c6673;
+    padding: 10px 6px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    min-height: 46px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.2;
+    touch-action: manipulation;
+  }
+  button:hover {
+    background: #2e424d;
+    border-color: #7ca0b0;
+  }
+  button.primary {
+    background: #356978;
+    border-color: #74b2c4;
+    color: #fbf6ec;
+  }
+  button.primary:hover {
+    background: #417f91;
+  }
+  button.active-toggle {
+    background: #8f4d2b;
+    border-color: #e3ab6b;
+    color: #fff6eb;
+  }
+
+  @media (max-width: 540px) {
+    .controls { gap: 5px; }
+    button { font-size: 12.5px; padding: 9px 4px; min-height: 44px; }
+  }
+  @media (max-width: 480px) {
+    body { padding: 6px 6px 20px 6px; }
+    .stage-wrapper { border-radius: 8px; border-width: 2px; }
+    .caption-box {
+      font-size: 12.5px;
+      line-height: 1.38;
+      padding: 8px 10px;
+      height: calc(3 * 1.38em + 16px);
+      min-height: calc(3 * 1.38em + 16px);
+      border-radius: 8px;
+      left: 6px;
+      right: 6px;
+      bottom: 6px;
+    }
+    #captionText {
+      height: calc(3 * 1.38em);
+      min-height: calc(3 * 1.38em);
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage-wrapper">
+  <canvas id="stage" width="320" height="320"></canvas>
+
+  <div class="caption-box" id="captionBox">
+    <div id="captionText"></div>
+  </div>
+
+  <div class="start-overlay" id="startOverlay">
+    <h1>20,000 LEAGUES UNDER THE SEA</h1>
+    <p>Pixel storybook with custom animated vignettes synced to your soundtrack.</p>
+    <button class="start-btn" id="startBtn">START MUSIC &amp; VIDEO</button>
+  </div>
+</div>
+
+<div class="timer-box">
+  <div class="timer-track" id="timerTrack" title="Click anywhere on bar to seek"><div class="timer-fill" id="timerFill"></div></div>
+</div>
+
+<div class="controls">
+  <button id="prevBtn">Prev</button>
+  <button id="restartBtn">Restart</button>
+  <button id="playPauseBtn" class="primary">Start</button>
+  <button id="muteBtn">Audio</button>
+  <button id="nextBtn">Next</button>
+</div>
+
+<audio id="bgm" preload="auto" src="20000_Leagues_Under_the_Sea.mp3"></audio>
+
+<script>
+const AUDIO_SRC = "20000_Leagues_Under_the_Sea.mp3";
+const audio = document.getElementById("bgm");
+if (!audio.src) {
+  audio.src = AUDIO_SRC;
+}
+
+const canvas = document.getElementById("stage");
+const ctx = canvas.getContext("2d");
+ctx.imageSmoothingEnabled = false;
+
+const W = 320;
+const H = 320;
+
+const PAL = {
+  ink: "#0e1317",
+  charcoal: "#1b242b",
+  paper: "#f5ecd8",
+  paperDim: "#d4c8ae",
+  skinTone: "#e6be9a",
+  skinShade: "#c4946e",
+  skyTop: "#365663",
+  skyMid: "#5b8594",
+  skyLow: "#92b6c2",
+  stormSky: "#23343d",
+  seaFoam: "#bfe0e8",
+  seaSurface: "#266375",
+  seaMid: "#194452",
+  seaDeep: "#0f2b36",
+  seaAbyss: "#08171f",
+  brassDark: "#693e18",
+  brassMid: "#a86b2d",
+  brassLight: "#e3a85f",
+  brassGleam: "#ffd794",
+  copper: "#b84a2c",
+  rust: "#85311c",
+  steelDark: "#293a45",
+  steelMid: "#476273",
+  steelLight: "#7c9eb0",
+  steelBright: "#adc8d6",
+  kelpDark: "#22453b",
+  kelpMid: "#3b6e5f",
+  kelpLight: "#5ca18c",
+  coralPink: "#c9534b",
+  coralOrange: "#db863b",
+  coralViolet: "#7d4e78",
+  squidShadow: "#5c1824",
+  squidDark: "#8a2737",
+  squidMid: "#bf3b4e",
+  squidLight: "#eb6e7a",
+  glowCyan: "#8ef7ee",
+  glowGold: "#ffcf6e",
+  lava: "#ff5e2b",
+  muteFishBody: "#4a737d",
+  muteFishFin: "#5d878f",
+  muteFishEye: "#88aeb5",
+  muteCoralA: "#5e4654",
+  muteCoralB: "#685848",
+  muteCoralC: "#455c63",
+  muteCavernDark: "#102129",
+  muteCavernMid: "#1a313b",
+  muteVolcanoRock: "#14232a",
+  muteVolcanoAsh: "#233740",
+  muteEmber: "#8c4a32",
+  muteEmberSoft: "#6b3c2d",
+  muteRuinsStone: "#395059",
+  muteRuinsLight: "#516c75",
+  muteRuinsDeep: "#253740",
+  muteGold: "#7c6b45",
+  muteGoldDim: "#5e5135"
+};
+
+let bassEnergy = 0;
+let highEnergy = 0;
+
+function sampleAudioEnergy(t) {
+  if (!audio.paused && !audio.muted) {
+    const beat = Math.abs(Math.sin(t * 0.22));
+    bassEnergy = Math.pow(beat, 3) * 0.8;
+    highEnergy = Math.abs(Math.cos(t * 0.44)) * 0.55;
+  } else {
+    bassEnergy = 0;
+    highEnergy = 0;
+  }
+}
+
+function px(x, y, w, h, color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+}
+
+function drawRoundPorthole(cx, cy, rOuter, glassColor, showFigure = false, reflection = true) {
+  for (let dy = -rOuter; dy <= rOuter; dy++) {
+    for (let dx = -rOuter; dx <= rOuter; dx++) {
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist <= rOuter && dist > rOuter - 2.3) {
+        px(cx + dx, cy + dy, 1, 1, PAL.brassDark);
+      } else if (dist <= rOuter - 2.3 && dist > rOuter - 4.4) {
+        px(cx + dx, cy + dy, 1, 1, PAL.brassLight);
+      } else if (dist <= rOuter - 4.4) {
+        px(cx + dx, cy + dy, 1, 1, glassColor);
+      }
+    }
+  }
+  px(cx - 1, cy - rOuter - 1, 2, 2, PAL.brassGleam);
+  px(cx - 1, cy + rOuter, 2, 2, PAL.brassGleam);
+  px(cx - rOuter - 1, cy - 1, 2, 2, PAL.brassGleam);
+  px(cx + rOuter, cy - 1, 2, 2, PAL.brassGleam);
+
+  if (showFigure) {
+    px(cx - 2, cy - 1, 4, 5, PAL.ink);
+    px(cx - 3, cy - 4, 6, 3, PAL.ink);
+  }
+  if (reflection && glassColor !== PAL.charcoal) {
+    px(cx - Math.floor(rOuter * 0.5), cy - Math.floor(rOuter * 0.5), 3, 2, PAL.paper);
+    px(cx - Math.floor(rOuter * 0.5) + 2, cy - Math.floor(rOuter * 0.5) + 2, 1, 1, PAL.paper);
+  }
+}
+
+function drawSubmarinePropeller(hubX, hubY, cBrass, cGold, cDark, spinning, t) {
+  px(hubX + 2, hubY - 2, 12, 4, cDark);
+  px(hubX + 6, hubY - 14, 3, 28, cBrass);
+  px(hubX + 7, hubY - 14, 1, 28, cGold);
+
+  if (spinning) {
+    const phase = t * 0.65;
+    const vSpan = Math.max(4, Math.round(Math.abs(Math.cos(phase)) * 18));
+    px(hubX - 4, hubY - vSpan, 5, vSpan, cGold);
+    px(hubX - 3, hubY - vSpan, 2, vSpan, PAL.brassGleam);
+    px(hubX - 4, hubY, 5, vSpan, cBrass);
+    const hSpan = Math.max(3, Math.round(Math.abs(Math.sin(phase)) * 11));
+    px(hubX - hSpan, hubY - 3, hSpan, 6, cGold);
+    px(hubX - hSpan, hubY - 2, hSpan, 2, PAL.brassGleam);
+  } else {
+    px(hubX - 3, hubY - 14, 4, 13, cBrass);
+    px(hubX - 3, hubY + 2, 4, 12, cBrass);
+    px(hubX - 8, hubY - 2, 7, 4, cGold);
+  }
+
+  px(hubX - 5, hubY - 4, 7, 8, cGold);
+  px(hubX - 7, hubY - 2, 3, 4, PAL.brassGleam);
+  px(hubX - 2, hubY - 1, 2, 2, PAL.brassDark);
+}
+
+function drawBubble(x, y, r, glassColor = PAL.seaSurface) {
+  px(x - r, y - r, r * 2, r * 2, PAL.steelBright);
+  if (r > 1) {
+    px(x - r + 1, y - r + 1, r * 2 - 2, r * 2 - 2, glassColor);
+  }
+  px(x - r + 1, y - r + 1, 1, 1, PAL.paper);
+}
+
+function drawSeaWaves(topY, t, stormy = false) {
+  // War of the Worlds battleship whitecaps: one continuous sine polyline (lineTo), not dashed segments
+  px(0, topY, W, H - topY, PAL.seaSurface);
+  px(0, topY + 22, W, H - topY - 22, PAL.seaMid);
+  px(0, topY + 56, W, H - topY - 56, PAL.seaDeep);
+  px(0, topY, W, 3, PAL.steelMid);
+
+  const tt = t * 0.09;
+  const amp = stormy ? 3.2 + bassEnergy * 1.5 : 2.4 + bassEnergy * 0.8;
+
+  // Primary foam edge — continuous sine path (exact WotW approach)
+  ctx.strokeStyle = PAL.seaFoam;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  for (let wx = -8; wx <= W + 8; wx += 6) {
+    const phase = tt * 0.9 + wx * 0.12;
+    const wy = topY + 2 + Math.sin(phase) * amp;
+    if (wx === -8) ctx.moveTo(wx, wy);
+    else ctx.lineTo(wx, wy);
+  }
+  ctx.stroke();
+
+  // Secondary foam line a bit lower (same continuous sine technique)
+  ctx.strokeStyle = "rgba(191, 224, 232, 0.75)";
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  for (let wx = -8; wx <= W + 8; wx += 6) {
+    const phase = tt * 0.85 + wx * 0.11 + 1.4;
+    const wy = topY + 14 + Math.sin(phase) * (amp * 0.7);
+    if (wx === -8) ctx.moveTo(wx, wy);
+    else ctx.lineTo(wx, wy);
+  }
+  ctx.stroke();
+
+  // Foreground shorter sine wave (higher frequency, lower amplitude)
+  ctx.strokeStyle = PAL.seaFoam;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  for (let wx = -8; wx <= W + 8; wx += 5) {
+    const phase = tt * 1.1 + wx * 0.22 + 0.6;
+    const wy = topY + 26 + Math.sin(phase) * (amp * 0.45);
+    if (wx === -8) ctx.moveTo(wx, wy);
+    else ctx.lineTo(wx, wy);
+  }
+  ctx.stroke();
+}
+
+function drawRealisticSchooner(cx, cy, splitProgress = 0, t = 0) {
+  ctx.save();
+  ctx.translate(Math.round(cx), Math.round(cy));
+
+  if (splitProgress <= 0) {
+    const pitch = Math.sin(t * 0.09) * 0.045;
+    const heave = Math.sin(t * 0.14) * 2.5;
+    ctx.translate(0, heave);
+    ctx.rotate(pitch);
+
+    px(38, -6, 22, 2, PAL.brassMid);
+    px(56, -8, 6, 2, PAL.brassLight);
+
+    const masts = [-24, 0, 22];
+    const heights = [42, 50, 40];
+    masts.forEach((mx, idx) => {
+      const mh = heights[idx];
+      px(mx, -mh, 3, mh, PAL.brassDark);
+      px(mx + 1, -mh, 1, mh, PAL.brassLight);
+      px(mx - 11, -mh + 10, 24, 2, PAL.brassMid);
+      px(mx - 14, -mh + 24, 30, 2, PAL.brassMid);
+      const billow = Math.round(Math.sin(t * 0.15 + idx) * 1.5);
+      px(mx - 10 + billow, -mh + 12, 21, 11, PAL.paper);
+      px(mx - 10 + billow, -mh + 20, 21, 3, PAL.paperDim);
+      px(mx - 12 + billow, -mh + 26, 25, 11, PAL.paper);
+      px(mx - 12 + billow, -mh + 34, 25, 3, PAL.paperDim);
+    });
+
+    const flagWave = Math.round(Math.sin(t * 0.3) * 2);
+    px(1, -55, 8, 4, PAL.copper);
+    px(9, -55 + flagWave, 5, 3, PAL.brassLight);
+
+    px(-42, -7, 14, 9, PAL.brassDark);
+    px(-40, -5, 3, 3, PAL.glowGold);
+    px(-35, -4, 4, 3, PAL.glowGold);
+    px(-40, 0, 82, 11, PAL.brassDark);
+    px(-38, 2, 78, 3, PAL.brassLight);
+    px(-34, 11, 70, 6, PAL.ink);
+    for (let gx = -26; gx <= 26; gx += 10) {
+      px(gx, 6, 3, 2, PAL.ink);
+    }
+  } else {
+    const sink = Math.min(34, splitProgress * 34);
+    const gap = Math.min(26, splitProgress * 26);
+
+    ctx.save();
+    ctx.translate(-18 - gap, 4 + sink);
+    ctx.rotate(-0.42 - splitProgress * 0.25);
+    px(-24, -8, 28, 16, PAL.brassDark);
+    px(-22, -6, 24, 3, PAL.brassLight);
+    px(-10, -34, 3, 28, PAL.brassMid);
+    px(-20, -30, 18, 16, PAL.paperDim);
+    px(4, -6, 4, 3, PAL.brassLight);
+    px(4, 1, 5, 3, PAL.brassMid);
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(18 + gap, 6 + sink * 1.15);
+    ctx.rotate(0.48 + splitProgress * 0.25);
+    px(-4, -8, 28, 16, PAL.brassDark);
+    px(-2, -6, 24, 3, PAL.brassLight);
+    px(24, -10, 14, 2, PAL.brassMid);
+    px(8, -32, 3, 26, PAL.brassMid);
+    px(-2, -28, 18, 16, PAL.paperDim);
+    px(-8, -4, 4, 3, PAL.brassLight);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawDetailedNautilus(cx, cy, scale = 1, tilt = 0, opts = {}, t = 0) {
+  const { damaged = false, headlamp = true, hullStress = 0, darkHull = false, propSpin = true, flipX = false } = opts;
+  ctx.save();
+  ctx.translate(Math.round(cx), Math.round(cy));
+  ctx.rotate(tilt);
+  ctx.scale(flipX ? -scale : scale, scale);
+
+  const cHullDark = darkHull ? PAL.charcoal : PAL.steelDark;
+  const cHullMid = darkHull ? PAL.steelDark : PAL.steelMid;
+  const cHullLight = darkHull ? PAL.steelMid : PAL.steelLight;
+  const cBrass = darkHull ? PAL.brassDark : PAL.brassMid;
+  const cGold = darkHull ? PAL.brassMid : PAL.brassLight;
+
+  drawSubmarinePropeller(-64, 0, cBrass, cGold, cHullDark, propSpin && !damaged, t);
+  px(-74, -12, 12, 24, cBrass);
+  px(-70, -9, 10, 18, cHullDark);
+  px(-68, -1, 10, 2, cGold);
+  px(-62, -16, 10, 32, cHullDark);
+  px(-58, -18, 8, 36, cHullMid);
+  px(-66, -6, 8, 12, cHullDark);
+
+  px(-56, -15, 112, 30, cHullDark);
+  px(-50, -20, 100, 40, cHullMid);
+  px(-38, -24, 76, 48, cHullMid);
+  px(-42, -18, 84, 5, cHullLight);
+  px(-36, -16, 72, 2, darkHull ? PAL.steelLight : PAL.steelBright);
+  px(-44, 15, 88, 6, cHullDark);
+
+  for (let sx = -36; sx <= 28; sx += 8) {
+    px(sx, -27, 5, 3, cBrass);
+    px(sx + 1, -28, 3, 1, cGold);
+  }
+  px(-42, -24, 84, 3, cGold);
+  px(-38, 21, 76, 3, cBrass);
+
+  for (let rx = -40; rx <= 40; rx += 16) {
+    px(rx, -21, 1, 42, cHullDark);
+    px(rx + 2, -18, 2, 2, cGold);
+    px(rx + 2, 16, 2, 2, cGold);
+  }
+
+  // Coning tower centered on hull with symmetrical windows & compact forward-facing L-shaped periscope
+  px(-16, -35, 32, 12, cBrass);
+  px(-13, -33, 26, 9, cHullDark);
+  px(-9, -31, 6, 4, darkHull ? PAL.steelDark : PAL.glowCyan);
+  px(3, -31, 6, 4, darkHull ? PAL.steelDark : PAL.glowCyan);
+  px(-1, -45, 3, 10, cBrass);
+  px(-1, -46, 7, 3, cGold);
+  px(5, -46, 2, 3, PAL.glowCyan);
+
+  const glassCol = damaged ? PAL.copper : (darkHull ? PAL.charcoal : PAL.glowCyan);
+  drawRoundPorthole(-24, 0, 7, glassCol, false, !darkHull && !damaged);
+  drawRoundPorthole(0, 0, 7, glassCol, false, !darkHull && !damaged);
+  drawRoundPorthole(24, 0, 7, glassCol, false, !darkHull && !damaged);
+
+  px(54, -9, 14, 18, cBrass);
+  px(68, -6, 12, 12, cGold);
+  px(80, -3, 10, 6, PAL.steelBright);
+  px(90, -1, 6, 2, PAL.paper);
+
+  if (headlamp && !damaged && !darkHull) {
+    const beamFlicker = 0.22 + bassEnergy * 0.1;
+    const beamGrad = ctx.createLinearGradient(68, 0, 185, 0);
+    beamGrad.addColorStop(0, `rgba(142, 247, 238, ${Math.min(0.55, beamFlicker + 0.2).toFixed(2)})`);
+    beamGrad.addColorStop(0.35, `rgba(142, 247, 238, ${(beamFlicker * 0.55).toFixed(2)})`);
+    beamGrad.addColorStop(1, "rgba(142, 247, 238, 0)");
+    ctx.fillStyle = beamGrad;
+    ctx.beginPath();
+    ctx.moveTo(68, -5);
+    ctx.lineTo(185, -48);
+    ctx.lineTo(185, 42);
+    ctx.lineTo(68, 5);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  if (hullStress > 0) {
+    px(-24, -8, 2, 12, PAL.ink);
+    px(-22, 0, 5, 2, PAL.ink);
+    px(22, -10, 2, 10, PAL.ink);
+  }
+  if (damaged) {
+    for (let s = 0; s < 4; s++) {
+      const sy = -28 - ((t * 1.4 + s * 9) % 24);
+      const sx = -18 + s * 8 + Math.sin(t * 0.3 + s) * 4;
+      px(sx, sy, 5, 5, s % 2 === 0 ? PAL.ink : PAL.steelDark);
+    }
+  }
+
+  ctx.restore();
+}
+
+function drawCheshireSquidFace(cx, cy, t = 0) {
+  ctx.save();
+  ctx.translate(Math.round(cx), Math.round(cy));
+  ctx.rotate(Math.PI / 2);
+  const pulse = Math.sin(t * 0.22) * 1.2;
+  px(-7, -5 + pulse, 5, 5, PAL.glowGold);
+  px(-6, -4 + pulse, 2, 3, PAL.ink);
+  px(3, -5 - pulse, 5, 5, PAL.glowGold);
+  px(4, -4 - pulse, 2, 3, PAL.ink);
+  px(-7, 7, 15, 5, PAL.paper);
+  px(-4, 7, 2, 5, PAL.ink);
+  px(0, 7, 2, 5, PAL.ink);
+  px(4, 7, 2, 5, PAL.ink);
+  ctx.restore();
+}
+
+function drawArticulatedSquid(cx, cy, t = 0, opts = {}) {
+  const { injured = false, wrappingNautilus = false, scale = 1.0, maxReachSegments = null, alpha = 1.0 } = opts;
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  ctx.translate(Math.round(cx), Math.round(cy));
+  ctx.scale(scale, scale);
+  const surge = Math.sin(t * 0.18) * (3 + bassEnergy * 4);
+  ctx.translate(surge, Math.cos(t * 0.14) * 2.5);
+
+// Slightly rounded mantle triangle and square body
+  ctx.fillStyle = PAL.squidMid;
+  ctx.beginPath();
+  ctx.moveTo(18, -30);
+  ctx.quadraticCurveTo(18, -34, 22, -32);
+  ctx.lineTo(72, -2);
+  ctx.quadraticCurveTo(76, 0, 72, 2);
+  ctx.lineTo(22, 32);
+  ctx.quadraticCurveTo(18, 34, 18, 30);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.roundRect(-12, -18, 32, 36, 4);
+  ctx.fill();
+
+  drawCheshireSquidFace(2, 0, t);
+  const count = injured ? 4 : 8;
+  const defaultReach = wrappingNautilus ? 14 : 11;
+  const reach = maxReachSegments !== null ? Math.min(defaultReach, maxReachSegments) : defaultReach;
+  for (let i = 0; i < count; i++) {
+    const startY = -16 + i * 4.5;
+    for (let seg = 0; seg < reach; seg++) {
+      const wave = Math.sin(t * 0.3 + i * 0.85 + seg * 0.5) * (3.0 + seg * 0.45);
+      const tx = -16 - seg * 6.5;
+      const ty = startY + wave;
+      const thick = seg < 5 ? 5 : (seg < 10 ? 4 : 3);
+      px(tx, ty, 7.5, thick, seg % 2 === 0 ? PAL.squidMid : PAL.squidDark);
+      if (seg % 2 === 1 && seg < reach - 2) {
+        px(tx + 2, ty + thick, 2, 2, PAL.paperDim);
+      }
+    }
+  }
+  ctx.restore();
+}
+
+function drawCrewMember(x, y, role = "sailor", action = "stand", t = 0, facing = 1, customAxe = false) {
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+
+  let bob = 0;
+  let lean = 0;
+  let stride = 0;
+  let armAngle = 0;
+
+  if (action === "chop") {
+    const phase = t * 0.28;
+    bob = -Math.abs(Math.sin(phase)) * 5;
+    lean = Math.sin(phase) * 3.2;
+    stride = Math.sin(phase) * 3;
+    armAngle = Math.sin(phase) * 12;
+  } else if (action === "drag") {
+    const phase = t * 0.42;
+    bob = -Math.abs(Math.sin(phase)) * 2;
+    lean = -2.2 + Math.sin(phase) * 1.2;
+    stride = Math.sin(phase) * 4;
+    armAngle = Math.cos(phase) * 2.5;
+  } else if (action === "struggle") {
+    const phase = t * 0.5;
+    bob = Math.sin(phase * 1.5) * 2;
+    lean = 2.4 + Math.cos(phase) * 1.5;
+    stride = -Math.sin(phase) * 3.5;
+    armAngle = -Math.sin(phase) * 4;
+  } else if (action === "command") {
+    const phase = t * 0.25;
+    bob = Math.sin(phase) * 1.2;
+    lean = 0.8;
+    armAngle = -4 + Math.sin(phase * 1.4) * 2.5;
+  } else if (action === "climb") {
+    const phase = t * 0.32;
+    bob = -Math.abs(Math.sin(phase)) * 3;
+    stride = Math.sin(phase) * 3;
+    lean = -2;
+    armAngle = Math.sin(phase) * 5;
+  } else {
+    const phase = t * 0.22;
+    bob = Math.sin(phase) * 1.2;
+    stride = Math.sin(phase * 0.7) * 1.5;
+    armAngle = Math.sin(phase * 0.7) * 1.5;
+  }
+
+  ctx.scale(facing, 1);
+  ctx.translate(lean, bob);
+
+  px(-5 + stride, 8, 4, 8, PAL.ink);
+  px(-6 + stride, 14, 5, 2, PAL.charcoal);
+  px(1 - stride, 8, 4, 8, PAL.ink);
+  px(1 - stride, 14, 5, 2, PAL.charcoal);
+
+  const coatDark = role === "nemo" ? PAL.rust : (role === "captive" ? PAL.brassDark : PAL.steelDark);
+  const coatMain = role === "nemo" ? PAL.copper : (role === "captive" ? PAL.brassMid : PAL.steelMid);
+  px(-7, -9, 14, 18, coatDark);
+  px(-6, -8, 12, 15, coatMain);
+  px(-7, 2, 14, 2, PAL.ink);
+  px(-1, 2, 2, 2, PAL.brassGleam);
+  px(-2, -6, 1, 2, PAL.brassLight);
+  px(2, -6, 1, 2, PAL.brassLight);
+  px(-2, -2, 1, 2, PAL.brassLight);
+  px(2, -2, 1, 2, PAL.brassLight);
+
+  px(-8 - stride * 0.5, -6 - armAngle * 0.3, 3, 7, coatDark);
+  px(-8 - stride * 0.5, 0 - armAngle * 0.3, 2, 2, PAL.skinShade);
+
+  const blinking = (t % 95) < 3;
+  px(-4, -18, 8, 9, PAL.skinTone);
+  px(-4, -18, 2, 8, PAL.skinShade);
+  if (blinking) {
+    px(-2, -14, 2, 1, PAL.ink);
+    px(2, -14, 2, 1, PAL.ink);
+  } else {
+    px(-2, -15, 1, 2, PAL.ink);
+    px(2, -15, 1, 2, PAL.ink);
+  }
+
+  if (role === "nemo") {
+    px(-4, -13, 8, 5, PAL.ink);
+    px(-6, -21, 12, 3, PAL.steelDark);
+    px(-4, -24, 8, 3, PAL.copper);
+    px(-2, -22, 4, 2, PAL.brassGleam);
+  } else if (role === "crew") {
+    px(-4, -12, 8, 3, PAL.charcoal);
+    px(-5, -21, 10, 3, PAL.steelDark);
+    px(-3, -23, 6, 2, PAL.steelLight);
+  } else {
+    px(-5, -20, 10, 3, PAL.brassDark);
+  }
+
+  if (action === "chop" || (customAxe && action === "climb")) {
+    const wood = customAxe ? PAL.brassLight : "#d4b483";
+    const woodHi = customAxe ? PAL.brassGleam : "#e8d0a0";
+    ctx.save();
+    ctx.translate(6, -6 + armAngle * 0.15);
+    ctx.rotate(customAxe ? (-0.85 + armAngle * 0.06) : (-0.55 + armAngle * 0.09));
+    px(0, -2, 16, 3, wood);
+    px(0, -1, 16, 1, woodHi);
+    px(13, -10, 9, 16, PAL.steelBright);
+    px(16, -10, 2, 16, PAL.paper);
+    px(20, -8, 2, 12, PAL.steelLight);
+    ctx.restore();
+  } else if (action === "drag") {
+    px(5, -5 + armAngle * 0.4, 9, 3, coatMain);
+    px(13, -5 + armAngle * 0.4, 3, 3, PAL.skinTone);
+  } else if (action === "command") {
+    px(5, -6 + armAngle * 0.5, 9, 3, coatMain);
+    px(13, -7 + armAngle * 0.5, 3, 2, PAL.skinTone);
+  } else if (action === "climb") {
+    px(5, -8 + armAngle * 0.4, 8, 3, coatMain);
+    px(12, -12 + armAngle * 0.4, 3, 3, PAL.skinTone);
+    px(5, -18 + armAngle * 0.3, 7, 3, coatMain);
+    px(11, -22 + armAngle * 0.3, 3, 3, PAL.skinTone);
+  } else if (action === "struggle") {
+    px(5, -7 + armAngle * 0.4, 8, 3, coatMain);
+    px(12, -8 + armAngle * 0.4, 3, 3, PAL.skinTone);
+  } else {
+    px(5, -5 + armAngle * 0.3, 3, 7, coatMain);
+    px(5, 1 + armAngle * 0.3, 3, 2, PAL.skinTone);
+  }
+
+  ctx.restore();
+}
+
+function drawVignetteBadge(lineIndex, label, progress) {}
+
+function drawDeepOceanBase(t, depthMode = "mid", scrollSpeed = 1.0, phaseOffset = 0) {
+  const totalScroll = t * scrollSpeed + phaseOffset;
+  // Lighter upper band ~1/3 of the frame, shifted ~15px higher
+  const lightH = Math.max(60, Math.round(H / 3) - 15);
+  const bandY = depthMode === "shallow" ? 268 : (depthMode === "deep" ? 256 : 262);
+
+  if (depthMode === "shallow") {
+    px(0, 0, W, Math.round(lightH * 0.45), PAL.seaSurface);
+    px(0, Math.round(lightH * 0.45), W, lightH - Math.round(lightH * 0.45), PAL.seaMid);
+    px(0, lightH, W, H - lightH, PAL.seaDeep);
+  } else if (depthMode === "deep") {
+    px(0, 0, W, lightH, PAL.seaDeep);
+    px(0, lightH, W, H - lightH, PAL.seaAbyss);
+  } else {
+    px(0, 0, W, lightH, PAL.seaMid);
+    px(0, lightH, W, H - lightH, PAL.seaDeep);
+  }
+
+  const raySpan = 112;
+  const rayOffset = ((totalScroll % raySpan) + raySpan) % raySpan;
+  ctx.fillStyle = depthMode === "shallow" ? "rgba(191, 224, 232, 0.13)" : "rgba(142, 247, 238, 0.08)";
+  for (let rx = -raySpan - rayOffset; rx < W + raySpan; rx += raySpan) {
+    ctx.beginPath();
+    ctx.moveTo(rx + 18, 0);
+    ctx.lineTo(rx + 46, 0);
+    ctx.lineTo(rx + 84, bandY);
+    ctx.lineTo(rx + 36, bandY);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  px(0, bandY, W, H - bandY, depthMode === "shallow" ? PAL.seaDeep : PAL.seaAbyss);
+  px(0, bandY, W, 3, depthMode === "shallow" ? PAL.seaMid : PAL.steelDark);
+
+  const floorSpan = 96;
+  const floorOffset = ((totalScroll % floorSpan) + floorSpan) % floorSpan;
+  for (let fx = -floorSpan - floorOffset; fx < W + floorSpan; fx += floorSpan) {
+    px(fx, bandY - 5, 56, 5, depthMode === "shallow" ? PAL.seaMid : PAL.steelDark);
+    px(fx + 10, bandY - 8, 34, 3, depthMode === "shallow" ? PAL.steelMid : PAL.charcoal);
+    px(fx + 20, bandY - 10, 14, 2, depthMode === "shallow" ? PAL.steelLight : PAL.steelDark);
+    px(fx + 6, bandY + 5, 7, 3, PAL.charcoal);
+    px(fx + 26, bandY + 9, 11, 3, PAL.steelDark);
+    px(fx + 54, bandY + 6, 8, 3, PAL.charcoal);
+    px(fx + 72, bandY + 11, 14, 2, PAL.steelDark);
+  }
+
+  for (let i = 0; i < 20; i++) {
+    const mx = W - ((i * 29 + totalScroll * 1.25) % (W + 20));
+    const my = 56 + ((i * 37) % (bandY - 66));
+    px(mx, my, i % 3 === 0 ? 3 : 2, 2, i % 4 === 0 ? PAL.seaFoam : PAL.steelLight);
+  }
+}
+
+function drawNautilusWake(hubX, hubY, t, intensity = 1.0, reverse = false, angle = 0) {
+  ctx.save();
+  ctx.translate(Math.round(hubX), Math.round(hubY));
+  ctx.rotate(angle);
+
+  const dir = reverse ? 1 : -1;
+  const span = Math.max(460, W * 1.5);
+  const steps = Math.max(56, Math.floor(span / 6));
+
+  for (let i = 0; i <= steps; i++) {
+    const frac = i / steps;
+    const wx = dir * (frac * span) + dir * ((t * 2.1) % 6);
+    const waveA = Math.sin(t * 0.24 - i * 0.52) * (3.5 + Math.min(1.0, frac * 2.5) * 10 * intensity);
+    const waveB = Math.cos(t * 0.19 - i * 0.42 + 1.1) * (2.5 + Math.min(1.0, frac * 2.5) * 7 * intensity);
+    const spread = (3 + Math.min(1.0, frac * 2.5) * 17 * intensity) * (0.85 + 0.15 * Math.sin(t * 0.17 - i * 0.45));
+
+    px(wx, -spread * 0.55 + waveA, 6, 2, i % 2 === 0 ? PAL.seaFoam : PAL.steelBright);
+    px(wx + 2, spread * 0.55 + waveB, 6, 2, i % 3 === 0 ? PAL.seaFoam : PAL.glowCyan);
+    px(wx + 1, (waveA + waveB) * 0.45, 5, 2, i % 2 === 0 ? PAL.steelLight : PAL.seaFoam);
+  }
+
+  ctx.restore();
+}
+
+function drawNautilusMultiDeckInterior(t, includeEscort = false, escortProg = 1.0, opts = {}) {
+  const { shiftUp = false, addTopRightMachinery = false, biggerPortholes = false, nemoClimbY = null, nemoAxe = false } = opts;
+  const yOff = shiftUp ? -18 : 0;
+  const portholeR = biggerPortholes ? 16 : 13;
+  const innerGlassR = Math.max(4, portholeR - 5);
+
+  px(0, 0, W, H, PAL.charcoal);
+  px(8, 12 + yOff, W - 16, H - 20, PAL.steelDark);
+
+  for (let rx = 20; rx < W - 20; rx += 56) {
+    px(rx, 12 + yOff, 6, H - 20, PAL.brassDark);
+    px(rx + 2, 12 + yOff, 2, H - 20, PAL.brassMid);
+  }
+
+  px(12, 108 + yOff, W - 24, 5, PAL.brassLight);
+  px(12, 113 + yOff, W - 24, 2, PAL.brassDark);
+  px(12, 186 + yOff, W - 24, 5, PAL.brassLight);
+  px(12, 191 + yOff, W - 24, 2, PAL.brassDark);
+  px(12, 264 + yOff, W - 24, 6, PAL.brassLight);
+
+  px(252, 12 + yOff, 2, 260, PAL.brassDark);
+  px(265, 12 + yOff, 2, 260, PAL.brassDark);
+  for (let ly = 262 + yOff; ly >= 20 + yOff; ly -= 12) {
+    px(252, ly, 15, 2, PAL.brassMid);
+  }
+
+  const pY1 = 56 + yOff - (biggerPortholes ? 4 : 0);
+  const pY2 = 138 + yOff - (biggerPortholes ? 4 : 0);
+
+  [54, 156].forEach((pxX) => {
+    drawRoundPorthole(pxX, pY1, portholeR, PAL.seaMid, false, true);
+    const b1Y = pY1 + innerGlassR - 2 - ((t * 0.7 + pxX) % Math.max(4, innerGlassR * 1.4));
+    drawBubble(pxX - 3, b1Y, biggerPortholes ? 2 : 1.5, PAL.seaMid);
+    const b2Y = pY1 + innerGlassR - 3 - ((t * 0.55 + pxX * 1.3) % Math.max(4, innerGlassR * 1.3));
+    drawBubble(pxX + 3, b2Y, biggerPortholes ? 1.5 : 1.5, PAL.seaMid);
+  });
+  [54, 156].forEach((pxX, idx) => {
+    drawRoundPorthole(pxX, pY2, portholeR, PAL.seaDeep, !includeEscort && idx === 1, true);
+    const b1Y = pY2 + innerGlassR - 2 - ((t * 0.7 + pxX * 2) % Math.max(4, innerGlassR * 1.4));
+    drawBubble(pxX + 3, b1Y, biggerPortholes ? 2 : 1.5, PAL.seaDeep);
+    const b2Y = pY2 + innerGlassR - 3 - ((t * 0.6 + pxX * 1.5) % Math.max(4, innerGlassR * 1.3));
+    drawBubble(pxX - 3, b2Y, biggerPortholes ? 1.5 : 1.5, PAL.seaDeep);
+  });
+
+  px(28, 88 + yOff, 30, 20, PAL.steelMid);
+  px(32, 84 + yOff, 6, 4, PAL.glowCyan);
+  px(42, 84 + yOff, 6, 4, PAL.glowGold);
+  px(68, 92 + yOff, 28, 16, PAL.brassDark);
+  px(72, 87 + yOff, 4, 5, PAL.brassLight);
+  px(80, 86 + yOff, 4, 6, PAL.glowCyan);
+
+  if (addTopRightMachinery) {
+    px(178, 88 + yOff, 32, 20, PAL.steelMid);
+    px(182, 84 + yOff, 7, 4, PAL.glowCyan);
+    px(193, 84 + yOff, 9, 4, PAL.brassLight);
+    px(214, 92 + yOff, 26, 16, PAL.brassDark);
+    px(219, 86 + yOff, 5, 6, PAL.copper);
+    px(228, 88 + yOff, 6, 4, PAL.glowGold);
+  }
+
+  px(28, 166 + yOff, 30, 20, PAL.steelMid);
+  px(32, 161 + yOff, 6, 5, PAL.glowGold);
+  px(42, 162 + yOff, 8, 4, PAL.glowCyan);
+  px(68, 166 + yOff, 30, 20, PAL.brassDark);
+  px(74, 161 + yOff, 10, 5, PAL.copper);
+  px(122, 222 + yOff, 52, 42, PAL.steelMid);
+  px(128, 234 + yOff, 28, 18, PAL.charcoal);
+  px(132, 238 + yOff, 20, 10, bassEnergy > 0.45 ? PAL.glowGold : PAL.lava);
+  px(38, 239 + yOff, 30, 25, PAL.brassDark);
+  px(42, 233 + yOff, 8, 6, PAL.glowCyan);
+
+  drawCrewMember(48, 104 + yOff, "crew", "command", t, 1);
+  drawCrewMember(86, 102 + yOff, "crew", "stand", t + 6, -1);
+  if (addTopRightMachinery) {
+    drawCrewMember(194, 104 + yOff, "crew", "command", t + 3, 1);
+    drawCrewMember(228, 102 + yOff, "crew", "stand", t + 9, -1);
+  }
+  drawCrewMember(50, 182 + yOff, "crew", "command", t + 4, 1);
+  drawCrewMember(92, 186 + yOff, "crew", "stand", t + 10, 1);
+  drawCrewMember(148, 260 + yOff, "crew", "command", t + 8, -1);
+  drawCrewMember(58, 262 + yOff, "crew", "stand", t + 14, 1);
+
+  if (nemoClimbY !== null) {
+    if (nemoClimbY + yOff > -28) {
+      drawCrewMember(259, nemoClimbY + yOff, "nemo", "climb", t * 1.15, -1, nemoAxe);
+    }
+  } else {
+    drawCrewMember(284, 262 + yOff, "nemo", "command", t * 1.1, -1);
+  }
+
+  if (includeEscort) {
+    const p = Math.max(0, Math.min(1, escortProg));
+    const ease = p * p * (3 - 2 * p);
+    const startX = 55, startY = 82 + yOff;
+    const endX = 248, endY = 260 + yOff;
+
+    for (let c = 0; c < 3; c++) {
+      const trail = c * 0.035;
+      const pe = Math.max(0, Math.min(1, ease - trail));
+      const cx = startX + pe * (endX - startX) - c * 5;
+      const cy = startY + pe * (endY - startY);
+      drawCrewMember(cx - 7, cy, "crew", "drag", t + c * 4, 1);
+      drawCrewMember(cx, cy + 1, "captive", "struggle", t * 1.15 + c * 3, c % 2 === 0 ? -1 : 1);
+      drawCrewMember(cx + 7, cy, "crew", "drag", t + c * 4 + 6, -1);
+      px(cx - 5, cy - 4, 3, 2, PAL.skinShade);
+      px(cx + 2, cy - 4, 3, 2, PAL.skinShade);
+    }
+  }
+}
+
+function drawCabinBase(t, furnaceGlow = true, includeEscort = false, escortProg = 1.0, opts = {}) {
+  drawNautilusMultiDeckInterior(t, includeEscort, escortProg, opts);
+}
+
+function drawNautilusMonsterSilhouette(cx, cy, t, scale = 1.0, showWake = true, tilt = 0, opts = {}) {
+  if (showWake) {
+    const flip = !!(opts && opts.flipX);
+    const cosA = Math.cos(tilt);
+    const sinA = Math.sin(tilt);
+    const localHubX = flip ? 64 * scale : -64 * scale;
+    const localHubY = 4 * scale;
+    const propX = cx + localHubX * cosA - localHubY * sinA;
+    const propY = cy + localHubX * sinA + localHubY * cosA;
+    drawNautilusWake(propX, propY, t, 1.15, flip, tilt);
+  }
+  drawDetailedNautilus(cx, cy, scale, tilt, { headlamp: true, propSpin: true, ...opts }, t);
+}
+
+function drawMutedVolcano(vx, baseY, w, h) {
+  const half = Math.floor(w / 2);
+  for (let row = 0; row < h; row++) {
+    const frac = row / h;
+    const halfW = Math.max(2, Math.round(half * frac));
+    const y = baseY - h + row;
+    px(vx - halfW, y, halfW * 2, 1, frac < 0.25 ? PAL.muteVolcanoAsh : PAL.muteVolcanoRock);
+  }
+  px(vx - 4, baseY - h + 6, 2, h - 10, PAL.muteCavernMid);
+  px(vx + 5, baseY - h + 9, 2, h - 13, PAL.muteCavernMid);
+  px(vx - 7, baseY - h - 2, 14, 3, PAL.muteVolcanoAsh);
+  px(vx - 4, baseY - h - 1, 8, 2, PAL.muteEmber);
+  px(vx - 2, baseY - h + 2, 3, 9, PAL.muteEmberSoft);
+  px(vx + 1, baseY - h + 5, 2, 11, PAL.muteEmberSoft);
+  px(vx - 7, baseY - h + 11, 2, 6, PAL.muteEmber);
+  px(vx + 6, baseY - h + 8, 2, 7, PAL.muteEmber);
+}
+
+function drawMutedFishSprite(x, y, t, idx) {
+  const swim = Math.sin(t * 0.22 + idx * 0.9) * 1.4;
+  const fx = Math.round(x);
+  const fy = Math.round(y + swim);
+  const bodyCol = idx % 2 === 0 ? PAL.muteFishBody : PAL.muteFishFin;
+  const finCol = idx % 3 === 0 ? PAL.muteCoralC : PAL.muteFishFin;
+  px(fx + 9, fy + 1, 2, 3, finCol);
+  px(fx + 11, fy, 2, 5, finCol);
+  px(fx + 2, fy - 1, 4, 1, finCol);
+  px(fx, fy + 1, 9, 3, bodyCol);
+  px(fx + 2, fy, 6, 5, bodyCol);
+  px(fx + 1, fy + 2, 1, 1, PAL.muteFishEye);
+}
+
+function drawMutedCoralAndCavernCluster(cx, seabedY, t, seed = 0) {
+  px(cx - 46, seabedY - 26, 26, 26, PAL.muteCavernDark);
+  px(cx - 42, seabedY - 30, 18, 6, PAL.muteCavernMid);
+  px(cx - 38, seabedY - 12, 12, 12, PAL.seaAbyss);
+  px(cx - 35, seabedY - 14, 6, 3, PAL.muteCavernMid);
+
+  const branches = [
+    { dx: -16, h: 18, col: PAL.muteCoralA, tip: PAL.muteCoralB },
+    { dx: -6, h: 24, col: PAL.muteCoralB, tip: PAL.muteCoralC },
+    { dx: 4, h: 15, col: PAL.muteCoralC, tip: PAL.muteCoralA },
+    { dx: 13, h: 21, col: PAL.muteCoralA, tip: PAL.muteCoralC },
+    { dx: 22, h: 13, col: PAL.muteCoralB, tip: PAL.muteCoralA }
+  ];
+  branches.forEach((b, i) => {
+    const sway = Math.round(Math.sin(t * 0.09 + i + seed) * 1);
+    px(cx + b.dx, seabedY - b.h, 4, b.h, b.col);
+    px(cx + b.dx - 3 + sway, seabedY - b.h + 3, 3, 2, b.tip);
+    px(cx + b.dx + 4 - sway, seabedY - b.h + 6, 3, 2, b.tip);
+    px(cx + b.dx + 1, seabedY - b.h - 2, 2, 2, b.tip);
+  });
+}
+
+function drawMutedGhostShipAndTreasure(cx, seabedY, t, seed = 0) {
+  ctx.save();
+  ctx.translate(Math.round(cx - 18), Math.round(seabedY - 22));
+  ctx.rotate(-0.11 + Math.sin(t * 0.05 + seed) * 0.015);
+  px(-32, -7, 64, 14, PAL.muteCavernMid);
+  px(-30, -9, 60, 3, PAL.muteRuinsStone);
+  px(-26, 5, 52, 3, PAL.muteCavernDark);
+  px(32, -8, 16, 2, PAL.muteRuinsStone);
+  px(46, -10, 5, 2, PAL.muteRuinsLight);
+  for (let gx = -20; gx <= 18; gx += 10) {
+    px(gx, -2, 3, 3, PAL.seaAbyss);
+  }
+  px(-12, -38, 3, 31, PAL.muteRuinsStone);
+  px(-22, -33, 18, 13, PAL.muteRuinsLight);
+  px(-20, -24, 14, 4, PAL.muteCavernMid);
+  px(10, -28, 3, 21, PAL.muteRuinsStone);
+  px(3, -24, 13, 9, PAL.muteRuinsLight);
+  ctx.restore();
+
+  const tx = Math.round(cx + 28);
+  px(tx, seabedY - 12, 20, 9, PAL.muteCoralB);
+  px(tx + 1, seabedY - 11, 18, 7, PAL.muteCavernMid);
+  px(tx - 1, seabedY - 15, 22, 4, PAL.muteRuinsStone);
+  px(tx + 8, seabedY - 12, 4, 4, PAL.muteGold);
+  px(tx + 4, seabedY - 14, 3, 2, PAL.muteGold);
+  px(tx + 12, seabedY - 14, 4, 2, PAL.muteGoldDim);
+  for (let c = 0; c < 18; c++) {
+    const coinX = Math.round(cx - 38 + ((c * 9) % 86));
+    const coinY = Math.round(seabedY - 5 + ((c * 3) % 5));
+    px(coinX, coinY, 4, 2, c % 2 === 0 ? PAL.muteGold : PAL.muteGoldDim);
+  }
+  px(cx - 2, seabedY - 9, 3, 5, PAL.muteGoldDim);
+  px(cx - 3, seabedY - 11, 5, 2, PAL.muteGold);
+}
+
+function drawMutedAtlantisRuins(cx, seabedY, t, seed = 0) {
+  const ax = Math.round(cx);
+  px(ax - 44, seabedY - 5, 88, 5, PAL.muteRuinsDeep);
+  px(ax - 38, seabedY - 9, 76, 4, PAL.muteRuinsStone);
+
+  const cols = [
+    { dx: -32, h: 30, broken: false },
+    { dx: -18, h: 22, broken: true },
+    { dx: -4, h: 30, broken: false },
+    { dx: 10, h: 17, broken: true },
+    { dx: 24, h: 28, broken: false }
+  ];
+  cols.forEach((col, i) => {
+    const x = ax + col.dx;
+    px(x, seabedY - 9 - col.h, 7, col.h, PAL.muteRuinsStone);
+    px(x + 1, seabedY - 9 - col.h, 2, col.h, PAL.muteRuinsLight);
+    px(x - 2, seabedY - 11 - col.h, 11, 2, PAL.muteRuinsLight);
+    if (!col.broken) {
+      px(x - 1, seabedY - 9 - col.h, 9, 2, PAL.muteRuinsLight);
+    } else {
+      px(x + 1, seabedY - 12 - col.h, 4, 2, PAL.muteRuinsDeep);
+    }
+    if (i === 2) {
+      px(x + 2, seabedY - 24, 3, 4, PAL.muteGoldDim);
+    }
+  });
+
+  px(ax - 36, seabedY - 43, 70, 3, PAL.muteRuinsLight);
+  px(ax - 28, seabedY - 47, 54, 4, PAL.muteRuinsStone);
+  px(ax - 14, seabedY - 50, 26, 3, PAL.muteRuinsLight);
+  px(ax + 34, seabedY - 13, 14, 5, PAL.muteRuinsStone);
+  px(ax + 36, seabedY - 15, 10, 2, PAL.muteRuinsLight);
+}
+
+function drawBottomParadeItem(t, p, mode, phaseOffset = 0, itemStartProgress = 0.0) {
+  const seabedY = 256;
+  const paradeP = Math.max(0, Math.min(1, (p - itemStartProgress) / Math.max(0.05, 1 - itemStartProgress)));
+  const travel = paradeP * 430;
+  const baseX = 365 - travel;
+
+  for (let s = 0; s < 3; s++) {
+    const shoalX = baseX + (mode === "fish" ? s * 68 - 40 : s * 115 - 150);
+    const shoalY = 184 + (s % 2) * 28;
+    for (let i = 0; i < 10; i++) {
+      const fx = shoalX + (i % 5) * 14 + Math.sin(t * 0.08 + i + s) * 3;
+      const fy = shoalY + Math.floor(i / 5) * 12;
+      drawMutedFishSprite(fx, fy, t, i + s * 10);
+    }
+  }
+
+  const coralClusters = mode === "coral_volcano" ? [-68, 36] : [-190, 95];
+  coralClusters.forEach((off, idx) => {
+    drawMutedCoralAndCavernCluster(baseX + off, seabedY, t, idx + phaseOffset);
+  });
+
+  const volcanoSpots = mode === "coral_volcano"
+    ? [{ dx: -16, w: 34, h: 36 }, { dx: 82, w: 46, h: 48 }]
+    : [{ dx: -120, w: 36, h: 38 }, { dx: 155, w: 42, h: 44 }];
+  volcanoSpots.forEach((v) => {
+    drawMutedVolcano(baseX + v.dx, seabedY, v.w, v.h);
+  });
+
+  const wreckSpots = mode === "ghost_treasure" ? [-44, 68] : [-230, 125];
+  wreckSpots.forEach((off, idx) => {
+    drawMutedGhostShipAndTreasure(baseX + off, seabedY, t, idx + 3);
+  });
+
+  const atlantisSpots = mode === "atlantis" ? [-42, 68] : [-275, 185];
+  atlantisSpots.forEach((off, idx) => {
+    drawMutedAtlantisRuins(baseX + off, seabedY, t, idx + 7);
+  });
+}
+
+function drawWaterWhirlpool(t, p, variant = 0) {
+  const cx = 160 + Math.sin(t * 0.025) * 5, cy = 166;
+  const pulse = 1 + Math.sin(t * 0.045) * 0.025;
+  px(0, 0, W, H, "#0c3342");
+  px(0, 0, W, 78, "#184f63");
+  const water = ctx.createLinearGradient(0, 55, 0, 320);
+  water.addColorStop(0, "#377c91");
+  water.addColorStop(0.5, "#1f6278");
+  water.addColorStop(1, "#0d3847");
+  ctx.fillStyle = water;
+  ctx.fillRect(0, 42, W, 278);
+
+  for (let i = 0; i < 10; i++) {
+    const r = 152 - i * 12;
+    const y = cy + i * 4.5;
+    const drift = Math.sin(t * 0.035 + i * 0.65 + variant) * 8;
+    const rx = Math.max(12, r * pulse);
+    const ry = Math.max(7, r * 0.24);
+    ctx.beginPath();
+    ctx.ellipse(cx + drift, y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fillStyle = i % 2 === 0 ? "rgba(92, 173, 191, 0.24)" : "rgba(44, 128, 150, 0.24)";
+    ctx.fill();
+
+    ctx.strokeStyle = i % 2 === 0 ? "rgba(168, 224, 232, 0.42)" : "rgba(67, 152, 173, 0.48)";
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.ellipse(cx + drift, y, rx, ry, 0, 0.2 + i * 0.3, Math.PI * 1.85);
+    ctx.stroke();
+  }
+
+  const coreGrad = ctx.createRadialGradient(cx + 2, cy + 16, 2, cx + 2, cy + 18, 46);
+  coreGrad.addColorStop(0, "rgba(179, 229, 236, 0.58)");
+  coreGrad.addColorStop(0.55, "rgba(74, 157, 179, 0.36)");
+  coreGrad.addColorStop(1, "rgba(25, 96, 118, 0)");
+  ctx.fillStyle = coreGrad;
+  ctx.beginPath();
+  ctx.ellipse(cx + 2, cy + 18, 46, 16, -0.05, 0, Math.PI * 2);
+  ctx.fill();
+
+  const angle = t * (0.018 + variant * 0.002), rad = Math.max(24, 52 - p * 22);
+  const nx = cx + Math.cos(angle) * rad;
+  const ny = cy + Math.sin(angle) * rad * 0.28 + 10;
+  drawNautilusWake(nx - 40, ny + 5, t, 0.7, false, Math.sin(angle) * 0.18);
+  drawDetailedNautilus(nx, ny, 0.78 - p * 0.05, Math.sin(angle) * 0.18,
+                       { damaged: true, headlamp: true }, t);
+
+  for (let i = 0; i < 8; i++) {
+    const spiralA = t * 0.055 + i * 0.85;
+    const spiralR = 18 + ((t * 0.4 + i * 14) % 95);
+    const bx = cx + Math.cos(spiralA) * spiralR;
+    const by = cy + 6 + Math.sin(spiralA) * (spiralR * 0.26);
+    drawBubble(bx, by, (i % 2) + 1.5);
+  }
+}
+
+const VIGNETTE_RENDERERS = [
+  (t, st, p) => {
+    px(0, 0, W, 175, PAL.skyTop);
+    px(0, 60, W, 65, PAL.skyMid);
+    px(0, 125, W, 50, PAL.skyLow);
+    drawSeaWaves(175, t, false);
+    drawRealisticSchooner(160, 162, 0, t);
+    const pulse = Math.round(bassEnergy * 2);
+    px(26 - pulse, 18, 268 + pulse * 2, 30, "rgba(14, 19, 23, 0.9)");
+    ctx.strokeStyle = PAL.brassGleam;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(27 - pulse, 19, 266 + pulse * 2, 28);
+    ctx.fillStyle = PAL.brassGleam;
+    ctx.font = "bold 12.5px monospace";
+    ctx.textAlign = "center";
+    ctx.fillText("20,000 LEAGUES UNDER THE SEA", W / 2, 38);
+    ctx.textAlign = "left";
+    drawVignetteBadge(0, "Title Banner & Schooner", p);
+  },
+  (t, st, p) => {
+    px(0, 0, W, 172, PAL.skyTop);
+    px(0, 70, W, 102, PAL.skyMid);
+    drawSeaWaves(172, t, false);
+    drawRealisticSchooner(115, 158, 0, t);
+    drawCrewMember(126, 148, "crew", "command", t, 1);
+    drawNautilusMonsterSilhouette(204, 198 + Math.sin(t * 0.14) * 3, t, 0.88, true, 0.04, { flipX: true });
+    drawVignetteBadge(1, "Setting Sail & Monster Rumors", p);
+  },
+  (t, st, p) => {
+    px(0, 0, W, 172, PAL.skyTop);
+    px(0, 70, W, 102, PAL.skyMid);
+    drawSeaWaves(172, t, false);
+    drawRealisticSchooner(115, 158, 0, t);
+    drawCrewMember(128, 148, "crew", "command", t, 1);
+    drawNautilusMonsterSilhouette(200, 196 + Math.sin(t * 0.16) * 3, t, 0.92, true, 0.05, { flipX: true });
+    drawVignetteBadge(2, "Scene 2 Sky & Monster Sighted", p);
+  },
+  (t, st, p) => {
+    const shake = Math.sin(t * 1.4) * 3;
+    const nTilt = -0.34;
+    px(0, 0, W, 170, PAL.stormSky);
+    if (t % 18 < 3) px(0, 0, W, 170, PAL.paperDim);
+    drawSeaWaves(170, t, true);
+    drawRealisticSchooner(118 + shake, 156, Math.min(1, 0.4 + p * 0.6), t);
+    drawNautilusMonsterSilhouette(214 + shake, 192, t, 1.04, true, nTilt, { flipX: true });
+    const blast = Math.min(1, 0.25 + p * 1.2);
+    const bx = 150 + shake, by = 132;
+    for (let ring = 3; ring >= 0; ring--) {
+      ctx.fillStyle = ring === 0 ? "rgba(255,248,205,0.95)" :
+                      ring === 1 ? "rgba(255,205,92,0.78)" :
+                      ring === 2 ? "rgba(239,103,39,0.58)" : "rgba(115,55,35,0.32)";
+      ctx.beginPath();
+      ctx.ellipse(bx, by, (8 + ring * 11) * blast, (6 + ring * 8) * blast, -0.25, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (let i = 0; i < 24; i++) {
+      const a = i * 2.399 + t * 0.025;
+      const d = (10 + ((i * 17) % 48)) * blast;
+      ctx.save();
+      ctx.translate(bx + Math.cos(a) * d, by + Math.sin(a) * d * 0.72);
+      ctx.rotate(a);
+      const len = 3 + (i % 4) * 2;
+      px(-len / 2, -1, len, 2, i % 3 === 0 ? PAL.paper : (i % 2 ? PAL.brassLight : PAL.copper));
+      ctx.restore();
+    }
+    for (let i = 0; i < 7; i++) {
+      const sx = bx - 30 + i * 10 + Math.sin(t * 0.08 + i) * 4;
+      const sy = by - 35 - ((t * 0.45 + i * 8) % 24);
+      ctx.fillStyle = "rgba(45,48,48,0.32)";
+      ctx.beginPath();
+      ctx.arc(sx, sy, 7 + (i % 3) * 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    drawVignetteBadge(3, "Ship Burst Asunder", p);
+  },
+  (t, st, p) => {
+    drawDeepOceanBase(t, "deep", 1.1, 0);
+    for (let i = 0; i < 20; i++) drawBubble((i * 17 + 6) % W, H - ((t * 2.8 + i * 19) % (H - 50)), (i % 2) + 2);
+    const nautilusX = W / 2;
+    const nautilusY = 164 + Math.sin(t * 0.18) * 4;
+    drawNautilusWake(nautilusX - 86, nautilusY, t, 1.25, false, 0.1);
+    drawDetailedNautilus(nautilusX, nautilusY, 1.28, 0.1, { headlamp: true }, t);
+    drawVignetteBadge(4, "Chorus: 20,000 Leagues", p);
+  },
+  (t, st, p) => {
+    drawCabinBase(t, true, true, Math.min(1, 0.25 + p * 0.75), {
+      shiftUp: true,
+      addTopRightMachinery: true,
+      biggerPortholes: true
+    });
+    drawVignetteBadge(5, "Stoic Men & Submarine Interior", p);
+  },
+  (t, st, p) => {
+    drawDeepOceanBase(t, "deep", 1.1, 35);
+    for (let i = 0; i < 18; i++) drawBubble((i * 19 + 4) % W, H - ((t * 2.8 + i * 21) % (H - 50)), 2);
+    const nautilusX = W / 2;
+    const nautilusY = 164 + Math.cos(t * 0.18) * 4;
+    drawNautilusWake(nautilusX - 86, nautilusY, t, 1.2, false, 0.08);
+    drawDetailedNautilus(nautilusX, nautilusY, 1.3, 0.08, { headlamp: true }, t);
+    drawVignetteBadge(6, "Chorus: 20,000 Leagues", p);
+  },
+  (t, st, p) => {
+    drawCabinBase(t, true, false, 1.0, {
+      shiftUp: true,
+      addTopRightMachinery: true,
+      biggerPortholes: true
+    });
+    drawVignetteBadge(7, "Dive Command & Crew at Work", p);
+  },
+  (t, st, p) => {
+    drawDeepOceanBase(t, "deep", 1.1, 70);
+    drawBottomParadeItem(t, p, "fish", 70, 0.0);
+    const nx = W / 2;
+    const ny = 148 + Math.cos(t * 0.14) * 5;
+    drawNautilusWake(nx - 64, ny + 4, t, 1.05, false, 0.03);
+    drawDetailedNautilus(nx, ny, 0.94, 0.03, { headlamp: true }, t);
+    drawVignetteBadge(8, "Schools of Fish", p);
+  },
+  (t, st, p) => {
+    drawDeepOceanBase(t, "deep", 1.1, 145);
+    drawBottomParadeItem(t, p, "coral_volcano", 145, 0.0);
+    const nx = W / 2;
+    const ny = 148 + Math.sin(t * 0.14) * 4;
+    drawNautilusWake(nx - 64, ny + 4, t, 1.05, false, 0.03);
+    drawDetailedNautilus(nx, ny, 0.94, 0.03, { headlamp: true }, t);
+    drawVignetteBadge(9, "Coral and Volcanoes", p);
+  },
+  (t, st, p) => {
+    drawDeepOceanBase(t, "deep", 1.1, 220);
+    drawBottomParadeItem(t, p, "ghost_treasure", 220, 0.0);
+    const nx = W / 2;
+    const ny = 148 + Math.cos(t * 0.14) * 4;
+    drawNautilusWake(nx - 64, ny + 4, t, 1.05, false, 0.03);
+    drawDetailedNautilus(nx, ny, 0.94, 0.03, { headlamp: true }, t);
+    drawVignetteBadge(10, "Ghost Ships and Treasure", p);
+  },
+  (t, st, p) => {
+    drawDeepOceanBase(t, "deep", 1.1, 260);
+    drawBottomParadeItem(t, p, "atlantis", 260, 0.0);
+    const nx = W / 2;
+    const ny = 148 + Math.sin(t * 0.14) * 4;
+    drawNautilusWake(nx - 64, ny + 4, t, 1.05, false, 0.03);
+    drawDetailedNautilus(nx, ny, 0.94, 0.03, { headlamp: true }, t);
+    drawVignetteBadge(11, "Ruins of Atlantis", p);
+  },
+  (t, st, p) => {
+    drawDeepOceanBase(t, "deep", 1.1, 295);
+    const prog = Math.max(0, Math.min(1, p));
+    const squidAlpha = Math.pow(prog, 1.25);
+    drawArticulatedSquid(236, 156, t * 0.9, {
+      injured: false,
+      wrappingNautilus: false,
+      scale: 0.85,
+      maxReachSegments: 8,
+      alpha: squidAlpha
+    });
+    drawVignetteBadge(12, "Squid Fades Into View", p);
+  },
+  (t, st, p) => {
+    drawDeepOceanBase(t, "deep", 1.1, 330);
+    drawArticulatedSquid(236, 156, t * 1.1, { injured: false, wrappingNautilus: false, scale: 0.85, maxReachSegments: 8 });
+    drawVignetteBadge(13, "Prowling the Depths", p);
+  },
+  (t, st, p) => {
+    drawDeepOceanBase(t, "deep", 1.1, 365);
+    const nx = -45 + Math.min(1, p * 1.15) * 165;
+    const ny = 156 + Math.sin(t * 0.12) * 3;
+    drawNautilusWake(nx - 48, ny + 3, t, 0.95, false, 0.04);
+    drawDetailedNautilus(nx, ny, 0.78, 0.04, { headlamp: true }, t);
+    const contact = p > 0.55;
+    drawArticulatedSquid(232, 156, t * 1.3, { injured: false, wrappingNautilus: contact, scale: 0.85, maxReachSegments: contact ? 11 : 8 });
+    drawVignetteBadge(14, "Engaging the Nautilus", p);
+  },
+  (t, st, p) => {
+    const exitProg = Math.min(1, p / 0.85);
+    const climbY = 258 - exitProg * 282;
+    drawCabinBase(t, true, false, 1.0, {
+      shiftUp: true,
+      addTopRightMachinery: true,
+      biggerPortholes: true,
+      nemoClimbY: climbY,
+      nemoAxe: true
+    });
+    drawVignetteBadge(15, "Nemo Climbs and Exits", p);
+  },
+  (t, st, p) => {
+    const hitFlash = bassEnergy > 0.55;
+    // Lighter upper band ~1/3, shifted ~15px higher
+    const lightH = Math.max(60, Math.round(H / 3) - 15);
+    px(0, 0, W, lightH, hitFlash ? PAL.seaMid : PAL.seaDeep);
+    px(0, lightH, W, H - lightH, PAL.seaAbyss);
+    const nx = W / 2 - 20;
+    const ny = 156;
+    drawNautilusWake(nx - 48, ny + 3, t, 0.85, false, 0.03);
+    drawDetailedNautilus(nx, ny, 0.76, 0.03, { headlamp: true }, t);
+    const lungeX = Math.sin(t * 0.22) * 6;
+    drawCrewMember(142 + lungeX, 146, "nemo", "chop", t, 1, true);
+    drawArticulatedSquid(228, 154, t * 1.2, { injured: true, wrappingNautilus: true, scale: 0.82, maxReachSegments: 10 });
+    for (let i = 0; i < 12; i++) {
+      const phase = Math.max(0, Math.min(1, p * 1.35));
+      const drift = phase * (16 + i * 4);
+      const pxX = 166 + Math.cos(i * 0.9) * (14 + i * 3) + drift;
+      const pxY = 116 + Math.sin(i * 0.8) * (10 + i * 2.5) - phase * (6 + (i % 4) * 4)
+                  + Math.sin(t * 0.035 + i) * 2;
+      ctx.save();
+      ctx.translate(pxX, pxY);
+      ctx.rotate(Math.sin(t * 0.025 + i) * 0.35 + i * 0.4);
+      const col = i % 2 === 0 ? PAL.squidLight : PAL.squidMid;
+      px(-6, -1, 4, 3, col);
+      px(-3, -2, 4, 3, col);
+      px(0, -1, 4, 3, col);
+      px(3, 1, 3, 2, col);
+      px(-2, 2, 2, 2, PAL.paperDim);
+      ctx.restore();
+    }
+    drawVignetteBadge(16, "Nemo Hacking the Squid", p);
+  },
+  (t, st, p) => {
+    drawDeepOceanBase(t, "deep", 1.1, 400);
+    for (let i = 0; i < 16; i++) drawBubble((i * 21 + 8) % W, H - ((t * 2.6 + i * 21) % (H - 50)), 2);
+    const nautilusX = W / 2;
+    const nautilusY = 162 + Math.sin(t * 0.16) * 4;
+    drawNautilusWake(nautilusX - 86, nautilusY, t, 1.15, false, 0.08);
+    drawDetailedNautilus(nautilusX, nautilusY, 1.28, 0.08, { headlamp: true }, t);
+    drawVignetteBadge(17, "Chorus: Twenty Thousand Leagues!", p);
+  },
+  (t, st, p) => {
+    const stillProgress = Math.min(1, p * 1.4);
+    drawDeepOceanBase(t, "deep", 1.1, 435);
+    const shudderX = stillProgress < 0.55 ? Math.sin(t * 1.35) * 3.5 * (1 - stillProgress * 1.5) : 0;
+    const nautilusX = W / 2;
+    const nautilusY = 162 + Math.sin(t * (0.16 * (1 - stillProgress * 0.7))) * (4 * (1 - stillProgress * 0.5));
+    const nautilusTilt = 0.08 + stillProgress * 0.04;
+    drawNautilusWake(nautilusX - 86 + shudderX, nautilusY, t, Math.max(0.15, 1.15 * (1 - stillProgress * 0.8)), false, nautilusTilt);
+    drawDetailedNautilus(nautilusX + shudderX, nautilusY, 1.28, nautilusTilt, {
+      damaged: stillProgress > 0.35,
+      headlamp: stillProgress < 0.65,
+      darkHull: stillProgress > 0.65,
+      propSpin: stillProgress < 0.5
+    }, t);
+    if (stillProgress > 0.35) {
+      drawBubble(111 + shudderX, nautilusY - 11, 3);
+      drawBubble(106 + shudderX, nautilusY - 19, 2.5);
+    }
+    for (let i = 0; i < 6; i++) {
+      drawBubble(92 + shudderX + i * 32, nautilusY - 10 - ((t * 0.45 + i * 17) % 85), 2);
+    }
+    drawVignetteBadge(18, "Sudden Shudder & Stillness", p);
+  },
+  (t, st, p) => {
+    drawWaterWhirlpool(t, p, 0);
+    drawVignetteBadge(19, "Water Whirlpool Pulls Us Down", p);
+  },
+  (t, st, p) => {
+    drawWaterWhirlpool(t, p, 1);
+    drawVignetteBadge(20, "Water Whirlpool Chorus", p);
+  },
+  (t, st, p, curTime, dur) => {
+    drawDeepOceanBase(t, "deep", 1.1, 470);
+    for (let i = 0; i < 18; i++) {
+      const bx = W - ((i * 25 + t * 1.8) % (W + 20));
+      const by = H - ((t * 1.5 + i * 21) % (H - 50));
+      if (i % 3 === 0) px(bx, by, 2, 2, PAL.glowCyan);
+      else drawBubble(bx, by, (i % 2) + 1);
+    }
+    const nautilusX = W / 2;
+    const nautilusY = 166 + Math.sin(t * 0.12) * 3;
+    drawNautilusWake(nautilusX - 86, nautilusY, t, 1.25, false, 0.0);
+    drawDetailedNautilus(nautilusX, nautilusY, 1.24, 0.0, { headlamp: true }, t);
+
+    let fade = 0;
+    if (isFinite(audio.duration) && audio.duration > 0) {
+      const remaining = Math.max(0, audio.duration - curTime);
+      const fadeWindow = Math.min(8.5, Math.max(3.0, audio.duration * 0.045));
+      if (remaining < fadeWindow) {
+        fade = Math.pow(1 - remaining / fadeWindow, 1.65);
+      }
+    } else {
+      fade = Math.pow(Math.max(0, Math.min(1, (p - 0.72) / 0.28)), 1.65);
+    }
+    if (fade > 0) {
+      ctx.fillStyle = `rgba(0, 0, 0, ${Math.min(1, fade).toFixed(4)})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+    drawVignetteBadge(21, "Finale & Gradual Fade Out", p);
+  }
+];
+
+let currentScene = 0;
+let tick = 0;
+let started = false;
+let isPausedByUser = false;
+let sceneEnterTime = 0;
+let audioLoaded = false;
+let audioError = false;
+let fallbackTime = 0;
+let lastFrameMs = performance.now();
+let manualNav = false;
+let manualTargetSec = 0;
+
+const activeScenes = [
+  { num: 1, start: "0:00:00", lyrics: "20,000 Leagues Under the Sea!", render: VIGNETTE_RENDERERS[0] },
+
+  // Former scene 2 deleted; its text merged into this scene (former scene 3).
+  { num: 2, start: "0:00:06", lyrics: "We set sail to find the truth, when tales of monsters reached our ears. We saw the beast ourselves—", render: VIGNETTE_RENDERERS[2] },
+
+  { num: 3, start: "0:00:15", lyrics: "It burst our ship asunder and sent us under!", render: VIGNETTE_RENDERERS[3] },
+
+  { num: 4, start: "0:00:22", lyrics: "Under the waves! Twenty thousand leagues under the sea!", render: VIGNETTE_RENDERERS[4] },
+
+  { num: 5, start: "0:00:29", lyrics: "Stoic men pulled us aboard their steampunk submarine, roughly dragging us down, down to their world.", render: VIGNETTE_RENDERERS[5] },
+
+  { num: 6, start: "0:00:42", lyrics: "Under the waves! Twenty thousand leagues under the sea!", render: VIGNETTE_RENDERERS[6] },
+
+  { num: 7, start: "0:00:52", lyrics: "“Dive!” the captain roared. Pressure made the girders groan. The crew showed no emotion as we went down, down, down—", render: VIGNETTE_RENDERERS[7] },
+
+  { num: 8, start: "0:01:06", lyrics: "Under the waves! Twenty thousand leagues under the sea!", render: VIGNETTE_RENDERERS[6] },
+
+  { num: 9, start: "0:01:11", lyrics: "Wonders we saw: schools of fish,", render: VIGNETTE_RENDERERS[8] },
+
+  { num: 10, start: "0:01:15", lyrics: "Coral and caverns, volcanoes and lost empires,", render: VIGNETTE_RENDERERS[9] },
+
+  { num: 11, start: "0:01:20", lyrics: "Ghost ships on the bottom, treasure scattered around. Ruins of Atlantis, gone but not forgotten! Under the waves! Twenty thousand leagues under the sea!", render: VIGNETTE_RENDERERS[10] },
+
+  { num: 12, start: "0:01:37", lyrics: "A terrible storm! Out of the fog, prowling the depths, searching for prey—a giant squid! A gnarly squid!", render: VIGNETTE_RENDERERS[12] },
+
+  { num: 13, start: "0:01:50", lyrics: "Arms flailing, tentacles reaching, its great beak yawning, open to devour—devour the Nautilus whole!", render: VIGNETTE_RENDERERS[14] },
+
+  { num: 14, start: "0:01:58", lyrics: "Nemo had had enough. He took an axe and went to work—", render: VIGNETTE_RENDERERS[15] },
+
+  { num: 15, start: "0:02:03", lyrics: "Fighting the squid! Pieces flying everywhere!", render: VIGNETTE_RENDERERS[16] },
+
+  { num: 16, start: "0:02:09", lyrics: "Twenty thousand leagues! Twenty thousand leagues under the sea!", render: VIGNETTE_RENDERERS[17] },
+
+  { num: 17, start: "0:02:16", lyrics: "A sudden shudder. The engines faltered. A sudden stillness. The Nautilus—dead in the water.", render: VIGNETTE_RENDERERS[18] },
+
+  { num: 18, start: "0:02:24", lyrics: "A whirlpool taking us down! Twenty thousand leagues! Twenty thousand leagues under the sea!", render: VIGNETTE_RENDERERS[19] },
+
+  { num: 19, start: "0:02:41", lyrics: "There's nowhere else on Earth to be when you've nowhere else to go! Under the waves, under the ocean! Twenty thousand leagues! Twenty thousand leagues under the sea!", render: VIGNETTE_RENDERERS[21] }
+];
+
+// Convert "H:MM:SS" timestamps to seconds for playback
+activeScenes.forEach(s => {
+  if (typeof s.start === "string") {
+    const parts = String(s.start).split(":").map(Number);
+    s.start = (parts[0] || 0) * 3600 + (parts[1] || 0) * 60 + (parts[2] || 0);
+  }
+});
+
+function isRunning() {
+  return started && !isPausedByUser && !audio.ended;
+}
+
+function getPlaybackTime() {
+  if (manualNav || audioError || !audioLoaded || !isFinite(audio.duration) || audio.duration <= 0) {
+    return fallbackTime;
+  }
+  if (!audio.paused) {
+    fallbackTime = audio.currentTime || 0;
+  }
+  return audio.currentTime || fallbackTime;
+}
+
+function getEffectiveDuration() {
+  if (isFinite(audio.duration) && audio.duration > 0) {
+    return audio.duration;
+  }
+  const lastStart = activeScenes.length ? activeScenes[activeScenes.length - 1].start : 178;
+  return Math.max(185, lastStart + 10);
+}
+
+function setScene(idx) {
+  const next = ((idx % activeScenes.length) + activeScenes.length) % activeScenes.length;
+  if (next !== currentScene) {
+    sceneEnterTime = getPlaybackTime();
+  }
+  currentScene = next;
+  const sc = activeScenes[currentScene];
+  document.getElementById("captionText").innerHTML =
+    `<span class="scene-num">Scene: ${sc.num}</span> <span class="lyric-highlight">${sc.lyrics}</span>`;
+}
+
+function jumpToScene(idx) {
+  const target = ((idx % activeScenes.length) + activeScenes.length) % activeScenes.length;
+  const targetSec = Math.max(0, Number(activeScenes[target].start) || 0);
+  manualNav = true;
+  manualTargetSec = targetSec;
+  fallbackTime = targetSec;
+  sceneEnterTime = targetSec;
+  setScene(target);
+  try {
+    if (isFinite(audio.duration) && audio.duration > 0) {
+      audio.currentTime = Math.min(Math.max(0, targetSec), Math.max(0, audio.duration - 0.05));
+    } else {
+      audio.currentTime = targetSec;
+    }
+  } catch (e) {}
+}
+
+function clearManualNavIfCaughtUp() {
+  if (!manualNav) return;
+  if (audioLoaded && !audioError && !audio.paused && isFinite(audio.currentTime)) {
+    if (Math.abs(audio.currentTime - manualTargetSec) < 0.35) {
+      fallbackTime = audio.currentTime;
+      manualNav = false;
+    }
+  }
+}
+
+function syncSceneWithAudio() {
+  clearManualNavIfCaughtUp();
+  if (!isRunning()) return;
+  const cur = getPlaybackTime();
+  let matched = 0;
+  for (let i = 0; i < activeScenes.length; i++) {
+    if (cur >= activeScenes[i].start) matched = i;
+  }
+  if (matched !== currentScene) setScene(matched);
+}
+
+function updateHud() {
+  const cur = getPlaybackTime();
+  const dur = getEffectiveDuration();
+  const pct = dur > 0 ? Math.min(100, (cur / dur) * 100) : 0;
+  document.getElementById("timerFill").style.width = `${pct}%`;
+}
+
+function syncPlayPauseButton() {
+  const btn = document.getElementById("playPauseBtn");
+  if (!started) {
+    btn.textContent = "Start";
+    return;
+  }
+  if (audio.ended) {
+    btn.textContent = "Replay";
+  } else if (isPausedByUser) {
+    btn.textContent = "Resume";
+  } else {
+    btn.textContent = "Pause";
+  }
+}
+
+function startExperience() {
+  started = true;
+  isPausedByUser = false;
+  manualNav = false;
+  fallbackTime = 0;
+  lastFrameMs = performance.now();
+  document.getElementById("startOverlay").classList.add("hidden");
+  audio.volume = 1.0;
+  audio.muted = false;
+  sceneEnterTime = 0;
+  setScene(0);
+  syncPlayPauseButton();
+  try { audio.currentTime = 0; } catch (e) {}
+  const p = audio.play();
+  if (p && typeof p.then === "function") {
+    p.then(() => {
+      syncPlayPauseButton();
+    }).catch(() => {
+      syncPlayPauseButton();
+    });
+  }
+}
+
+function togglePlayPause() {
+  if (!started) {
+    startExperience();
+    return;
+  }
+  if (audio.ended) {
+    isPausedByUser = false;
+    manualNav = false;
+    fallbackTime = 0;
+    try { audio.currentTime = 0; } catch (e) {}
+    sceneEnterTime = 0;
+    setScene(0);
+    audio.play().catch(() => {});
+    syncPlayPauseButton();
+    return;
+  }
+  if (isPausedByUser) {
+    isPausedByUser = false;
+    lastFrameMs = performance.now();
+    audio.play().catch(() => {});
+  } else {
+    isPausedByUser = true;
+    audio.pause();
+  }
+  syncPlayPauseButton();
+}
+
+function loop(nowMs = performance.now()) {
+  const dtSec = Math.min(0.25, Math.max(0, (nowMs - lastFrameMs) / 1000));
+  lastFrameMs = nowMs;
+
+  if (!started || isRunning()) {
+    tick++;
+  }
+  if (isRunning()) {
+    if (manualNav || audioError || !audioLoaded || !isFinite(audio.duration) || audio.duration <= 0 || audio.paused) {
+      fallbackTime += dtSec;
+    } else {
+      fallbackTime = audio.currentTime || fallbackTime;
+    }
+  }
+
+  sampleAudioEnergy(tick);
+  syncSceneWithAudio();
+
+  const curTime = getPlaybackTime();
+  const dur = getEffectiveDuration();
+  const sc = activeScenes[currentScene];
+  const nextSc = activeScenes[currentScene + 1];
+  const span = nextSc ? Math.max(0.5, nextSc.start - sc.start) : Math.max(6.0, dur - sc.start);
+  const lineProgress = Math.max(0, Math.min(1, (curTime - sc.start) / span));
+
+  updateHud();
+
+  const sceneElapsed = Math.max(0, curTime - sceneEnterTime);
+  ctx.clearRect(0, 0, W, H);
+  sc.render(tick, sceneElapsed, lineProgress, curTime, dur);
+
+  if (audio.ended) {
+    ctx.fillStyle = "rgba(0, 0, 0, 1)";
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  requestAnimationFrame(loop);
+}
+
+audio.addEventListener("canplay", () => {
+  audioLoaded = true;
+  audioError = false;
+});
+
+audio.addEventListener("error", () => {
+  audioError = true;
+});
+
+audio.addEventListener("ended", syncPlayPauseButton);
+
+document.getElementById("startBtn").onclick = startExperience;
+document.getElementById("playPauseBtn").onclick = togglePlayPause;
+canvas.addEventListener("click", () => {
+  if (started) togglePlayPause();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Space" || e.key === " ") {
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
+    if (tag === "TEXTAREA" || tag === "INPUT" || tag === "SELECT") return;
+    e.preventDefault();
+    togglePlayPause();
+  }
+});
+document.getElementById("prevBtn").onclick = (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  jumpToScene(currentScene <= 0 ? activeScenes.length - 1 : currentScene - 1);
+};
+document.getElementById("nextBtn").onclick = (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  jumpToScene(currentScene + 1);
+};
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowLeft") {
+    e.preventDefault();
+    jumpToScene(currentScene <= 0 ? activeScenes.length - 1 : currentScene - 1);
+  }
+  if (e.key === "ArrowRight") {
+    e.preventDefault();
+    jumpToScene(currentScene + 1);
+  }
+});
+audio.addEventListener("seeked", () => {
+  if (manualNav && Math.abs((audio.currentTime || 0) - manualTargetSec) < 0.5) {
+    fallbackTime = audio.currentTime;
+    manualNav = false;
+  }
+});
+document.getElementById("restartBtn").onclick = () => {
+  manualNav = false;
+  isPausedByUser = false;
+  fallbackTime = 0;
+  lastFrameMs = performance.now();
+  try { audio.currentTime = 0; } catch (e) {}
+  sceneEnterTime = 0;
+  setScene(0);
+  started = true;
+  document.getElementById("startOverlay").classList.add("hidden");
+  audio.play().catch(() => {});
+  syncPlayPauseButton();
+};
+document.getElementById("muteBtn").onclick = (e) => {
+  audio.muted = !audio.muted;
+  e.target.textContent = audio.muted ? "Muted" : "Audio";
+  e.target.classList.toggle("active-toggle", audio.muted);
+};
+document.getElementById("timerTrack").onclick = (e) => {
+  const dur = getEffectiveDuration();
+  if (dur <= 0) return;
+  const rect = e.currentTarget.getBoundingClientRect();
+  const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  const nextSec = ratio * dur;
+  manualNav = true;
+  manualTargetSec = nextSec;
+  fallbackTime = nextSec;
+  try { audio.currentTime = nextSec; } catch (err) {}
+  let matched = 0;
+  for (let i = 0; i < activeScenes.length; i++) {
+    if (nextSec >= activeScenes[i].start) matched = i;
+  }
+  setScene(matched);
+};
+
+setScene(0);
+requestAnimationFrame(loop);
+</script>
+
+<script>
+(function () {
+  // Prevent double-injection
+  if (document.getElementById("exportMp4Btn")) return;
+
+  // ---------- Insert button ----------
+  const controls = document.querySelector(".controls");
+  if (!controls) {
+    console.error("Controls row (.controls) not found");
+    return;
+  }
+
+  const btn = document.createElement("button");
+  btn.id = "exportMp4Btn";
+  btn.textContent = "↓MP4";
+  btn.title = "Record canvas + audio + caption text → download video";
+  controls.appendChild(btn);
+
+  // ---------- Core elements ----------
+  const canvas = document.getElementById("stage");
+  const audio  = document.getElementById("bgm");
+  const captionEl = document.getElementById("captionText");
+  if (!canvas || !audio) {
+    console.error("Canvas (#stage) or audio (#bgm) missing");
+    return;
+  }
+
+  const ctx = canvas.getContext("2d");
+  let isRecording    = false;
+  let mediaRecorder  = null;
+  let recordedChunks = [];
+  let audioCtx       = null;
+  let sourceNode     = null;
+  let captionRAF     = null;
+
+  function getSupportedMimeType() {
+    const candidates = [
+      "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+      "video/mp4",
+      "video/webm;codecs=vp9,opus",
+      "video/webm;codecs=vp8,opus",
+      "video/webm"
+    ];
+    for (const t of candidates) {
+      if (MediaRecorder.isTypeSupported(t)) return t;
+    }
+    return "";
+  }
+
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2500);
+  }
+
+  function cleanup() {
+    try { if (sourceNode) sourceNode.disconnect(); } catch (_) {}
+    try { if (audioCtx && audioCtx.state !== "closed") audioCtx.close(); } catch (_) {}
+    sourceNode = null;
+    audioCtx = null;
+    if (captionRAF) {
+      cancelAnimationFrame(captionRAF);
+      captionRAF = null;
+    }
+  }
+
+  // Draw the current caption text onto the canvas (bottom bar)
+  function drawCaptionOnCanvas() {
+    if (!isRecording) return;
+
+    const text = (captionEl && (captionEl.innerText || captionEl.textContent) || "").trim();
+    if (!text) {
+      captionRAF = requestAnimationFrame(drawCaptionOnCanvas);
+      return;
+    }
+
+    const W = canvas.width;
+    const H = canvas.height;
+    const barH = 52;
+    const pad = 8;
+
+    // Dark semi-transparent bar
+    ctx.fillStyle = "rgba(23, 33, 40, 0.92)";
+    ctx.fillRect(0, H - barH, W, barH);
+
+    // Thin gold top border
+    ctx.fillStyle = "#e3ab6b";
+    ctx.fillRect(0, H - barH, W, 2);
+
+    // Text
+    ctx.font = "bold 13px system-ui, -apple-system, sans-serif";
+    ctx.fillStyle = "#f7f0e2";
+    ctx.textBaseline = "top";
+
+    // Simple word-wrap
+    const maxWidth = W - pad * 2;
+    const words = text.split(/\s+/);
+    let line = "";
+    let y = H - barH + 10;
+    const lineHeight = 16;
+
+    for (let i = 0; i < words.length; i++) {
+      const test = line + words[i] + " ";
+      if (ctx.measureText(test).width > maxWidth && line !== "") {
+        ctx.fillText(line.trim(), pad, y);
+        line = words[i] + " ";
+        y += lineHeight;
+        if (y > H - 8) break;
+      } else {
+        line = test;
+      }
+    }
+    if (line && y <= H - 8) {
+      ctx.fillText(line.trim(), pad, y);
+    }
+
+    captionRAF = requestAnimationFrame(drawCaptionOnCanvas);
+  }
+
+  // Prefer native audio.captureStream(), fall back to AudioContext
+  function getAudioStream() {
+    if (typeof audio.captureStream === "function") {
+      try {
+        const stream = audio.captureStream();
+        if (stream.getAudioTracks().length > 0) {
+          console.log("Using audio.captureStream()");
+          return stream;
+        }
+      } catch (e) {
+        console.warn("audio.captureStream() failed:", e);
+      }
+    }
+
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      sourceNode = audioCtx.createMediaElementSource(audio);
+      const dest = audioCtx.createMediaStreamDestination();
+      sourceNode.connect(dest);
+      sourceNode.connect(audioCtx.destination);
+      console.log("Using AudioContext fallback");
+      return dest.stream;
+    } catch (e) {
+      console.error("AudioContext fallback failed:", e);
+      return null;
+    }
+  }
+
+  btn.addEventListener("click", async () => {
+    // Stop recording
+    if (isRecording) {
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        mediaRecorder.stop();
+      }
+      return;
+    }
+
+    // Start the experience if needed
+    const overlay = document.getElementById("startOverlay");
+    if (overlay && !overlay.classList.contains("hidden")) {
+      const startBtn = document.getElementById("startBtn");
+      if (startBtn) startBtn.click();
+      await new Promise(r => setTimeout(r, 600));
+    }
+
+    // Force audio to play unmuted
+    audio.muted = false;
+    if (audio.paused) {
+      try { await audio.play(); } catch (e) {
+        console.warn("Could not auto-play audio:", e);
+      }
+    }
+
+    const mimeType = getSupportedMimeType();
+    if (!mimeType) {
+      alert("This browser does not support MediaRecorder.");
+      return;
+    }
+
+    // Canvas stream
+    const canvasStream = canvas.captureStream(30);
+
+    // Audio stream
+    const audioStream = getAudioStream();
+    if (!audioStream || audioStream.getAudioTracks().length === 0) {
+      alert("Could not capture audio.\n\nTip: Try Chrome or Edge, and make sure the music is playing before you click ↓MP4.");
+      cleanup();
+      return;
+    }
+
+    // Combine tracks
+    const combined = new MediaStream([
+      ...canvasStream.getVideoTracks(),
+      ...audioStream.getAudioTracks()
+    ]);
+
+    recordedChunks = [];
+    mediaRecorder = new MediaRecorder(combined, {
+      mimeType,
+      videoBitsPerSecond: 4_000_000
+    });
+
+    mediaRecorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+    };
+
+    mediaRecorder.onstop = () => {
+      isRecording = false;
+      btn.textContent = "↓MP4";
+      btn.classList.remove("active-toggle");
+
+      const blob = new Blob(recordedChunks, { type: mimeType });
+      const ext  = mimeType.includes("mp4") ? "mp4" : "webm";
+      const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+      downloadBlob(blob, `20k_Leagues_${stamp}.${ext}`);
+
+      cleanup();
+    };
+
+    // Start recording + start drawing caption onto canvas
+    mediaRecorder.start(200);
+    isRecording = true;
+    btn.textContent = "■ Stop";
+    btn.classList.add("active-toggle");
+    drawCaptionOnCanvas();          // begins the caption overlay loop
+
+    // Auto-stop when music ends
+    const onEnded = () => {
+      if (isRecording && mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+      }
+      audio.removeEventListener("ended", onEnded);
+    };
+    audio.addEventListener("ended", onEnded);
+  });
+
+  console.log("↓MP4 export button ready (canvas + audio + caption text).");
+})();
+</script>
+
+<script>
+(function () {
+  /* ========== CONFIG ========== */
+  const FADE_MS     = 1400;   // how long the fade-to-black takes
+  const HOLD_BLACK  = true;   // keep the screen black after the fade
+  const PROGRESS_THRESHOLD = 0.93; // when last-scene progress is this high, trigger
+
+  /* ========== BLACK OVERLAY ========== */
+  function getOverlay() {
+    let el = document.getElementById('fullBlackOut');
+    if (el) return el;
+
+    el = document.createElement('div');
+    el.id = 'fullBlackOut';
+    Object.assign(el.style, {
+      position: 'fixed',
+      inset: '0',
+      background: '#000',
+      zIndex: '999999',
+      opacity: '0',
+      pointerEvents: 'none',
+      transition: `opacity ${FADE_MS}ms ease`
+    });
+    document.body.appendChild(el);
+    return el;
+  }
+
+  let alreadyTriggered = false;
+  function goBlack() {
+    if (alreadyTriggered) return;
+    alreadyTriggered = true;
+
+    const overlay = getOverlay();
+    // force reflow so the CSS transition actually runs
+    void overlay.offsetWidth;
+    overlay.style.opacity = '1';
+    overlay.style.pointerEvents = 'auto';
+
+    if (!HOLD_BLACK) {
+      setTimeout(() => {
+        overlay.style.opacity = '0';
+        setTimeout(() => overlay.remove(), FADE_MS + 60);
+      }, FADE_MS + 900);
+    }
+  }
+
+  /* ========== FIND AUDIO ========== */
+  const audio = document.getElementById('bgm');
+  if (!audio) {
+    console.warn('[universal-blackout] #bgm audio element not found');
+    return;
+  }
+
+  /* ========== PRIMARY TRIGGER: audio ended ========== */
+  audio.addEventListener('ended', () => {
+    console.log('[universal-blackout] audio ended → black');
+    goBlack();
+  }, { once: true });
+
+  /* ========== FALLBACK: last-scene progress ========== */
+  function findSceneArray() {
+    if (typeof activeScenes !== 'undefined' && Array.isArray(activeScenes)) return activeScenes;
+    if (typeof VIGNETTES    !== 'undefined' && Array.isArray(VIGNETTES))    return VIGNETTES;
+    if (typeof SCENES       !== 'undefined' && Array.isArray(SCENES))       return SCENES;
+    return null;
+  }
+
+  function getCurrentTime() {
+    if (typeof getPlaybackTime === 'function') {
+      try { return getPlaybackTime(); } catch (_) {}
+    }
+    if (audio && isFinite(audio.currentTime)) return audio.currentTime;
+    if (typeof fallbackTime === 'number') return fallbackTime;
+    if (typeof simTime === 'number') return simTime;
+    return 0;
+  }
+
+  let watchingLast = false;
+
+  function pollLastScene() {
+    if (alreadyTriggered) return;
+
+    const scenes = findSceneArray();
+    if (!scenes || typeof currentScene !== 'number') return;
+
+    const lastIdx = scenes.length - 1;
+    if (currentScene !== lastIdx) {
+      watchingLast = false;
+      return;
+    }
+
+    // We are on the last scene
+    if (!watchingLast) {
+      watchingLast = true;
+      console.log('[universal-blackout] entered last scene – watching progress');
+    }
+
+    const sc = scenes[currentScene];
+    const next = scenes[currentScene + 1];
+    const cur = getCurrentTime();
+    const span = next ? Math.max(0.5, next.start - sc.start) : 14;
+    const p = Math.max(0, Math.min(1, (cur - (sc.start || 0)) / span));
+
+    if (p >= PROGRESS_THRESHOLD || audio.ended) {
+      console.log('[universal-blackout] last scene finished → black');
+      goBlack();
+    }
+  }
+
+  // Lightweight polling (only runs while the page is open)
+  setInterval(pollLastScene, 400);
+
+  console.log('[universal-blackout] installed – will black the whole window when the story ends');
+})();
+</script>
+</body>
+</html>

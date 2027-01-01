@@ -1,0 +1,3070 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Woodsman and the Goblins — Musical Pixel Storybook</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background: #0e0e18;
+    color: #f5eedf;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 100vh;
+    padding: 10px 10px 28px 10px;
+    gap: 10px;
+  }
+
+  .stage-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 720px;
+    aspect-ratio: 1;
+    border: 3px solid #6e567a;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.78);
+    background: #161626;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .start-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(18, 18, 30, 0.9) 0%, rgba(26, 21, 41, 0.92) 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 20px;
+    text-align: center;
+    z-index: 10;
+  }
+
+  .start-overlay.hidden {
+    display: none;
+  }
+
+  .start-overlay h1 {
+    font-size: clamp(20px, 4vw, 28px);
+    letter-spacing: 1.2px;
+    color: #f7cb7c;
+    text-shadow: 0 2px 0 #261830;
+  }
+
+  .start-overlay p {
+    font-size: 14px;
+    color: #e4d9ee;
+    max-width: 440px;
+    line-height: 1.5;
+  }
+
+  .start-btn {
+    background: #935782;
+    border: 2px solid #ecc0df;
+    color: #ffffff;
+    font-size: 17px;
+    font-weight: 800;
+    padding: 13px 28px;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+    width: auto;
+    min-width: 220px;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+
+  .start-btn:hover {
+    background: #a66494;
+    transform: translateY(-1px);
+  }
+
+  .caption-box {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 8px;
+    height: calc(3 * 1.42em + 19px);
+    min-height: calc(3 * 1.42em + 19px);
+    background-color: #1f1b2b;
+    opacity: 1;
+    border: 2px solid #6e567a;
+    border-radius: 10px;
+    padding: 10px 12px 9px 12px;
+    font-size: 15px;
+    line-height: 1.42;
+    color: #f7f0e2;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+    pointer-events: none;
+    z-index: 5;
+    overflow: hidden;
+  }
+
+  #captionText {
+    height: calc(3 * 1.42em);
+    min-height: calc(3 * 1.42em);
+    white-space: normal;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+  }
+
+  .scene-num {
+    color: #eabbe0;
+    font-weight: 800;
+    margin-right: 6px;
+  }
+
+  .lyric-highlight {
+    color: #ffe4ab;
+    font-weight: 750;
+  }
+
+  .timer-box {
+    width: 100%;
+    max-width: 720px;
+    background: #1f1b2b;
+    border: 2px solid #6e567a;
+    border-radius: 10px;
+    padding: 8px 14px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+  }
+
+  .timer-track {
+    width: 100%;
+    height: 8px;
+    background: rgba(243, 234, 223, 0.16);
+    border-radius: 999px;
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  .timer-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #e9a863, #f7cf7b);
+    transition: width 0.06s linear;
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+    max-width: 720px;
+    width: 100%;
+  }
+
+  button {
+    background: #282337;
+    color: #f3ead8;
+    border: 2px solid #6e567a;
+    padding: 10px 6px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    min-height: 46px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.2;
+    touch-action: manipulation;
+  }
+
+  button:hover {
+    background: #3b314b;
+    border-color: #b796b8;
+  }
+
+  button.primary {
+    background: #6a527e;
+    border-color: #cfa9ce;
+    color: #fbf6ec;
+  }
+
+  button.primary:hover {
+    background: #7d6294;
+  }
+
+  button.active-toggle {
+    background: #944e2b;
+    border-color: #e9b06d;
+    color: #fff6eb;
+  }
+
+  @media (max-width: 540px) {
+    .controls {
+      gap: 5px;
+    }
+    button {
+      font-size: 12.5px;
+      padding: 9px 4px;
+      min-height: 44px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    body {
+      padding: 6px 6px 20px 6px;
+    }
+    .stage-wrapper {
+      border-radius: 8px;
+      border-width: 2px;
+    }
+    .caption-box {
+      font-size: 12.5px;
+      line-height: 1.38;
+      padding: 8px 10px;
+      height: calc(3 * 1.38em + 16px);
+      min-height: calc(3 * 1.38em + 16px);
+      border-radius: 8px;
+      left: 6px;
+      right: 6px;
+      bottom: 6px;
+    }
+    #captionText {
+      height: calc(3 * 1.38em);
+      min-height: calc(3 * 1.38em);
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage-wrapper">
+  <canvas id="stage" width="320" height="320"></canvas>
+
+  <div class="caption-box" id="captionBox">
+    <div id="captionText"></div>
+  </div>
+
+  <div class="start-overlay" id="startOverlay">
+    <h1>THE WOODSMAN AND THE GOBLINS</h1>
+    <p>Six purple eggs at the roots of an old rotten tree, purple goblin hatchlings in diapers, Bavarian finery, and the dance of the lantern flame.</p>
+    <button class="start-btn" id="startBtn">▶ START MUSIC &amp; VIDEO</button>
+  </div>
+</div>
+
+<div class="timer-box">
+  <div class="timer-track" id="timerTrack" title="Click anywhere on bar to seek">
+    <div class="timer-fill" id="timerFill"></div>
+  </div>
+</div>
+
+<div class="controls">
+  <button id="prevBtn">◀ Prev</button>
+  <button id="restartBtn">↺ Restart</button>
+  <button id="playPauseBtn" class="primary">▶ Start</button>
+  <button id="muteBtn">Audio</button>
+  <button id="nextBtn">Next ▶</button>
+</div>
+
+<audio id="bgm" preload="auto" src="The_Woodsman_and_the_Goblins_The_Dance_of_the_Flame.mp3"></audio>
+
+<script>
+const AUDIO_SRC = "The_Woodsman_and_the_Goblins_The_Dance_of_the_Flame.mp3";
+const audio = document.getElementById("bgm");
+if (!audio.getAttribute("src")) {
+  audio.src = encodeURI(AUDIO_SRC);
+}
+
+const canvas = document.getElementById("stage");
+const ctx = canvas.getContext("2d");
+ctx.imageSmoothingEnabled = false;
+
+const W = 320;
+const H = 320;
+const GROUND_Y = 186;
+const CABIN_FLOOR_Y = 172;
+const STAND_BASE_Y = GROUND_Y + 6;
+const CABIN_CHAR_BASE_Y = STAND_BASE_Y + 14;
+const WOODSMAN_SCALE = 1.82;
+const UNIFORM_LANTERN_SCALE = 1.48;
+const FOREST_ROTTEN_TREE_X = 248;
+const FOREST_ROTTEN_TREE_Y = GROUND_Y + 4;
+const CABIN_TABLE_X = 46;
+const CABIN_TABLE_Y = CABIN_FLOOR_Y + 96;
+const CABIN_TABLE_SCALE = 1.78;
+const CABIN_TABLE_W = 82;
+const CABIN_TABLE_TOP_OFFSET = -24;
+
+/* Lantern hung lower in the tree */
+const LANTERN_HOOK_X = 160;
+const LANTERN_HOOK_Y = 123;
+
+const C = {
+  purpleSkyTop: "#140b29",
+  purpleSkyMid: "#2c154d",
+  purpleSkyBot: "#451e6b",
+  moonCore: "#fff4c2",
+  forestDark: "#121b26",
+  forestMid: "#1b2838",
+  forestHi: "#2c3f54",
+  silBlack: "#09080f",
+  silCharcoal: "#14111c",
+  purpleEggDark: "#431e5e",
+  purpleEggMid: "#7d3fa8",
+  purpleEggHi: "#c284ed",
+  purpleEggSpot: "#5c2982",
+  goblinPurpleDark: "#4a226e",
+  goblinPurpleOutline: "#2b0d47",
+  goblinPurpleMid: "#8847bd",
+  goblinPurpleHi: "#c587f5",
+  goblinEar: "#dba6ff",
+  goblinSleeveBrown: "#7d5235",
+  diaperWhite: "#fff9ed",
+  diaperShade: "#d4c8de",
+  stinkGreen: "rgba(116, 214, 78, 0.42)",
+  logDark: "#6e5645",
+  logMid: "#9c7f68",
+  logHi: "#b89c84",
+  logMortar: "#4d3c30",
+  stoneMortar: "#3b3540",
+  stoneDark: "#5c5563",
+  stoneMid: "#7c7485",
+  stoneHi: "#9e95a8",
+  out: "#24192e",
+  outWarm: "#7a4c32",
+  outWood: "#4f3628",
+  shirtOutLightBrown: "#8c6244",
+  skin: "#f3c7a7",
+  skinHi: "#ffe3cd",
+  skinShade: "#cf9b78",
+  woodsmanMedBrown: "#855638",
+  blush: "#ff9aa6",
+  pinkNose: "#ff8da1",
+  pinkNoseDark: "#d45d74",
+  pinkNoseHi: "#ffc2ce",
+  beardGrey: "#b8bec9",
+  beardDark: "#8c93a1",
+  beardHi: "#dce2ed",
+  bavarianHat: "#2f593b",
+  bavarianHatHi: "#467d55",
+  featherRed: "#d6384b",
+  shirtWhite: "#fff5e4",
+  sockWhite: "#f7f3eb",
+  sockShade: "#d6cfc2",
+  lederhosenDark: "#4a2613",
+  lederhosenMid: "#753e20",
+  lederhosenHi: "#9c5730",
+  boot: "#4d2915",
+  gold: "#f7cb74",
+  goldHi: "#fff0b8",
+  steelSilver: "#9aa5b8",
+  steelEdge: "#ffffff",
+  fireOuter: "#ff943b",
+  fireInner: "#ffc86b",
+  fireCore: "#fff5b3",
+  white: "#fff6e8",
+  stew: "#c9813b",
+  appleRed: "#d93848",
+  pearGreen: "#8bbd3e",
+  orangeFruit: "#f08d2b",
+  breadCrust: "#b56a2b",
+  breadHi: "#d98d45",
+  milkWhite: "#fcfaf5",
+  milkShade: "#d4dce8",
+  pukeGreen: "#86b837",
+  pukeDark: "#5e8722",
+  pupilBlue: "#2563eb"
+};
+
+/* ---------- PIXEL HELPERS ---------- */
+function px(x, y, w, h, c) {
+  const rx = Math.round(x), ry = Math.round(y), rw = Math.max(0, Math.round(w)), rh = Math.max(0, Math.round(h));
+  if (rw <= 0 || rh <= 0) return;
+  ctx.fillStyle = c;
+  ctx.fillRect(rx, ry, rw, rh);
+}
+
+function pxRound(x, y, w, h, c, r = 1) {
+  const rx = Math.round(x), ry = Math.round(y), rw = Math.max(0, Math.round(w)), rh = Math.max(0, Math.round(h));
+  if (rw <= 0 || rh <= 0) return;
+  const cr = Math.max(0, Math.min(r, Math.floor(rw / 2), Math.floor(rh / 2)));
+  ctx.fillStyle = c;
+  if (cr === 0) {
+    ctx.fillRect(rx, ry, rw, rh);
+    return;
+  }
+  ctx.fillRect(rx + cr, ry, Math.max(0, rw - cr * 2), rh);
+  ctx.fillRect(rx, ry + cr, rw, Math.max(0, rh - cr * 2));
+  for (let dy = 0; dy < cr; dy++) {
+    for (let dx = 0; dx < cr; dx++) {
+      if (Math.hypot(cr - 0.5 - dx, cr - 0.5 - dy) <= cr) {
+        ctx.fillRect(rx + dx, ry + dy, 1, 1);
+        ctx.fillRect(rx + rw - 1 - dx, ry + dy, 1, 1);
+        ctx.fillRect(rx + dx, ry + rh - 1 - dy, 1, 1);
+        ctx.fillRect(rx + rw - 1 - dx, ry + rh - 1 - dy, 1, 1);
+      }
+    }
+  }
+}
+
+function pxTriangle(x0, y0, x1, y1, x2, y2, c) {
+  ctx.fillStyle = c;
+  ctx.beginPath();
+  ctx.moveTo(Math.round(x0) + 0.5, Math.round(y0) + 0.5);
+  ctx.lineTo(Math.round(x1) + 0.5, Math.round(y1) + 0.5);
+  ctx.lineTo(Math.round(x2) + 0.5, Math.round(y2) + 0.5);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function hash2D(x, y, seed) {
+  let n = Math.imul(x + 374761393, 668265263) ^ Math.imul(y + 1274126177, 2246822519) ^ Math.imul(seed, 3266489917);
+  n = (n ^ (n >>> 13)) >>> 0;
+  n = Math.imul(n, 1274126177) >>> 0;
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+}
+
+function pxNaturalSilhouetteBranch(x0, y0, x1, y1, startThick, endThick, seed, customCol = C.silBlack, bristleScale = 1.0) {
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const dist = Math.hypot(dx, dy);
+  const steps = Math.max(1, Math.ceil(dist));
+  const perpX = dist > 0 ? -dy / dist : 0;
+  const perpY = dist > 0 ? dx / dist : 0;
+
+  for (let i = 0; i <= steps; i++) {
+    const u = i / steps;
+    const wave = Math.sin(u * Math.PI * 3.6 + seed) * (1.25 * bristleScale);
+    const cx = Math.round(x0 + dx * u + perpX * wave);
+    const cy = Math.round(y0 + dy * u + perpY * wave);
+    const halfR = Math.max(0.6, lerp(startThick, endThick, u) * 0.5);
+    const ceilR = Math.ceil(halfR + 1.5);
+
+    for (let oy = -ceilR; oy <= ceilR; oy++) {
+      for (let ox = -ceilR; ox <= ceilR; ox++) {
+        const pxX = cx + ox;
+        const pxY = cy + oy;
+        const d = Math.hypot(ox, oy);
+        const jitter = (hash2D(pxX, pxY, seed) - 0.5) * 0.9 * bristleScale;
+        if (d + jitter <= halfR) {
+          px(pxX, pxY, 1, 1, customCol);
+        } else if (d <= halfR + 1.1 * bristleScale && hash2D(pxX, pxY, seed + 77) > 0.56) {
+          px(pxX, pxY, 1, 1, customCol);
+        }
+      }
+    }
+  }
+}
+
+function drawSegmentedArticulatedBranch(points, thicknesses, seed = 900) {
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[i];
+    const p1 = points[i + 1];
+    const t0 = thicknesses[i] ?? 2.5;
+    const t1 = thicknesses[i + 1] ?? 1.2;
+    pxNaturalSilhouetteBranch(p0[0], p0[1], p1[0], p1[1], t0, t1, seed + i * 13, C.silBlack);
+  }
+}
+
+function text(s, x, y, size = 10, color = C.white, align = "left") {
+  ctx.fillStyle = color;
+  ctx.font = `bold ${size}px monospace`;
+  ctx.textAlign = align;
+  ctx.fillText(s, Math.round(x), Math.round(y));
+  ctx.textAlign = "left";
+}
+
+function emojiText(em, x, y, size = 12, alpha = 1, rotRad = 0, scaleX = 1) {
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  ctx.translate(Math.round(x), Math.round(y));
+  if (rotRad !== 0) ctx.rotate(rotRad);
+  if (scaleX !== 1) ctx.scale(scaleX, 1);
+  ctx.font = `${size}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(em, 0, 0);
+  ctx.restore();
+}
+
+function clamp01(v) {
+  return Math.max(0, Math.min(1, v));
+}
+
+function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
+
+function smoothstep(t) {
+  const c = clamp01(t);
+  return c * c * (3 - 2 * c);
+}
+
+/* ---------- ORGANIC BLACK-SILHOUETTE TREES & EXTRA DEAD BRANCHES ---------- */
+function drawPixelSilhouetteTree(baseX, baseY, scale = 1, t = 0, seizing = false, seizureProgress = 0, seed = 11, extraBranches = true) {
+  const bx = Math.round(baseX);
+  const by = Math.round(baseY);
+  const whip = seizing ? Math.round(Math.sin(t * 0.24 + seed) * 5.0) : Math.round(Math.sin(t * 0.045 + seed) * 0.8);
+  const reach = seizing ? Math.round(Math.sin(seizureProgress * Math.PI) * 14) : 0;
+  const s = (v) => Math.round(v * scale);
+
+  const roots = [
+    [[bx - s(2), by - s(3)], [bx - s(13), by - s(1)], [bx - s(24), by + s(2)]],
+    [[bx - s(1), by - s(2)], [bx - s(7), by + s(1)], [bx - s(15), by + s(3)]],
+    [[bx + s(1), by - s(3)], [bx + s(11), by - s(1)], [bx + s(22), by + s(2)]],
+    [[bx + s(2), by - s(2)], [bx + s(7), by + s(1)], [bx + s(14), by + s(3)]]
+  ];
+  for (let r = 0; r < roots.length; r++) {
+    pxNaturalSilhouetteBranch(roots[r][0][0], roots[r][0][1], roots[r][1][0], roots[r][1][1], Math.max(1.5, s(3.4)), Math.max(1, s(1.6)), seed + r * 3);
+    pxNaturalSilhouetteBranch(roots[r][1][0], roots[r][1][1], roots[r][2][0], roots[r][2][1], Math.max(1, s(1.6)), 1, seed + r * 3 + 1);
+  }
+
+  const trunkH = s(68);
+  let curX = bx;
+  for (let dy = 0; dy <= trunkH; dy++) {
+    const u = dy / Math.max(1, trunkH);
+    const lean = Math.sin(u * Math.PI * 1.25 + seed) * s(3.8);
+    curX = Math.round(bx + lean);
+    const py = by - dy;
+
+    const flare = Math.pow(Math.max(0, 1 - u * 3.5), 1.8) * s(5.5);
+    const baseHalfW = lerp(s(7.0), s(2.5), Math.pow(u, 0.82)) + flare;
+    const barkMod = (hash2D(curX, py, seed + 5) - 0.5) * s(1.8) + Math.sin(dy * 0.45 + seed) * s(0.9);
+    const halfW = Math.max(1.2, baseHalfW + barkMod);
+    const rCeil = Math.ceil(halfW + 1);
+
+    for (let dx = -rCeil; dx <= rCeil; dx++) {
+      const pxX = curX + dx;
+      const absDx = Math.abs(dx);
+      const edgeNoise = (hash2D(pxX, py, seed + 13) - 0.5) * 0.9;
+      if (absDx + edgeNoise <= halfW) {
+        px(pxX, py, 1, 1, C.silBlack);
+      } else if (absDx <= halfW + 0.65 && hash2D(pxX, py, seed + 29) > 0.72) {
+        px(pxX, py, 1, 1, C.silBlack);
+      }
+    }
+  }
+
+  const topX = curX;
+  const topY = by - trunkH;
+
+  const branches = [
+    [topX - s(1), topY + s(26), topX - s(22), topY + s(7), s(3.4), s(1.8)],
+    [topX - s(22), topY + s(7), topX - s(46), topY - s(9), s(1.8), 1],
+    [topX - s(22), topY + s(7), topX - s(40), topY + s(13), s(1.5), 1],
+    [topX - s(46), topY - s(9), topX - s(60), topY - s(22), 1.1, 1],
+    [topX - s(46), topY - s(9), topX - s(56), topY + s(1), 1, 1],
+
+    [topX - s(1), topY + s(11), topX - s(25), topY - s(16), s(3.2), s(1.6)],
+    [topX - s(25), topY - s(16), topX - s(48), topY - s(36), s(1.6), 1],
+    [topX - s(25), topY - s(16), topX - s(40), topY - s(8), s(1.4), 1],
+    [topX - s(48), topY - s(36), topX - s(62), topY - s(48), 1, 1],
+    [topX - s(48), topY - s(36), topX - s(58), topY - s(25), 1, 1],
+
+    [topX, topY + s(2), topX - s(13), topY - s(36), s(2.8), s(1.3)],
+    [topX - s(13), topY - s(36), topX - s(32), topY - s(58), s(1.4), 1],
+    [topX - s(13), topY - s(36), topX - s(4), topY - s(64), s(1.3), 1],
+    [topX - s(32), topY - s(58), topX - s(45), topY - s(70), 1, 1],
+    [topX - s(4), topY - s(64), topX - s(15), topY - s(78), 1, 1],
+
+    [topX, topY, topX + s(2), topY - s(42), s(2.6), s(1.2)],
+    [topX + s(2), topY - s(42), topX - s(10), topY - s(68), s(1.2), 1],
+    [topX + s(2), topY - s(42), topX + s(16), topY - s(70), s(1.2), 1],
+    [topX + s(16), topY - s(70), topX + s(26), topY - s(82), 1, 1],
+
+    [topX + s(1), topY + s(3), topX + s(19), topY - s(34), s(2.8), s(1.3)],
+    [topX + s(19), topY - s(34), topX + s(40), topY - s(58), s(1.4), 1],
+    [topX + s(19), topY - s(34), topX + s(36), topY - s(22), s(1.2), 1],
+    [topX + s(40), topY - s(58), topX + s(54), topY - s(70), 1, 1],
+    [topX + s(40), topY - s(58), topX + s(48), topY - s(44), 1, 1],
+
+    [topX + s(1), topY + s(17), topX + s(28) + Math.round(reach * 0.5), topY - s(4) + whip, s(3.4), s(1.7)],
+    [topX + s(28) + Math.round(reach * 0.5), topY - s(4) + whip, topX + s(52) + reach, topY - s(24) + whip, s(1.7), 1],
+    [topX + s(28) + Math.round(reach * 0.5), topY - s(4) + whip, topX + s(48) + reach, topY + s(4) - whip, s(1.5), 1],
+    [topX + s(52) + reach, topY - s(24) + whip, topX + s(66) + reach, topY - s(36) + whip, 1, 1],
+    [topX + s(52) + reach, topY - s(24) + whip, topX + s(62) + reach, topY - s(14) + whip, 1, 1]
+  ];
+
+  if (extraBranches) {
+    branches.push(
+      [topX - s(32), topY - s(6), topX - s(56), topY - s(28), 1.5, 1],
+      [topX - s(56), topY - s(28), topX - s(70), topY - s(38), 1.1, 1],
+      [topX - s(16), topY - s(48), topX - s(38), topY - s(72), 1.4, 1],
+      [topX + s(24), topY - s(22), topX + s(52), topY - s(44), 1.5, 1],
+      [topX + s(52), topY - s(44), topX + s(68), topY - s(56), 1.1, 1],
+      [topX + s(32), topY + s(10), topX + s(58), topY - s(6), 1.5, 1],
+      [topX - s(8), topY - s(22), topX - s(32), topY - s(44), 1.4, 1],
+      [topX + s(10), topY - s(16), topX + s(36), topY - s(36), 1.4, 1],
+      [topX + s(4), topY - s(54), topX + s(22), topY - s(78), 1.2, 1],
+      [topX - s(20), topY + s(14), topX - s(44), topY + s(4), 1.3, 1]
+    );
+  }
+
+  for (let i = 0; i < branches.length; i++) {
+    const [ax0, ay0, ax1, ay1, st, et] = branches[i];
+    pxNaturalSilhouetteBranch(ax0, ay0, ax1, ay1, st, et, seed + 50 + i * 7);
+  }
+}
+
+/* Rotten tree trunk, roots, and expansive limbs */
+function drawPixelOldRottenSilhouetteTreeBase(treeX, groundY, t, seizing = false, seizureProgress = 0) {
+  const tx = Math.round(treeX);
+  const gy = Math.round(groundY);
+  const whip = seizing ? Math.round(Math.sin(t * 0.28) * 5.2) : Math.round(Math.sin(t * 0.05) * 1.0);
+  const reach = seizing ? Math.round(Math.sin(seizureProgress * Math.PI) * 18) : 0;
+
+  const rootPaths = [
+    [[tx - 6, gy - 4], [tx - 26, gy - 1], [tx - 46, gy + 2]],
+    [[tx - 10, gy - 3], [tx - 22, gy + 1], [tx - 34, gy + 3]],
+    [[tx + 4, gy - 4], [tx + 26, gy - 1], [tx + 48, gy + 2]],
+    [[tx + 8, gy - 3], [tx + 34, gy], [tx + 58, gy + 3]],
+    [[tx + 12, gy - 2], [tx + 26, gy + 2], [tx + 40, gy + 3]]
+  ];
+  for (let i = 0; i < rootPaths.length; i++) {
+    const rp = rootPaths[i];
+    pxNaturalSilhouetteBranch(rp[0][0], rp[0][1], rp[1][0], rp[1][1], 4.6, 2.5, 410 + i * 5);
+    pxNaturalSilhouetteBranch(rp[1][0], rp[1][1], rp[2][0], rp[2][1], 2.5, 1.0, 411 + i * 5);
+  }
+
+  const trunkTopY = 48;
+  const trunkH = gy - trunkTopY;
+  for (let dy = 0; dy <= trunkH; dy++) {
+    const u = dy / Math.max(1, trunkH);
+    const twistX = Math.round(Math.sin(u * Math.PI * 1.35) * 4.5);
+    const py = gy - dy;
+    const rootButtress = Math.pow(Math.max(0, 1 - u * 4.2), 1.9) * 11;
+    const crownSwell = Math.sin(u * Math.PI) * 2.8;
+    const baseHalfW = lerp(15, 10, Math.pow(u, 0.85)) + rootButtress + crownSwell;
+    const barkJitter = (hash2D(tx + twistX, py, 503) - 0.5) * 2.4 + Math.sin(dy * 0.37) * 1.3;
+    const halfW = Math.max(3, baseHalfW + barkJitter);
+    const rCeil = Math.ceil(halfW + 1);
+
+    for (let dx = -rCeil; dx <= rCeil; dx++) {
+      const pxX = tx + twistX + dx;
+      const absDx = Math.abs(dx);
+      const edgeNoise = (hash2D(pxX, py, 509) - 0.5) * 1.0;
+
+      const hdx = (pxX - (tx + 1)) / 6.2;
+      const hdy = (py - 120) / 10.5;
+      const inHollow = (hdx * hdx + hdy * hdy) <= (0.72 + (hash2D(pxX, py, 521) - 0.5) * 0.25);
+
+      if (inHollow) {
+        px(pxX, py, 1, 1, "#2a122e");
+      } else if (absDx + edgeNoise <= halfW) {
+        px(pxX, py, 1, 1, C.silBlack);
+      } else if (absDx <= halfW + 0.65 && hash2D(pxX, py, 541) > 0.7) {
+        px(pxX, py, 1, 1, C.silBlack);
+      }
+    }
+  }
+
+  const limbs = [
+    [tx + 4, 66, tx + 44 + Math.round(reach * 0.5), 40 + whip, 5.6, 2.8],
+    [tx + 44 + Math.round(reach * 0.5), 40 + whip, tx + 92 + reach, 28 + whip, 2.8, 1.5],
+    [tx + 92 + reach, 28 + whip, tx + 132 + reach, 46 + whip, 1.5, 1.0],
+    [tx + 92 + reach, 28 + whip, tx + 124 + reach, 14 + whip, 1.4, 1.0],
+    [tx + 124 + reach, 14 + whip, tx + 144 + reach, 6 + whip, 1.0, 1.0],
+
+    [tx + 38 + Math.round(reach * 0.5), 42 + whip, tx + 72 + Math.round(reach * 0.75), 14 - whip, 2.8, 1.3],
+    [tx + 72 + Math.round(reach * 0.75), 14 - whip, tx + 94 + reach, 4 - whip, 1.3, 1.0],
+    [tx + 72 + Math.round(reach * 0.75), 14 - whip, tx + 56 + Math.round(reach * 0.65), 5 - whip, 1.2, 1.0],
+
+    [tx + 5, 90, tx + 56 + Math.round(reach * 0.6), 76 - whip, 4.4, 2.2],
+    [tx + 56 + Math.round(reach * 0.6), 76 - whip, tx + 106 + reach, 90 - whip, 2.2, 1.1],
+    [tx + 56 + Math.round(reach * 0.6), 76 - whip, tx + 96 + reach, 62 - whip, 1.6, 1.0],
+    [tx + 96 + reach, 62 - whip, tx + 118 + reach, 52 - whip, 1.1, 1.0],
+    [tx + 106 + reach, 90 - whip, tx + 130 + reach, 100 - whip, 1.1, 1.0],
+
+    [tx - 2, 52, tx - 10, 14 - Math.round(whip * 0.5), 4.6, 2.2],
+    [tx - 10, 14 - Math.round(whip * 0.5), tx - 36, 4 - Math.round(whip * 0.7), 2.2, 1.0],
+    [tx - 10, 14 - Math.round(whip * 0.5), tx + 14, 4 - Math.round(whip * 0.6), 1.6, 1.0],
+    [tx + 2, 36, tx + 28, 7 - Math.round(whip * 0.4), 2.5, 1.1],
+    [tx + 28, 7 - Math.round(whip * 0.4), tx + 48, 4 - Math.round(whip * 0.4), 1.1, 1.0],
+
+    [tx - 6, 64, tx - 46, 34 + Math.round(whip * 0.6), 4.0, 1.9],
+    [tx - 46, 34 + Math.round(whip * 0.6), tx - 78, 48 + Math.round(whip * 0.8), 1.9, 1.0],
+    [tx - 46, 34 + Math.round(whip * 0.6), tx - 68, 18 + Math.round(whip * 0.5), 1.5, 1.0],
+    [tx - 6, 88, tx - 44, 72 - Math.round(whip * 0.4), 3.2, 1.5],
+    [tx - 44, 72 - Math.round(whip * 0.4), tx - 74, 82 - Math.round(whip * 0.5), 1.5, 1.0],
+    [tx - 44, 72 - Math.round(whip * 0.4), tx - 64, 58 - Math.round(whip * 0.4), 1.2, 1.0]
+  ];
+
+  for (let b = 0; b < limbs.length; b++) {
+    const [x0, y0, x1, y1, st, et] = limbs[b];
+    pxNaturalSilhouetteBranch(x0, y0, x1, y1, st, et, 600 + b * 11);
+  }
+}
+
+function drawCenterHangingBranchAndHook(hookX = LANTERN_HOOK_X, hookY = LANTERN_HOOK_Y, treeX = FOREST_ROTTEN_TREE_X) {
+  const hx = Math.round(hookX);
+  const hy = Math.round(hookY);
+  const tx = Math.round(treeX);
+  pxNaturalSilhouetteBranch(tx + 2, 58, Math.round(lerp(tx + 2, hx, 0.55)), hy - 14, 4.4, 2.5, 971, C.silBlack);
+  pxNaturalSilhouetteBranch(Math.round(lerp(tx + 2, hx, 0.55)), hy - 14, hx + 6, hy - 18, 2.5, 1.2, 972, C.silBlack);
+  pxNaturalSilhouetteBranch(hx + 6, hy - 18, hx, hy - 12, 1.3, 1.0, 973, C.silBlack);
+}
+
+function drawBranchArmHandWithLongFingers(handX, handY, palmAngleRad = 0, seed = 980) {
+  const hx = Math.round(handX);
+  const hy = Math.round(handY);
+  ctx.save();
+  ctx.translate(hx, hy);
+  ctx.rotate(palmAngleRad);
+
+  pxRound(-4, -3, 8, 6, C.silBlack, 2);
+
+  const fingers = [
+    { baseX: -2, baseY: -3, tipX: -7, tipY: -13, midX: -5, midY: -8, th: 2.0, s: seed + 1 },
+    { baseX: 0, baseY: -3, tipX: -1, tipY: -15, midX: -1, midY: -9, th: 2.1, s: seed + 2 },
+    { baseX: 2, baseY: -3, tipX: 6, tipY: -13, midX: 4, midY: -8, th: 2.0, s: seed + 3 },
+    { baseX: -3, baseY: 2, tipX: -8, tipY: 11, midX: -6, midY: 6, th: 1.9, s: seed + 4 },
+    { baseX: 1, baseY: 2, tipX: 5, tipY: 12, midX: 3, midY: 7, th: 1.9, s: seed + 5 }
+  ];
+
+  for (let i = 0; i < fingers.length; i++) {
+    const f = fingers[i];
+    pxNaturalSilhouetteBranch(f.baseX, f.baseY, f.midX, f.midY, f.th, f.th * 0.78, f.s, C.silBlack);
+    pxNaturalSilhouetteBranch(f.midX, f.midY, f.tipX, f.tipY, f.th * 0.78, 1.0, f.s + 11, C.silBlack);
+  }
+
+  ctx.restore();
+}
+
+function drawLeftAndRightBranchHandsGrabbingWoodsman(treeX, t, seizureProgress, woodsmanX, woodsmanY) {
+  const tx = Math.round(treeX);
+  const wx = Math.round(woodsmanX);
+  const wy = Math.round(woodsmanY);
+  const gripAmt = smoothstep(Math.min(1, seizureProgress * 3.5));
+  const shakeFreq = 0.36;
+  const swayA = Math.sin(t * shakeFreq) * 4.5 * gripAmt;
+  const swayB = Math.cos(t * shakeFreq) * 4.5 * gripAmt;
+
+  const leftShoulderX = wx - 22;
+  const leftShoulderY = wy - 56;
+  const handLeftX = Math.round(lerp(tx - 58, leftShoulderX, gripAmt) + swayA);
+  const handLeftY = Math.round(lerp(32, leftShoulderY, gripAmt) + swayB * 0.6);
+
+  const rightShoulderX = wx + 22;
+  const rightShoulderY = wy - 56;
+  const handRightX = Math.round(lerp(tx + 12, rightShoulderX, gripAmt) - swayA);
+  const handRightY = Math.round(lerp(40, rightShoulderY, gripAmt) - swayB * 0.6);
+
+  const leftArmPts = [
+    [tx - 4, 50],
+    [Math.round(lerp(tx - 24, handLeftX + 46, gripAmt)), Math.round(lerp(22, handLeftY - 46 + swayA, gripAmt))],
+    [Math.round(lerp(tx - 42, handLeftX + 20, gripAmt)), Math.round(lerp(28, handLeftY - 34 - swayA * 0.5, gripAmt))],
+    [Math.round(lerp(tx - 52, handLeftX + 4, gripAmt)), Math.round(lerp(30, handLeftY - 16 + swayA * 0.4, gripAmt))],
+    [handLeftX, handLeftY]
+  ];
+  drawSegmentedArticulatedBranch(leftArmPts, [4.6, 3.6, 2.8, 2.2, 1.8], 915);
+  drawBranchArmHandWithLongFingers(handLeftX, handLeftY, 0.72 + Math.sin(t * shakeFreq) * 0.14, 919);
+
+  const rightArmPts = [
+    [tx + 2, 49],
+    [Math.round(lerp(tx + 14, handRightX + 32, gripAmt)), Math.round(lerp(22, handRightY - 40 + swayB, gripAmt))],
+    [Math.round(lerp(tx + 18, handRightX + 18, gripAmt)), Math.round(lerp(30, handRightY - 22 - swayB * 0.5, gripAmt))],
+    [Math.round(lerp(tx + 16, handRightX + 7, gripAmt)), Math.round(lerp(36, handRightY - 9 + swayB * 0.4, gripAmt))],
+    [handRightX, handRightY]
+  ];
+  drawSegmentedArticulatedBranch(rightArmPts, [4.4, 3.4, 2.7, 2.1, 1.7], 925);
+  drawBranchArmHandWithLongFingers(handRightX, handRightY, -0.78 + Math.cos(t * shakeFreq) * 0.14, 929);
+}
+
+/* ---------- WAVEY, THICKER, MORE BRISTLY BRAMBLES ---------- */
+function drawBrambleBorder() {
+  const brambleSegments = [
+    [0, 260, 8, 218, 7.2, 5.0, 801],
+    [8, 218, 3, 174, 5.4, 4.0, 802],
+    [3, 174, 11, 128, 4.8, 3.4, 803],
+    [11, 128, 4, 82, 4.0, 2.8, 804],
+    [4, 82, 12, 36, 3.6, 2.4, 805],
+    [12, 36, 5, 4, 2.8, 1.9, 806],
+    [2, 238, 24, 206, 3.8, 1.6, 807],
+    [6, 196, 28, 170, 3.6, 1.5, 808],
+    [4, 152, 26, 130, 3.4, 1.5, 809],
+    [8, 106, 28, 86, 3.2, 1.4, 810],
+    [5, 60, 26, 42, 2.9, 1.4, 811],
+    [14, 218, 32, 228, 2.6, 1.4, 812],
+    [16, 142, 34, 150, 2.4, 1.4, 813],
+    [12, 72, 30, 80, 2.4, 1.3, 814],
+    [10, 198, 24, 104, 3.6, 2.2, 891],
+    [6, 118, 18, 24, 3.2, 1.8, 896],
+
+    [320, 260, 311, 216, 7.2, 5.0, 821],
+    [311, 216, 317, 170, 5.4, 4.0, 822],
+    [317, 170, 309, 124, 4.8, 3.4, 823],
+    [309, 124, 316, 78, 4.0, 2.8, 824],
+    [316, 78, 308, 32, 3.6, 2.4, 825],
+    [308, 32, 314, 4, 2.8, 1.9, 826],
+    [317, 240, 295, 208, 3.8, 1.6, 827],
+    [313, 194, 291, 168, 3.6, 1.5, 828],
+    [315, 148, 293, 126, 3.4, 1.5, 829],
+    [312, 102, 290, 82, 3.2, 1.4, 830],
+    [314, 54, 292, 36, 2.9, 1.4, 831],
+    [304, 218, 286, 228, 2.6, 1.4, 832],
+    [302, 138, 284, 146, 2.4, 1.4, 833],
+    [306, 68, 288, 76, 2.4, 1.3, 834],
+    [310, 198, 296, 104, 3.6, 2.2, 892],
+    [314, 118, 302, 24, 3.2, 1.8, 897],
+
+    [0, 4, 48, 8, 5.4, 3.8, 841],
+    [48, 8, 98, 3, 4.0, 3.0, 842],
+    [98, 3, 152, 7, 3.4, 2.8, 843],
+    [152, 7, 208, 3, 3.2, 3.2, 844],
+    [208, 3, 264, 8, 3.6, 4.0, 845],
+    [264, 8, 320, 4, 4.4, 5.6, 846],
+    [16, 5, 34, 22, 2.6, 1.3, 847],
+    [62, 6, 78, 24, 2.4, 1.3, 848],
+    [114, 4, 132, 20, 2.3, 1.3, 849],
+    [172, 6, 190, 21, 2.3, 1.3, 850],
+    [228, 4, 246, 23, 2.4, 1.3, 851],
+    [284, 6, 302, 22, 2.6, 1.3, 852],
+    [0, 14, 92, 16, 3.8, 2.4, 888],
+    [92, 16, 198, 13, 2.9, 2.2, 889],
+    [198, 13, 320, 15, 3.1, 3.8, 890]
+  ];
+
+  for (let i = 0; i < brambleSegments.length; i++) {
+    const [x0, y0, x1, y1, st, et, sd] = brambleSegments[i];
+    pxNaturalSilhouetteBranch(x0, y0, x1, y1, st, et, sd, C.silBlack, 1.35);
+  }
+}
+
+function drawBottomBramblesBehindCharacters() {
+  const bottomSegments = [
+    [0, 250, 46, 236, 8.2, 5.6, 861],
+    [46, 236, 96, 252, 6.2, 4.8, 862],
+    [96, 252, 148, 234, 5.4, 4.6, 863],
+    [148, 234, 202, 252, 5.2, 5.2, 864],
+    [202, 252, 258, 235, 5.8, 6.2, 865],
+    [258, 235, 320, 250, 6.6, 8.2, 866],
+
+    [8, 246, 34, 216, 3.8, 1.5, 867],
+    [52, 238, 78, 212, 3.6, 1.5, 868],
+    [96, 248, 124, 216, 3.6, 1.5, 869],
+    [140, 236, 168, 210, 3.6, 1.5, 870],
+    [186, 246, 214, 214, 3.6, 1.5, 871],
+    [232, 238, 260, 212, 3.8, 1.5, 872],
+    [280, 245, 308, 215, 4.0, 1.5, 873],
+
+    [22, 248, 76, 228, 4.6, 2.8, 874],
+    [76, 228, 134, 249, 4.2, 2.8, 875],
+    [134, 249, 192, 226, 4.2, 2.8, 876],
+    [192, 226, 248, 249, 4.4, 3.0, 877],
+    [248, 249, 304, 228, 4.6, 3.0, 878],
+
+    [0, 232, 68, 222, 5.8, 3.8, 881],
+    [68, 222, 142, 236, 4.6, 3.6, 882],
+    [142, 236, 218, 221, 4.4, 3.8, 883],
+    [218, 221, 320, 234, 5.0, 6.0, 884],
+
+    [0, 218, 84, 212, 4.4, 2.6, 885],
+    [84, 212, 176, 222, 3.8, 2.6, 886],
+    [176, 222, 320, 214, 4.0, 4.6, 887],
+
+    [0, 206, 96, 202, 3.6, 2.1, 893],
+    [96, 202, 210, 212, 3.2, 2.1, 894],
+    [210, 212, 320, 203, 3.4, 3.8, 895],
+
+    [28, 244, 54, 222, 3.2, 1.4, 901],
+    [84, 234, 112, 216, 3.2, 1.4, 902],
+    [162, 242, 190, 218, 3.2, 1.4, 903],
+    [224, 234, 250, 215, 3.2, 1.4, 904],
+    [268, 244, 294, 220, 3.4, 1.4, 905]
+  ];
+
+  for (let i = 0; i < bottomSegments.length; i++) {
+    const [x0, y0, x1, y1, st, et, sd] = bottomSegments[i];
+    pxNaturalSilhouetteBranch(x0, y0, x1, y1, st, et, sd, C.silBlack, 1.45);
+  }
+}
+
+/* ---------- MOVING, EMERGING & DISAPPEARING CREATURE SHAPES AND EYES ---------- */
+function drawCreepyWoodsLurkersAndEyes(t) {
+  /* Ambiguous bush/creature shapes that sway like wind and fade in/out */
+  const lurkers = [
+    { baseX: 24, baseY: GROUND_Y - 1, roamX: 16, roamY: 5, speed: 0.018, s: 1.05, kind: "stalker", seed: 701 },
+    { baseX: 64, baseY: GROUND_Y - 1, roamX: 18, roamY: 6, speed: 0.023, s: 0.92, kind: "hunch", seed: 711 },
+    { baseX: 102, baseY: GROUND_Y - 1, roamX: 20, roamY: 5, speed: 0.021, s: 0.86, kind: "crawler", seed: 715 },
+    { baseX: 136, baseY: GROUND_Y - 1, roamX: 17, roamY: 6, speed: 0.017, s: 0.95, kind: "stalker", seed: 721 },
+    { baseX: 174, baseY: GROUND_Y - 1, roamX: 18, roamY: 5, speed: 0.025, s: 0.88, kind: "hunch", seed: 725 },
+    { baseX: 214, baseY: GROUND_Y - 1, roamX: 16, roamY: 6, speed: 0.020, s: 0.98, kind: "hunch", seed: 731 },
+    { baseX: 252, baseY: GROUND_Y - 1, roamX: 14, roamY: 5, speed: 0.022, s: 0.9, kind: "crawler", seed: 735 },
+    { baseX: 288, baseY: GROUND_Y - 1, roamX: 13, roamY: 5, speed: 0.016, s: 1.08, kind: "stalker", seed: 741 }
+  ];
+
+  for (let i = 0; i < lurkers.length; i++) {
+    const lk = lurkers[i];
+    /* Slow wind-like sway + emerge/disappear so they feel like bushes or creatures */
+    const appearCycle = Math.sin(t * 0.013 + i * 1.45);
+    const emergeU = smoothstep(clamp01((appearCycle + 0.22) / 0.58));
+    if (emergeU <= 0.03) continue;
+
+    const windX = Math.sin(t * lk.speed + lk.seed) * lk.roamX + Math.sin(t * 0.009 + lk.seed * 0.3) * 4;
+    const windY = Math.cos(t * lk.speed * 1.15 + lk.seed * 0.7) * lk.roamY + Math.cos(t * 0.011 + i) * 2;
+    const sinkDrop = Math.round((1 - emergeU) * 18);
+    const lx = Math.round(lk.baseX + windX);
+    const ly = Math.round(lk.baseY + windY + sinkDrop);
+    const sc = lk.s * (0.68 + 0.32 * emergeU);
+    const h = lk.kind === "crawler" ? Math.round(14 * sc) : Math.round(25 * sc);
+
+    pxNaturalSilhouetteBranch(lx - Math.round(4 * sc), ly, lx - Math.round(2 * sc), ly - h, Math.max(3, 7 * sc), Math.max(2, 4 * sc), lk.seed, C.silCharcoal);
+    pxNaturalSilhouetteBranch(lx + Math.round(4 * sc), ly, lx + Math.round(2 * sc), ly - h, Math.max(3, 7 * sc), Math.max(2, 4 * sc), lk.seed + 2, C.silCharcoal);
+    pxNaturalSilhouetteBranch(lx, ly - Math.round(h * 0.45), lx, ly - h - Math.round(4 * sc), Math.max(4, 12 * sc), Math.max(3, 8 * sc), lk.seed + 4, C.silBlack);
+
+    if (lk.kind === "stalker") {
+      pxTriangle(lx - 4, ly - h - 2, lx - 10, ly - h - 11, lx - 1, ly - h - 3, C.silBlack);
+      pxTriangle(lx + 4, ly - h - 2, lx + 10, ly - h - 11, lx + 1, ly - h - 3, C.silBlack);
+    } else if (lk.kind === "crawler") {
+      pxNaturalSilhouetteBranch(lx - 2, ly - h - 2, lx - 11, ly - h - 6, 2.5, 1.2, lk.seed + 6, C.silBlack);
+      pxNaturalSilhouetteBranch(lx + 2, ly - h - 2, lx + 11, ly - h - 6, 2.5, 1.2, lk.seed + 8, C.silBlack);
+    }
+    /* No eyes on lurker bodies — only floating eye pairs below, so pairs never stack */
+  }
+
+  /* Floating eye pairs only (not also on lurkers). Staggered phases so neighbors rarely show together. */
+  const eyeClusters = [
+    { x: 18, y: 128, dx: 10, dy: 5, speed: 0.022, phase: 0.0, col: "#ff6b6b", blinkSpd: 0.038 },
+    { x: 58, y: 152, dx: 11, dy: 4, speed: 0.019, phase: 2.1, col: "#ffe066", blinkSpd: 0.041 },
+    { x: 98, y: 118, dx: 10, dy: 6, speed: 0.024, phase: 4.0, col: "#38bdf8", blinkSpd: 0.036 },
+    { x: 138, y: 148, dx: 11, dy: 5, speed: 0.020, phase: 5.8, col: "#e879f9", blinkSpd: 0.044 },
+    { x: 178, y: 116, dx: 10, dy: 5, speed: 0.023, phase: 7.5, col: "#ff6b6b", blinkSpd: 0.039 },
+    { x: 218, y: 146, dx: 10, dy: 4, speed: 0.021, phase: 9.2, col: "#ffe066", blinkSpd: 0.042 },
+    { x: 258, y: 122, dx: 9, dy: 5, speed: 0.018, phase: 11.0, col: "#38bdf8", blinkSpd: 0.037 },
+    { x: 296, y: 140, dx: 8, dy: 4, speed: 0.017, phase: 12.7, col: "#e879f9", blinkSpd: 0.040 },
+    { x: 110, y: 72, dx: 10, dy: 5, speed: 0.025, phase: 1.2, col: "#e879f9", blinkSpd: 0.043 },
+    { x: 200, y: 66, dx: 11, dy: 4, speed: 0.020, phase: 6.5, col: "#ffe066", blinkSpd: 0.035 }
+  ];
+
+  for (let i = 0; i < eyeClusters.length; i++) {
+    const ec = eyeClusters[i];
+    /* Sharp on/off blink; high threshold so only a few pairs show at once */
+    const visibilityWave = Math.sin(t * ec.blinkSpd + ec.phase);
+    if (visibilityWave > 0.55) {
+      const ex = Math.round(ec.x + Math.sin(t * ec.speed + ec.phase) * ec.dx);
+      const ey = Math.round(ec.y + Math.cos(t * ec.speed * 1.15 + ec.phase) * ec.dy);
+      px(ex - 3, ey, 2, 2, ec.col);
+      px(ex + 2, ey, 2, 2, ec.col);
+    }
+  }
+}
+
+/* ---------- FOREST BACKDROP (GRASS TRANSITIONS TO BLACK HIGHER UP NEAR BRAMBLES) ---------- */
+function drawNightForestBackdrop(t, seizeBranches = false, seizureProgress = 0) {
+  const rottenTreeX = FOREST_ROTTEN_TREE_X;
+  const rottenTreeY = FOREST_ROTTEN_TREE_Y;
+
+  for (let y = 0; y < GROUND_Y; y++) {
+    const k = y / Math.max(1, GROUND_Y);
+    const r = Math.round(k < 0.55 ? lerp(20, 44, k / 0.55) : lerp(44, 68, (k - 0.55) / 0.45));
+    const g = Math.round(k < 0.55 ? lerp(11, 21, k / 0.55) : lerp(21, 30, (k - 0.55) / 0.45));
+    const b = Math.round(k < 0.55 ? lerp(41, 77, k / 0.55) : lerp(77, 107, (k - 0.55) / 0.45));
+    px(0, y, W, 1, `rgb(${r},${g},${b})`);
+  }
+
+  const stars = [
+    [34, 14], [88, 12], [134, 18], [178, 11], [224, 16], [286, 12],
+    [54, 42], [116, 36], [164, 44], [212, 34], [244, 52], [294, 42],
+    [96, 68], [148, 66], [202, 72], [68, 84], [184, 86], [254, 78]
+  ];
+  for (let i = 0; i < stars.length; i++) {
+    const sx = W - stars[i][0];
+    const sy = stars[i][1];
+    const twinkle = Math.sin(t * 0.06 + i * 1.3);
+    if (twinkle > -0.1) {
+      px(sx, sy, i % 4 === 0 ? 2 : 1, i % 4 === 0 ? 2 : 1, twinkle > 0.6 ? "#fff6cc" : C.white);
+    }
+  }
+
+  const treeSpecs = [
+    [10, 0.92, 11], [42, 0.78, 13], [108, 0.84, 17], [138, 0.72, 19],
+    [166, 0.88, 23], [198, 0.74, 29], [228, 0.82, 31], [258, 0.70, 35],
+    [288, 0.86, 37], [312, 0.94, 41]
+  ];
+  for (let i = 0; i < treeSpecs.length; i++) {
+    const [tx0, sc0, sd0] = treeSpecs[i];
+    const tx = W - tx0;
+    const isRightEdge = tx > 270;
+    drawPixelSilhouetteTree(tx, GROUND_Y, sc0, t, seizeBranches && isRightEdge, seizureProgress, sd0, true);
+  }
+
+  drawCreepyWoodsLurkersAndEyes(t);
+
+  /* Grass: black band ~15px above the caption area, then transition up into dark green */
+  const captionClearY = H - 15;
+  const grassH = H - GROUND_Y;
+  const fadeStartY = GROUND_Y + Math.floor(grassH * 0.12);
+  for (let y = GROUND_Y; y < H; y++) {
+    if (y >= captionClearY) {
+      px(0, y, W, 1, "#000000");
+    } else if (y < fadeStartY) {
+      px(0, y, W, 1, C.forestMid);
+    } else {
+      const fU = clamp01((y - fadeStartY) / Math.max(1, captionClearY - fadeStartY));
+      const r = Math.round(lerp(27, 0, fU));
+      const g = Math.round(lerp(40, 0, fU));
+      const b = Math.round(lerp(56, 0, fU));
+      px(0, y, W, 1, `rgb(${r},${g},${b})`);
+    }
+  }
+  px(0, GROUND_Y, W, 3, C.forestHi);
+  for (let gx = 3; gx < W; gx += 7) {
+    const gyOff = GROUND_Y + 4 + ((gx * 5) % 22);
+    if (gyOff < captionClearY - 4) {
+      px(gx, gyOff, 3, 2, C.forestDark);
+      if (gx % 14 === 0) {
+        px(gx + 1, GROUND_Y - 1, 1, 2, C.silBlack);
+      }
+    }
+  }
+
+  drawPixelOldRottenSilhouetteTreeBase(rottenTreeX, rottenTreeY, t, seizeBranches, seizureProgress);
+
+  /* Moon drawn last so no branches overlay it */
+  const mx = 266;
+  const my = 36;
+  ctx.save();
+  const mGrad = ctx.createRadialGradient(mx, my, 2, mx, my, 30);
+  mGrad.addColorStop(0, "rgba(255, 245, 196, 0.98)");
+  mGrad.addColorStop(0.45, "rgba(236, 198, 255, 0.44)");
+  mGrad.addColorStop(1, "rgba(120, 60, 190, 0)");
+  ctx.fillStyle = mGrad;
+  ctx.beginPath();
+  ctx.arc(mx, my, 30, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  pxRound(mx - 8, my - 8, 16, 16, C.moonCore, 7);
+  pxRound(mx - 5, my - 5, 5, 5, "#ffffff", 2);
+}
+
+/* ---------- THICKER, MORE BRISTLY BRAMBLE NEST FILLING GAPS ---------- */
+function drawBrambleNestBack(cx, cy, rx = 64, ry = 26) {
+  const x = Math.round(cx);
+  const y = Math.round(cy);
+  const backStrands = [
+    [x - rx * 1.05, y + 4, x - rx * 0.72, y - ry * 1.15, 7.2, 4.0, 931],
+    [x - rx * 0.72, y - ry * 1.15, x, y - ry * 1.45, 6.2, 3.6, 932],
+    [x, y - ry * 1.45, x + rx * 0.72, y - ry * 1.15, 6.2, 3.6, 933],
+    [x + rx * 0.72, y - ry * 1.15, x + rx * 1.05, y + 3, 7.0, 3.8, 934],
+    [x - rx * 1.12, y - ry * 0.4, x + rx * 1.12, y - ry * 0.4, 5.8, 3.4, 935],
+    [x - rx * 1.02, y - ry * 0.82, x + rx * 1.02, y - ry * 0.75, 5.4, 3.2, 936],
+    [x - rx * 1.28, y + 6, x - rx * 0.78, y - ry * 0.72, 4.6, 2.2, 937],
+    [x + rx * 1.28, y + 6, x + rx * 0.78, y - ry * 0.72, 4.6, 2.2, 938],
+    [x - rx * 0.52, y - ry * 1.52, x - rx * 0.25, y - ry * 0.75, 4.0, 2.0, 939],
+    [x + rx * 0.52, y - ry * 1.52, x + rx * 0.25, y - ry * 0.75, 4.0, 2.0, 940],
+    [x - rx * 1.02, y - ry * 0.15, x + rx * 1.02, y - ry * 0.95, 4.6, 2.6, 953],
+    [x + rx * 1.02, y - ry * 0.15, x - rx * 1.02, y - ry * 0.95, 4.6, 2.6, 954],
+    [x - rx * 1.24, y - ry * 0.95, x - rx * 0.55, y - ry * 1.38, 3.8, 1.8, 957],
+    [x + rx * 1.24, y - ry * 0.95, x + rx * 0.55, y - ry * 1.38, 3.8, 1.8, 958],
+    [x - rx * 0.85, y - ry * 1.25, x - rx * 0.12, y - ry * 0.55, 3.6, 2.0, 961],
+    [x + rx * 0.85, y - ry * 1.25, x + rx * 0.12, y - ry * 0.55, 3.6, 2.0, 962],
+    [x - rx * 0.35, y - ry * 1.35, x + rx * 0.35, y - ry * 0.65, 3.4, 1.8, 963]
+  ];
+  for (let i = 0; i < backStrands.length; i++) {
+    const [x0, y0, x1, y1, st, et, sd] = backStrands[i];
+    pxNaturalSilhouetteBranch(x0, y0, x1, y1, st, et, sd, C.silBlack, 1.45);
+  }
+}
+
+function drawBrambleNestFront(cx, cy, rx = 64, ry = 26) {
+  const x = Math.round(cx);
+  const y = Math.round(cy);
+  const frontStrands = [
+    [x - rx * 1.2, y + ry * 0.1, x - rx * 0.42, y + ry * 1.18, 7.4, 4.2, 941],
+    [x - rx * 0.42, y + ry * 1.18, x + rx * 0.42, y + ry * 1.2, 7.0, 4.0, 942],
+    [x + rx * 0.42, y + ry * 1.2, x + rx * 1.22, y + ry * 0.08, 7.2, 4.0, 943],
+    [x - rx * 1.08, y + ry * 0.42, x + rx * 0.34, y + ry * 0.74, 5.8, 3.4, 944],
+    [x - rx * 0.32, y + ry * 0.78, x + rx * 1.08, y + ry * 0.38, 5.8, 3.4, 945],
+    [x - rx * 0.9, y + ry * 0.05, x + rx * 0.88, y + ry * 0.9, 5.2, 3.0, 946],
+    [x - rx * 1.18, y + ry * 0.65, x + rx * 1.18, y + ry * 0.62, 5.4, 3.2, 947],
+    [x - rx * 1.32, y - ry * 0.14, x - rx * 0.92, y + ry * 0.58, 4.4, 2.2, 948],
+    [x + rx * 1.32, y - ry * 0.14, x + rx * 0.92, y + ry * 0.58, 4.4, 2.2, 949],
+    [x - rx * 0.62, y + ry * 0.98, x - rx * 0.88, y + ry * 1.42, 4.2, 2.0, 950],
+    [x + rx * 0.62, y + ry * 0.98, x + rx * 0.88, y + ry * 1.42, 4.2, 2.0, 951],
+    [x - rx * 0.15, y + ry * 0.28, x + rx * 0.48, y - ry * 0.08, 4.2, 2.2, 952],
+    [x - rx * 0.52, y + ry * 0.28, x + rx * 0.18, y + ry * 0.98, 4.4, 2.5, 955],
+    [x + rx * 0.52, y + ry * 0.28, x - rx * 0.18, y + ry * 0.98, 4.4, 2.5, 956],
+    [x - rx * 1.02, y + ry * 0.82, x - rx * 0.22, y + ry * 1.32, 4.0, 2.1, 959],
+    [x + rx * 0.22, y + ry * 1.32, x + rx * 1.02, y + ry * 0.82, 4.0, 2.1, 960],
+    [x - rx * 0.78, y + ry * 0.35, x - rx * 0.18, y + ry * 0.88, 3.8, 2.0, 964],
+    [x + rx * 0.18, y + ry * 0.88, x + rx * 0.78, y + ry * 0.35, 3.8, 2.0, 965],
+    [x - rx * 0.45, y + ry * 0.55, x + rx * 0.45, y + ry * 0.48, 3.6, 2.0, 966],
+    [x - rx * 1.15, y + ry * 0.88, x - rx * 0.55, y + ry * 1.25, 3.6, 1.8, 967],
+    [x + rx * 0.55, y + ry * 1.25, x + rx * 1.15, y + ry * 0.88, 3.6, 1.8, 968]
+  ];
+  for (let i = 0; i < frontStrands.length; i++) {
+    const [x0, y0, x1, y1, st, et, sd] = frontStrands[i];
+    pxNaturalSilhouetteBranch(x0, y0, x1, y1, st, et, sd, C.silBlack, 1.45);
+  }
+}
+
+/* ---------- PURPLE EGGS ---------- */
+function drawPurpleEgg(x, y, t, idx = 0, popped = false, opts = {}) {
+  const { scale = 1.4, tiltRad = 0 } = opts;
+  const wobble = Math.sin(t * 0.07 + idx * 1.2) * 0.4;
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y + wobble));
+  ctx.scale(scale, scale);
+  if (tiltRad !== 0) {
+    ctx.rotate(tiltRad);
+  }
+  if (!popped) {
+    pxRound(-9, -20, 18, 20, C.out, 9);
+    pxRound(-8, -19, 16, 18, C.purpleEggMid, 8);
+    pxRound(-5, -16, 5, 8, C.purpleEggHi, 2);
+    px(-4, -15, 2, 5, "#e6c2ff");
+    px(1, -13, 3, 2, C.purpleEggSpot);
+    px(2, -9, 3, 2, C.purpleEggSpot);
+    px(-2, -10, 2, 2, C.purpleEggSpot);
+  } else {
+    pxRound(-9, -12, 18, 12, C.out, 5);
+    pxRound(-8, -11, 16, 10, C.purpleEggMid, 4);
+    px(-5, -10, 4, 4, C.purpleEggHi);
+    pxTriangle(-7, -11, -5, -15, -2, -11, C.purpleEggHi);
+    pxTriangle(-1, -11, 1, -16, 4, -11, C.purpleEggMid);
+    pxTriangle(4, -11, 6, -14, 7, -11, C.purpleEggHi);
+  }
+  ctx.restore();
+}
+
+/* ---------- UNIFORM LANTERN (ALWAYS SAME SIZE) ---------- */
+function drawLantern(x, y, t, opts = {}) {
+  const {
+    stillGlow = false,
+    noDance = false,
+    glowMul = 1,
+    showFlame = true
+  } = opts;
+  const effScale = UNIFORM_LANTERN_SCALE;
+  const sway = (stillGlow || noDance) ? 0 : Math.sin(t * 0.08) * 0.6;
+  /* Glow always pulses, even when the lantern body is still */
+  const flicker = Math.sin(t * 0.22) * 0.11 + Math.cos(t * 0.34) * 0.05;
+  const glowScale = Math.max(0.84, 1 + flicker) * clamp01(glowMul);
+  const lx = Math.round(x + sway);
+  const ly = Math.round(y);
+
+  ctx.save();
+  ctx.translate(lx, ly);
+  ctx.scale(effScale, effScale);
+
+  if (glowScale > 0.02) {
+    const rGlow = 30 * glowScale;
+    const coreA = 0.96 * clamp01(glowMul);
+    const midA = 0.48 * clamp01(glowMul);
+    const lGrad = ctx.createRadialGradient(0, 2, 1, 0, 2, rGlow);
+    lGrad.addColorStop(0, `rgba(255, 245, 179, ${coreA.toFixed(3)})`);
+    lGrad.addColorStop(0.45, `rgba(255, 192, 92, ${midA.toFixed(3)})`);
+    lGrad.addColorStop(1, "rgba(255, 140, 45, 0)");
+    ctx.fillStyle = lGrad;
+    ctx.beginPath();
+    ctx.arc(0, 2, rGlow, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.strokeStyle = "#111218";
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(-7, -9);
+  ctx.bezierCurveTo(-7, -24, 7, -24, 7, -9);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(0, -15, 2.2, 0, Math.PI * 2);
+  ctx.stroke();
+
+  pxRound(-5, -11, 10, 3, "#111218", 1);
+  pxRound(-7, -8, 14, 3, "#111218", 1);
+
+  if (showFlame && glowMul > 0.05) {
+    const flameLift = Math.round(flicker * 7 * clamp01(glowMul));
+    const fAlpha = clamp01(glowMul);
+    ctx.globalAlpha = fAlpha;
+    pxRound(-4, -5 - Math.max(0, flameLift), 8, 11 + Math.max(0, flameLift), "#fff1c2", 3);
+    pxRound(-2, -2 - Math.max(0, flameLift), 4, 5 + Math.max(0, flameLift), C.fireCore, 2);
+    px(-1, -1 - Math.max(0, flameLift), 2, 3, "#ffffff");
+    ctx.globalAlpha = 1;
+  }
+
+  px(-7, -6, 2, 15, "#111218");
+  px(5, -6, 2, 15, "#111218");
+  pxRound(-7, 8, 14, 5, "#111218", 2);
+  px(-5, 9, 10, 1, "#2e3140");
+
+  ctx.strokeStyle = "#181a22";
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.moveTo(-5, -3);
+  ctx.lineTo(5, 4);
+  ctx.moveTo(5, -3);
+  ctx.lineTo(-5, 4);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/* ---------- CABIN INTERIOR ---------- */
+function drawStoneFireplace(x, bottomY, t, scale = 1.0) {
+  ctx.save();
+  const fx = Math.round(x);
+  const by = Math.round(bottomY);
+  ctx.translate(fx, by);
+  ctx.scale(scale, scale);
+
+  const fw = 76;
+  const topY = -96;
+  const fh = 96;
+
+  pxRound(0, topY, fw, fh, C.stoneMortar, 2);
+
+  const rows = [
+    { y: topY + 2, h: 11, stones: [[2, 23, C.stoneMid], [27, 24, C.stoneHi], [53, 21, C.stoneDark]] },
+    { y: topY + 15, h: 11, stones: [[2, 16, C.stoneDark], [20, 28, C.stoneMid], [50, 24, C.stoneHi]] },
+    { y: topY + 28, h: 11, stones: [[2, 22, C.stoneHi], [26, 26, C.stoneDark], [54, 20, C.stoneMid]] },
+    { y: topY + 41, h: 12, stones: [[2, 14, C.stoneMid], [60, 14, C.stoneHi]] },
+    { y: topY + 55, h: 12, stones: [[2, 14, C.stoneHi], [60, 14, C.stoneDark]] },
+    { y: topY + 69, h: 10, stones: [[2, 14, C.stoneDark], [60, 14, C.stoneMid]] }
+  ];
+
+  for (let r = 0; r < rows.length; r++) {
+    const row = rows[r];
+    for (let s = 0; s < row.stones.length; s++) {
+      const [sx, sw, col] = row.stones[s];
+      pxRound(sx, row.y, sw, row.h, col, 2);
+      px(sx + 1, row.y + 1, sw - 2, 1, C.stoneHi);
+    }
+  }
+
+  pxRound(-3, topY + 25, fw + 6, 6, C.outWood, 1);
+  px(-2, topY + 26, fw + 4, 2, C.logHi);
+
+  pxRound(18, topY + 39, 40, fh - 39, "#140c0a", 3);
+  const f1 = Math.round(Math.sin(t * 0.16) * 1.4);
+  const f2 = Math.round(Math.cos(t * 0.14) * 1.4);
+  drawHearthFlame(27, -2, 20 + f1, C.fireOuter, C.fireInner);
+  drawHearthFlame(38, -2, 27 + f2, C.fireInner, C.fireCore);
+  drawHearthFlame(49, -2, 18 - f1, C.fireOuter, C.fireInner);
+  ctx.restore();
+}
+
+function drawHearthFlame(cx, baseY, h, outer, inner) {
+  /* Yellow teardrop + thicker offset orange teardrop (orange → transparent on outer edges) */
+  const x0 = Math.round(cx);
+  const yBase = Math.round(baseY);
+  const fh = Math.max(14, Math.round(h));
+  const tipY = yBase - fh;
+  const coreY = yBase - Math.round(fh * 0.34);
+
+  function tearPath(hwScale, tipInset, baseInset) {
+    const hw = Math.max(4, fh * 0.36 * hwScale);
+    const tip = tipY + tipInset;
+    const base = yBase - baseInset;
+    ctx.beginPath();
+    ctx.moveTo(x0, tip);
+    ctx.bezierCurveTo(
+      x0 - hw * 0.28, tip + fh * 0.2,
+      x0 - hw, tip + fh * 0.5,
+      x0 - hw * 0.9, base
+    );
+    ctx.quadraticCurveTo(x0, base + 2, x0 + hw * 0.9, base);
+    ctx.bezierCurveTo(
+      x0 + hw, tip + fh * 0.5,
+      x0 + hw * 0.28, tip + fh * 0.2,
+      x0, tip
+    );
+    ctx.closePath();
+  }
+
+  ctx.save();
+
+  /* Thick outer orange flame — larger teardrop; fades orange → transparent at the rim */
+  const orangeGrad = ctx.createRadialGradient(x0, coreY, 1, x0, coreY, fh * 0.55);
+  orangeGrad.addColorStop(0.0, "rgba(255, 150, 50, 0.85)");
+  orangeGrad.addColorStop(0.45, "rgba(255, 130, 40, 0.55)");
+  orangeGrad.addColorStop(0.75, "rgba(255, 110, 30, 0.22)");
+  orangeGrad.addColorStop(1.0, "rgba(255, 100, 25, 0)");
+  ctx.fillStyle = orangeGrad;
+  tearPath(1.35, 0, 0);
+  ctx.fill();
+
+  /* Solid yellow teardrop core inside the orange */
+  const yellowGrad = ctx.createRadialGradient(x0, coreY, 0, x0, coreY, fh * 0.28);
+  yellowGrad.addColorStop(0.0, "rgba(255, 248, 190, 1)");
+  yellowGrad.addColorStop(0.55, "rgba(255, 236, 140, 1)");
+  yellowGrad.addColorStop(1.0, "rgba(255, 220, 110, 0.95)");
+  ctx.fillStyle = yellowGrad;
+  tearPath(0.72, fh * 0.1, 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawCabinNightWindow(x, y, t, scale = 1.0) {
+  ctx.save();
+  const wx = Math.round(x);
+  const wy = Math.round(y);
+  ctx.translate(wx, wy);
+  ctx.scale(scale, scale);
+
+  const ww = 42;
+  const wh = 44;
+
+  pxRound(-4, -4, ww + 8, wh + 8, C.outWood, 2);
+  pxRound(-3, -3, ww + 6, wh + 6, C.logHi, 2);
+  pxRound(-1, -1, ww + 2, wh + 2, C.outWood, 1);
+
+  px(0, 0, ww, Math.floor(wh * 0.55), C.purpleSkyTop);
+  px(0, Math.floor(wh * 0.55), ww, wh - Math.floor(wh * 0.55), C.purpleSkyMid);
+
+  const winStars = [[7, 8], [16, 15], [28, 7], [34, 19], [11, 28], [26, 26]];
+  for (let i = 0; i < winStars.length; i++) {
+    const [sx, sy] = winStars[i];
+    if (Math.sin(t * 0.06 + i) > -0.3) {
+      px(sx, sy, 1, 1, C.white);
+    }
+  }
+  pxRound(29, 10, 6, 6, C.moonCore, 3);
+
+  px(0, wh - 9, ww, 9, C.silBlack);
+  pxTriangle(4, wh - 9, 9, wh - 17, 14, wh - 9, C.silBlack);
+  pxTriangle(24, wh - 9, 30, wh - 19, 36, wh - 9, C.silBlack);
+
+  px(Math.floor(ww / 2) - 1, 0, 3, wh, C.outWood);
+  px(Math.floor(ww / 2), 0, 1, wh, C.logHi);
+  px(0, Math.floor(wh / 2) - 1, ww, 3, C.outWood);
+  px(0, Math.floor(wh / 2), ww, 1, C.logHi);
+
+  pxRound(-5, wh + 2, ww + 10, 4, C.outWood, 1);
+  px(-4, wh + 3, ww + 8, 1, C.logHi);
+  ctx.restore();
+}
+
+function drawCabinDoor(x, floorY, scale = 1.0, flipHoriz = false) {
+  ctx.save();
+  const dx = Math.round(x);
+  const fy = Math.round(floorY);
+  ctx.translate(dx, fy);
+  ctx.scale(flipHoriz ? -scale * 1.18 : scale * 1.18, scale * 1.18);
+
+  const dw = 34;
+  const dh = 76;
+  const topY = -dh;
+
+  pxRound(-3, topY - 3, dw + 6, dh + 3, C.outWood, 2);
+  pxRound(-2, topY - 2, dw + 4, dh + 2, C.logHi, 1);
+  pxRound(0, topY, dw, dh, C.outWood, 1);
+
+  px(1, topY + 1, 10, dh - 1, C.logMid);
+  px(12, topY + 1, 10, dh - 1, "#8c705a");
+  px(23, topY + 1, 10, dh - 1, C.logMid);
+
+  px(1, topY + 14, dw - 2, 4, C.logDark);
+  px(1, topY + 54, dw - 2, 4, C.logDark);
+  px(dw - 5, topY + 14, 3, 4, C.gold);
+  px(dw - 5, topY + 54, 3, 4, C.gold);
+  pxRound(3, topY + 37, 4, 4, C.goldHi, 2);
+  ctx.restore();
+}
+
+function getCabinTableTopSurfaceY(scale = CABIN_TABLE_SCALE) {
+  return Math.round(CABIN_TABLE_Y + CABIN_TABLE_TOP_OFFSET * scale);
+}
+
+function getCabinTableLanternPos(scale = CABIN_TABLE_SCALE) {
+  /* Sit on the tabletop (not floating above it) */
+  const tableTop = getCabinTableTopSurfaceY(scale);
+  return {
+    x: Math.round(CABIN_TABLE_X + (CABIN_TABLE_W * 0.5) * scale),
+    y: Math.round(tableTop - 18)
+  };
+}
+
+function drawCabinTableWithFood(x, floorY, opts = {}) {
+  const {
+    scale = CABIN_TABLE_SCALE,
+    hasFood = false,
+    hasLantern = true,
+    noLanternDance = false,
+    t = 0,
+    bowlsCount = 0
+  } = opts;
+  ctx.save();
+  const tx = Math.round(x);
+  const fy = Math.round(floorY);
+  ctx.translate(tx, fy);
+  ctx.scale(scale, scale);
+
+  const tw = CABIN_TABLE_W;
+  const tableTopY = CABIN_TABLE_TOP_OFFSET;
+
+  pxRound(6, tableTopY + 4, 6, 22, C.outWood, 1);
+  px(7, tableTopY + 5, 2, 20, C.logMid);
+  pxRound(tw - 12, tableTopY + 4, 6, 22, C.outWood, 1);
+  px(tw - 11, tableTopY + 5, 2, 20, C.logMid);
+
+  px(5, tableTopY + 4, tw - 10, 4, C.logDark);
+  pxRound(0, tableTopY, tw, 5, C.outWood, 1);
+  px(1, tableTopY + 1, tw - 2, 2, C.logHi);
+
+  if (hasFood) {
+    const bx = 16;
+    pxRound(bx - 7, tableTopY - 5, 14, 5, C.outWood, 2);
+    pxRound(bx - 6, tableTopY - 4, 12, 3, C.logHi, 1);
+    pxRound(bx - 5, tableTopY - 8, 4, 4, C.appleRed, 2);
+    pxRound(bx - 1, tableTopY - 9, 4, 5, C.pearGreen, 2);
+    pxRound(bx + 2, tableTopY - 8, 4, 4, C.orangeFruit, 2);
+    px(bx, tableTopY - 10, 1, 2, "#396e2c");
+
+    const brX = Math.round(tw * 0.5);
+    pxRound(brX - 7, tableTopY - 6, 14, 6, C.outWood, 3);
+    pxRound(brX - 6, tableTopY - 5, 12, 4, C.breadCrust, 2);
+    px(brX - 4, tableTopY - 4, 8, 2, C.breadHi);
+
+    const mx = tw - 16;
+    pxRound(mx - 4, tableTopY - 11, 8, 11, C.out, 3);
+    pxRound(mx - 3, tableTopY - 10, 6, 9, C.milkWhite, 2);
+    px(mx + 1, tableTopY - 9, 2, 7, C.milkShade);
+    pxRound(mx + 3, tableTopY - 9, 3, 6, C.out, 1);
+    px(mx + 4, tableTopY - 8, 1, 4, C.milkWhite);
+  }
+
+  const bowlPositions = [8, 20, 32, 50, 62, 74];
+  for (let b = 0; b < Math.min(bowlsCount, bowlPositions.length); b++) {
+    const bowlX = bowlPositions[b];
+    pxRound(bowlX - 4, tableTopY - 5, 8, 5, C.out, 2);
+    pxRound(bowlX - 3, tableTopY - 4, 6, 3, C.stew, 1);
+  }
+
+  ctx.restore();
+
+  if (hasLantern) {
+    const lPos = getCabinTableLanternPos(scale);
+    drawLantern(lPos.x, lPos.y, t, { noDance: noLanternDance });
+  }
+}
+
+/* ---------- STINK SPHERES & POPPING STINK BUBBLES ---------- */
+function drawStinkSpheresAndBubbles(t, faceTowardLantern = false, lanternPos = null, fadeU = 1) {
+  ctx.save();
+  const fade = clamp01(fadeU);
+  if (fade <= 0.01) { ctx.restore(); return; }
+  const lx = lanternPos ? lanternPos.x : 119;
+  const ly = lanternPos ? lanternPos.y : 168;
+  const dirToLantern = lx >= 168 ? 1 : -1;
+  const swayDir = faceTowardLantern ? dirToLantern : 1;
+
+  const driftX = Math.sin(t * 0.03) * 8 * swayDir;
+  const driftY = Math.cos(t * 0.025) * 4;
+  const cloudGrad = ctx.createRadialGradient(168 + driftX, 146 + driftY, 8, 168 + driftX, 146 + driftY, 105);
+  cloudGrad.addColorStop(0, `rgba(128, 224, 78, ${(0.24 * fade).toFixed(3)})`);
+  cloudGrad.addColorStop(0.55, `rgba(104, 198, 66, ${(0.14 * fade).toFixed(3)})`);
+  cloudGrad.addColorStop(1, "rgba(104, 198, 66, 0)");
+  ctx.fillStyle = cloudGrad;
+  ctx.beginPath();
+  ctx.arc(168 + driftX, 146 + driftY, 105, 0, Math.PI * 2);
+  ctx.fill();
+
+  const stinkSpheres = [
+    [78, 142, 22], [116, 132, 26], [156, 140, 28],
+    [198, 134, 25], [238, 144, 22], [136, 158, 24], [182, 158, 24]
+  ];
+  for (let i = 0; i < stinkSpheres.length; i++) {
+    const [px0, py0, rad] = stinkSpheres[i];
+    const cx0 = px0 + Math.sin(t * 0.035 + i * 1.1) * 5 * swayDir;
+    const cy0 = py0 + Math.cos(t * 0.03 + i * 0.9) * 3;
+    ctx.fillStyle = `rgba(136, 232, 82, ${(0.14 * fade).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.arc(cx0, cy0, rad, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const bubbleSpecs = [
+    { x: 64, y: 158, speed: 0.24, period: 68, offset: 0, maxR: 7 },
+    { x: 102, y: 150, speed: 0.28, period: 62, offset: 14, maxR: 8 },
+    { x: 142, y: 162, speed: 0.22, period: 74, offset: 29, maxR: 7 },
+    { x: 178, y: 154, speed: 0.26, period: 64, offset: 41, maxR: 8 },
+    { x: 214, y: 160, speed: 0.25, period: 70, offset: 53, maxR: 7 },
+    { x: 250, y: 152, speed: 0.23, period: 66, offset: 21, maxR: 6 },
+    { x: 124, y: 142, speed: 0.27, period: 60, offset: 37, maxR: 6 },
+    { x: 196, y: 144, speed: 0.24, period: 72, offset: 48, maxR: 7 }
+  ];
+
+  for (let b = 0; b < bubbleSpecs.length; b++) {
+    const bs = bubbleSpecs[b];
+    const phase = ((t * 0.55 + bs.offset) % bs.period) / bs.period;
+    const bx = bs.x + Math.sin(t * 0.06 + b * 1.4) * 3.5 * swayDir + (faceTowardLantern ? phase * 6 * dirToLantern : 0);
+    const by = bs.y - phase * 34 + (faceTowardLantern && ly < bs.y ? -phase * 4 : 0);
+
+    if (phase < 0.72) {
+      const u = phase / 0.72;
+      const r = Math.max(2, lerp(2.5, bs.maxR, u));
+      ctx.fillStyle = `rgba(154, 240, 96, ${(0.34 * fade).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(bx, by, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = `rgba(202, 255, 148, ${(0.55 * fade).toFixed(3)})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(bx, by, r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      if (fade > 0.35) {
+        px(bx - r * 0.35, by - r * 0.35, 1, 1, `rgba(235, 255, 200, ${(0.75 * fade).toFixed(3)})`);
+      }
+    } else {
+      const popU = (phase - 0.72) / 0.28;
+      const spread = 3 + popU * 11;
+      const alpha = Math.max(0, (1 - popU) * 0.65 * fade);
+      const miniCount = 5;
+      for (let m = 0; m < miniCount; m++) {
+        const ang = (m / miniCount) * Math.PI * 2 + b * 0.7;
+        const mx = bx + Math.cos(ang) * spread;
+        const my = by + Math.sin(ang) * spread;
+        const mr = Math.max(1.2, (1 - popU * 0.5) * 2.4);
+        ctx.fillStyle = `rgba(176, 248, 118, ${alpha.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(mx, my, mr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+  ctx.restore();
+}
+
+function drawCabinBackdrop(t, opts = {}) {
+  const {
+    flipped = true,
+    messLevel = 0,
+    showStink = false,
+    stinkFade = 1,
+    pukeGlobs = [],
+    poopEmojis = [],
+    faceMessTowardLantern = false,
+    lanternPos = null
+  } = opts;
+
+  px(0, 0, W, CABIN_FLOOR_Y, C.logMortar);
+  for (let y = 0; y < CABIN_FLOOR_Y; y += 20) {
+    pxRound(-2, y + 1, W + 4, 18, C.logDark, 4);
+    pxRound(0, y + 2, W, 15, C.logMid, 3);
+    px(0, y + 3, W, 3, C.logHi);
+    px(0, y + 15, W, 2, C.logDark);
+  }
+
+  px(0, CABIN_FLOOR_Y, W, H - CABIN_FLOOR_Y, C.logMortar);
+  for (let row = 0; row < 7; row++) {
+    const fy = CABIN_FLOOR_Y + row * 24;
+    px(0, fy + 1, W, 22, row % 2 === 0 ? C.logMid : "#947861");
+    px(0, fy + 2, W, 2, C.logHi);
+    px(0, fy + 21, W, 2, C.logDark);
+  }
+
+  if (flipped) {
+    drawCabinDoor(58, CABIN_FLOOR_Y, 1.24, true);
+    drawCabinNightWindow(118, 34, t, 1.16);
+    drawStoneFireplace(212, CABIN_FLOOR_Y, t, 1.22);
+  } else {
+    drawStoneFireplace(4, CABIN_FLOOR_Y, t, 1.0);
+    drawCabinNightWindow(136, 42, t, 1.0);
+    drawCabinDoor(286, CABIN_FLOOR_Y, 1.0, false);
+  }
+
+  const lx = lanternPos ? lanternPos.x : 119;
+  const messScaleX = faceMessTowardLantern ? (lx >= 160 ? 1 : -1) : 1;
+
+  /* Floor vomit rectangles removed — only emoji poops and stink remain */
+
+  for (let p = 0; p < poopEmojis.length; p++) {
+    const pe = poopEmojis[p];
+    const poTilt = faceMessTowardLantern ? messScaleX * 0.1 : 0;
+    emojiText("💩", pe.x, pe.y, 17, pe.alpha ?? 0.95, poTilt, messScaleX);
+  }
+
+  if (showStink) {
+    drawStinkSpheresAndBubbles(t, faceMessTowardLantern, lanternPos, stinkFade);
+  }
+}
+
+/* ---------- BAVARIAN WOODSMAN ---------- */
+function drawWoodsman(x, baselineY, t, pose = "stand", facing = 1, scale = WOODSMAN_SCALE, opts = {}) {
+  const {
+    holdLantern = false,
+    raiseLanternProgress = 0,
+    lanternSide = "right",
+    blankStareYellowRedEyes = false,
+    lookAtPos = null,
+    lookDirection = null,
+    armsDown = false,
+    walking = false,
+    heartOffsetY = 0
+  } = opts;
+
+  const fixedScale = WOODSMAN_SCALE;
+
+  ctx.save();
+  const footOffset = 20 * fixedScale;
+  const wx = Math.round(x);
+  const wy = Math.round(baselineY - footOffset);
+  ctx.translate(wx, wy);
+  ctx.scale(facing * fixedScale, fixedScale);
+
+  const walkCycle = walking ? t * 0.26 : 0;
+  const strideSin = Math.sin(walkCycle);
+  const strideCos = Math.cos(walkCycle);
+  const leftLegSwing = walking ? Math.round(strideSin * 2.0) : 0;
+  const rightLegSwing = walking ? Math.round(-strideSin * 2.0) : 0;
+  const leftLegLift = walking ? Math.round(Math.max(0, strideCos) * 2.0) : 0;
+  const rightLegLift = walking ? Math.round(Math.max(0, -strideCos) * 2.0) : 0;
+  const armCounterSwing = walking ? Math.round(-strideSin * 1.4) : 0;
+
+  const bob = walking
+    ? -Math.round(Math.abs(strideCos) * 1.1)
+    : pose === "ponder"
+      ? Math.round(Math.sin(t * 0.07) * 0.5)
+      : pose === "stumble"
+        ? Math.round(Math.sin(t * 0.11) * 0.8)
+        : Math.round(Math.sin(t * 0.07) * 0.5);
+  if (pose === "stumble") ctx.rotate(facing * 0.1);
+  ctx.translate(0, bob);
+
+  /* Thinner wood outlines + skin-toned legs, hands, and head */
+  const drawLeftLeg = () => {
+    pxRound(-8 + leftLegSwing, 7 - leftLegLift, 5, 4, C.skinShade, 1);
+    pxRound(-8 + leftLegSwing, 10 - leftLegLift, 5, 5, C.sockWhite, 1);
+    px(-8 + leftLegSwing, 11 - leftLegLift, 5, 1, C.sockShade);
+    pxRound(-10 + leftLegSwing, 14 - leftLegLift, 9, 6, C.outWood, 1.5);
+    pxRound(-9 + leftLegSwing, 15 - leftLegLift, 7, 4, C.boot, 1);
+  };
+  const drawRightLeg = () => {
+    pxRound(3 + rightLegSwing, 7 - rightLegLift, 5, 4, C.skinShade, 1);
+    pxRound(3 + rightLegSwing, 10 - rightLegLift, 5, 5, C.sockWhite, 1);
+    px(3 + rightLegSwing, 11 - rightLegLift, 5, 1, C.sockShade);
+    pxRound(2 + rightLegSwing, 14 - rightLegLift, 9, 6, C.outWood, 1.5);
+    pxRound(3 + rightLegSwing, 15 - rightLegLift, 7, 4, C.boot, 1);
+  };
+
+  if (leftLegSwing < rightLegSwing) {
+    drawLeftLeg();
+    drawRightLeg();
+  } else {
+    drawRightLeg();
+    drawLeftLeg();
+  }
+
+  /* Shirt outline in light brown */
+  pxRound(-10.5, -14.5, 21, 17, C.shirtOutLightBrown, 3);
+  pxRound(-10, -14, 20, 16, C.shirtWhite, 3);
+
+  const beat = 1 + Math.max(0, Math.sin(t * 0.12)) * 0.25;
+  ctx.save();
+  /* Heart a little lower on the shirt */
+  ctx.translate(0, -7.5 + heartOffsetY);
+  ctx.scale(beat, beat);
+  px(-2, -1, 2, 2, C.featherRed);
+  px(0, -1, 2, 2, C.featherRed);
+  px(-2, 0, 4, 1, C.featherRed);
+  px(-1, 1, 2, 1, C.featherRed);
+  ctx.restore();
+
+  pxRound(-10.5, -4.5, 21, 12, C.outWood, 2.5);
+  pxRound(-10, -4, 20, 11, C.lederhosenMid, 2);
+  px(-9, -4, 18, 2, C.lederhosenHi);
+  px(-2, 1, 4, 6, C.lederhosenDark);
+  px(-8, -14, 3, 10, C.lederhosenMid);
+  px(5, -14, 3, 10, C.lederhosenMid);
+  pxRound(-7, -2, 3, 4, C.outWood, 1);
+  px(-6, -1, 2, 2, C.goldHi);
+  pxRound(4, -2, 3, 4, C.outWood, 1);
+  px(5, -1, 2, 2, C.goldHi);
+
+  /* Woodsman head: thinner outline + skin-toned head */
+  pxRound(-9.5, -30.5, 19, 16, C.outWarm, 5);
+  pxRound(-9, -30, 18, 15, C.skin, 5);
+  px(-7, -29, 14, 3, C.skinHi);
+
+  /* Hat brim connected to crown */
+  pxRound(-11.5, -30.8, 23, 2.4, C.out, 1);
+  px(-11, -30.3, 22, 1.4, C.bavarianHatHi);
+  pxRound(-7.5, -35.2, 15, 5.2, C.out, 1.5);
+  pxRound(-7, -34.8, 14, 4.4, C.bavarianHat, 2);
+  px(-7, -31.8, 14, 1.2, C.bavarianHatHi);
+  px(-7, -32.2, 14, 1, C.featherRed);
+  pxTriangle(5, -35, 11, -42, 9, -34, C.featherRed);
+
+  let lookX = 1;
+  let lookY = 0;
+  if (lookAtPos) {
+    const headWorldX = wx;
+    const headWorldY = wy - 25 * fixedScale;
+    const dxWorld = (lookAtPos.x - headWorldX) * facing;
+    const dyWorld = lookAtPos.y - headWorldY;
+    lookX = Math.max(-1, Math.min(1, Math.round(dxWorld / 38)));
+    lookY = Math.max(-1, Math.min(1, Math.round(dyWorld / 38)));
+  } else if (lookDirection !== null) {
+    lookX = lookDirection * facing;
+  } else if (pose === "ponder") {
+    lookX = Math.round(Math.sin(t * 0.07) * 0.5);
+  }
+
+  /* Eyebrows raised at middle of forehead (not arched) */
+  const drawRaisedBrow = (bx, by) => {
+    /* Flat-ish raised brow: slightly higher in the middle, ends only a touch lower */
+    const midY = by - 1.0;
+    const endY = by - 0.2;
+    const x0 = bx;
+    const x1 = bx + 2;
+    const x2 = bx + 4;
+    ctx.strokeStyle = C.beardDark;
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.moveTo(x0, endY);
+    ctx.lineTo(x1, midY);
+    ctx.lineTo(x2, endY);
+    ctx.stroke();
+    ctx.strokeStyle = C.beardHi;
+    ctx.lineWidth = 0.65;
+    ctx.beginPath();
+    ctx.moveTo(x0, endY - 0.25);
+    ctx.lineTo(x1, midY - 0.25);
+    ctx.lineTo(x2, endY - 0.25);
+    ctx.stroke();
+  };
+
+  const browBaseY = pose === "stumble" ? -29.0 : -28.0;
+  drawRaisedBrow(-7 + lookX, browBaseY);
+  drawRaisedBrow(2 + lookX, browBaseY);
+
+  if (blankStareYellowRedEyes) {
+    px(-7 + lookX, -26 + lookY, 4, 4, "#ffe047");
+    px(-6 + lookX, -25 + lookY, 2, 2, "#e01e37");
+    px(3 + lookX, -26 + lookY, 4, 4, "#ffe047");
+    px(4 + lookX, -25 + lookY, 2, 2, "#e01e37");
+  } else {
+    px(-7 + lookX, -26 + lookY, 4, 4, C.white);
+    px(-6 + lookX, -25 + lookY, 2, 2, C.pupilBlue);
+    px(3 + lookX, -26 + lookY, 4, 4, C.white);
+    px(4 + lookX, -25 + lookY, 2, 2, C.pupilBlue);
+  }
+
+  pxRound(-9, -20, 18, 8, C.beardDark, 3);
+  pxRound(-8, -19, 16, 6, C.beardGrey, 2);
+  px(-7, -19, 3, 4, C.beardHi);
+  px(4, -19, 3, 4, C.beardHi);
+  px(-3, -14, 6, 2, C.beardDark);
+
+  pxRound(-6, -19.5, 12, 2.5, C.beardDark, 1);
+  pxRound(-5, -19, 10, 1.5, C.beardHi, 1);
+
+  /* Smaller open mouth all black, no pink tongue */
+  pxRound(-1.0, -17.0, 2.0, 2.0, C.silBlack, 0.9);
+  pxRound(-0.5, -16.6, 1.0, 1.2, C.silBlack, 0.6);
+
+  /* Darker pink nose — no outline, no shadow */
+  const noseX = -1 + Math.round(lookX * 0.5);
+  pxRound(noseX, -23.4, 3, 2.4, C.pinkNoseDark, 1);
+  px(noseX + 1, -23.0, 1, 1, C.pinkNose);
+
+  /* Thinner arm outlines + skin-toned hands */
+  const drawThickDownArm = (ax, ay, swingX = 0) => {
+    pxRound(ax + 0.4 + swingX, ay, 6.2, 12.5, C.shirtOutLightBrown, 1.5);
+    pxRound(ax + 1 + swingX, ay + 1, 5, 10.5, C.shirtWhite, 1.5);
+    pxRound(ax + 0.4 + swingX, ay + 10, 5.2, 3.5, C.outWarm, 1);
+    pxRound(ax + 1 + swingX, ay + 11, 4, 2, C.skin, 1);
+  };
+
+  const drawLanternHoldingArm = (sideSign, liftU = 0) => {
+    const outLen = 13;
+    const raiseLiftY = Math.round(liftU * 16);
+    if (liftU > 0.35) {
+      const armX = sideSign > 0 ? 10 : -17;
+      const armTopY = -13 - raiseLiftY;
+      const armH = 13 + Math.round(raiseLiftY * 0.5);
+      pxRound(armX + 0.4, armTopY, 6.2, armH, C.shirtOutLightBrown, 1.5);
+      pxRound(armX + 1, armTopY + 1, 5, armH - 2, C.shirtWhite, 1.5);
+      pxRound(armX + 0.4, armTopY - 3, 5.2, 4.5, C.outWarm, 1.5);
+      pxRound(armX + 1, armTopY - 2, 4, 3, C.skin, 1);
+      return {
+        localX: armX + 3,
+        localY: armTopY - 1
+      };
+    } else if (sideSign > 0) {
+      pxRound(10, -12.6, outLen, 6.2, C.shirtOutLightBrown, 1.5);
+      pxRound(11, -12, outLen - 2, 5, C.shirtWhite, 1.5);
+      const handX = 10 + outLen - 1;
+      pxRound(handX, -12.6, 4.5, 5.2, C.outWarm, 1.5);
+      pxRound(handX + 1, -12, 3, 4, C.skin, 1);
+      return { localX: handX + 2, localY: 5 };
+    } else {
+      pxRound(-10 - outLen, -12.6, outLen, 6.2, C.shirtOutLightBrown, 1.5);
+      pxRound(-9 - outLen, -12, outLen - 2, 5, C.shirtWhite, 1.5);
+      const handX = -10 - outLen - 4;
+      pxRound(handX, -12.6, 4.5, 5.2, C.outWarm, 1.5);
+      pxRound(handX + 1, -12, 3, 4, C.skin, 1);
+      return { localX: handX + 2, localY: 5 };
+    }
+  };
+
+  const lanternOnRightInWorld = lanternSide === "right";
+  const localLanternSide = facing > 0
+    ? (lanternOnRightInWorld ? 1 : -1)
+    : (lanternOnRightInWorld ? -1 : 1);
+
+  let lanternWorldX = wx;
+  let lanternWorldY = wy;
+
+  if (!armsDown && holdLantern) {
+    if (localLanternSide < 0) {
+      const hPos = drawLanternHoldingArm(-1, raiseLanternProgress);
+      drawThickDownArm(9, -13, -armCounterSwing);
+      lanternWorldX = Math.round(wx + hPos.localX * facing * fixedScale);
+      lanternWorldY = Math.round(wy + (hPos.localY + bob) * fixedScale);
+    } else {
+      drawThickDownArm(-16, -13, armCounterSwing);
+      const hPos = drawLanternHoldingArm(1, raiseLanternProgress);
+      lanternWorldX = Math.round(wx + hPos.localX * facing * fixedScale);
+      lanternWorldY = Math.round(wy + (hPos.localY + bob) * fixedScale);
+    }
+  } else {
+    drawThickDownArm(-16, -13, armCounterSwing);
+    drawThickDownArm(9, -13, -armCounterSwing);
+  }
+
+  ctx.restore();
+
+  if (holdLantern && !armsDown) {
+    drawLantern(lanternWorldX, lanternWorldY, t);
+  }
+}
+
+/* ---------- PURPLE GOBLIN CHILDREN (DARK PURPLE OUTLINES, THINNER OUTLINES, BROWN SLEEVES) ---------- */
+function drawGoblinChild(x, baselineY, t, idx = 0, mode = "bavarian", scale = 1.68, opts = {}) {
+  const {
+    heaving = false,
+    forcedFacing = null,
+    diaperDroop = false,
+    seatedAtTable = false,
+    seatLift = 0,
+    buttonsAboveTable = false,
+    tiltRad = 0,
+    walking = false,
+    lookAtPos = null,
+    subtleQuiver = false
+  } = opts;
+
+  const effScale = scale * 1.15;
+  const deterministicTilt = tiltRad !== 0
+    ? tiltRad
+    : ((((idx * 37 + 13) % 11) - 5) * 0.016);
+
+  ctx.save();
+  const footY = Math.round(baselineY);
+
+  const walkCycle = walking ? t * 0.28 + idx * 1.25 : 0;
+  const strideSin = Math.sin(walkCycle);
+  const strideCos = Math.cos(walkCycle);
+  const leftLegSwing = walking ? Math.round(strideSin * 1.7) : 0;
+  const rightLegSwing = walking ? Math.round(-strideSin * 1.7) : 0;
+  const leftLegLift = walking ? Math.round(Math.max(0, strideCos) * 1.6) : 0;
+  const rightLegLift = walking ? Math.round(Math.max(0, -strideCos) * 1.6) : 0;
+  const armCounterSwing = walking ? Math.round(-strideSin * 1.2) : 0;
+
+  const eatCycle = mode === "eating" ? Math.sin(t * 0.22 + idx * 1.15) : 0;
+  const eatDipY = mode === "eating" ? Math.round(Math.max(0, eatCycle) * 2.2) : 0;
+  const eatTilt = mode === "eating" ? Math.max(0, eatCycle) * 0.08 : 0;
+
+  const hop = walking
+    ? -Math.round(Math.abs(strideCos) * 1.0)
+    : mode === "wild"
+      ? -Math.round(Math.abs(Math.sin(t * 0.08 + idx * 1.1)) * 1.4)
+      : mode === "eating"
+        ? eatDipY
+        : mode === "peaceful" || seatedAtTable
+          ? 0
+          : -Math.round(Math.abs(Math.sin(t * 0.06 + idx * 0.9)) * 0.6);
+
+  const quiverX = subtleQuiver ? Math.sin(t * 0.58 + idx * 2.1) * 0.7 : 0;
+  const quiverY = subtleQuiver ? Math.cos(t * 0.5 + idx * 1.7) * 0.45 : 0;
+
+  const shudderX = heaving ? Math.round(Math.sin(t * 0.22 + idx * 1.7) * 0.8) : 0;
+  const heaveLift = heaving ? -Math.round(Math.max(0, Math.sin(t * 0.18 + idx)) * 0.8) : 0;
+  const facing = forcedFacing !== null
+    ? forcedFacing
+    : mode === "wild"
+      ? (Math.sin(t * 0.03 + idx) >= 0 ? 1 : -1)
+      : 1;
+
+  const bellyLocalOffset = buttonsAboveTable ? -11 : -10;
+  const seatedAnchorY = Math.round(getCabinTableTopSurfaceY() - bellyLocalOffset * effScale - 5 + hop);
+  const worldAnchorY = seatedAtTable
+    ? seatedAnchorY
+    : Math.round(footY + hop + heaveLift - seatLift + quiverY);
+
+  const gxWorld = Math.round(x + quiverX) + shudderX;
+  ctx.translate(gxWorld, worldAnchorY);
+  if (deterministicTilt !== 0 || eatTilt !== 0) {
+    ctx.rotate(deterministicTilt + eatTilt);
+  }
+  ctx.scale(facing * effScale, effScale);
+
+  /* Ears with dark purple outline */
+  pxTriangle(-8, -20, -15, -23, -7, -16, C.goblinPurpleOutline);
+  pxTriangle(-8, -19, -13, -21, -7, -17, C.goblinEar);
+  pxTriangle(8, -20, 15, -23, 7, -16, C.goblinPurpleOutline);
+  pxTriangle(8, -19, 13, -21, 7, -17, C.goblinEar);
+
+  /* Legs with thinner dark purple outline */
+  const drawLeftGobLeg = () => {
+    pxRound(-5.6 + leftLegSwing, -6 - leftLegLift, 3.2, 6, C.goblinPurpleOutline, 1);
+    px(-5 + leftLegSwing, -5 - leftLegLift, 2, 5, C.goblinPurpleMid);
+  };
+  const drawRightGobLeg = () => {
+    pxRound(2.4 + rightLegSwing, -6 - rightLegLift, 3.2, 6, C.goblinPurpleOutline, 1);
+    px(3 + rightLegSwing, -5 - rightLegLift, 2, 5, C.goblinPurpleMid);
+  };
+  if (leftLegSwing < rightLegSwing) {
+    drawLeftGobLeg();
+    drawRightGobLeg();
+  } else {
+    drawRightGobLeg();
+    drawLeftGobLeg();
+  }
+
+  if (mode === "diaper") {
+    pxRound(-6.6, -13.6, 13.2, 4.2, C.goblinPurpleOutline, 1.5);
+    pxRound(-6, -13, 12, 4, C.goblinPurpleMid, 1);
+    if (diaperDroop) {
+      pxRound(-6.6, -9.6, 13.2, 2.5, C.goblinPurpleOutline, 1);
+      pxRound(-6, -10, 12, 2, C.diaperWhite, 1);
+      pxRound(-5.6, -7.6, 11.2, 3.2, C.goblinPurpleOutline, 2);
+      pxRound(-5, -8, 10, 3, C.diaperWhite, 2);
+      pxRound(-3, -6, 6, 2, C.diaperShade, 1);
+      px(-4, -9, 2, 1, C.diaperShade);
+      px(2, -9, 2, 1, C.diaperShade);
+    } else {
+      pxRound(-6.6, -8.6, 13.2, 3.2, C.goblinPurpleOutline, 1);
+      pxRound(-6, -9, 12, 3, C.diaperWhite, 1);
+      px(-5, -8, 2, 1, C.diaperShade);
+      px(3, -8, 2, 1, C.diaperShade);
+    }
+  } else {
+    /* Purple torso (no shirt) + lederhosen */
+    pxRound(-6.6, -13.6, 13.2, 8.2, C.goblinPurpleOutline, 1.5);
+    pxRound(-6, -13, 12, 4, C.goblinPurpleMid, 1);
+    px(-5, -12, 10, 2, C.goblinPurpleHi);
+    pxRound(-6.6, -10.6, 13.2, 5.2, C.outWood, 1.5);
+    pxRound(-6, -10, 12, 4, C.lederhosenMid, 1);
+    px(-5, -13, 2, 4, C.lederhosenDark);
+    px(3, -13, 2, 4, C.lederhosenDark);
+    px(-4, -9, 2, 2, C.goldHi);
+    px(2, -9, 2, 2, C.goldHi);
+  }
+
+  /* Goblin sleeves: purple arms connected to torso shoulders */
+  const eatSpoonLift = mode === "eating" ? Math.round(Math.max(0, -eatCycle) * 3) : 0;
+  pxRound(-8.2 + armCounterSwing, -13.2 - eatSpoonLift, 3.0, 5.6, C.goblinPurpleOutline, 1);
+  px(-7.6 + armCounterSwing, -12.6 - eatSpoonLift, 1.8, 4.4, C.goblinPurpleMid);
+  pxRound(-6.8 + armCounterSwing, -13.0 - eatSpoonLift, 1.6, 2.2, C.goblinPurpleMid, 1);
+  pxRound(5.2 - armCounterSwing, -13.2 - eatSpoonLift, 3.0, 5.6, C.goblinPurpleOutline, 1);
+  px(5.8 - armCounterSwing, -12.6 - eatSpoonLift, 1.8, 4.4, C.goblinPurpleMid);
+  pxRound(5.2 - armCounterSwing, -13.0 - eatSpoonLift, 1.6, 2.2, C.goblinPurpleMid, 1);
+
+  /* Head with thinner dark purple outline */
+  pxRound(-7.5, -24.5, 15, 12, C.goblinPurpleOutline, 4.5);
+  pxRound(-7, -24, 14, 11, C.goblinPurpleMid, 4);
+  px(-5, -23, 10, 2, C.goblinPurpleHi);
+  px(-1, -18, 2, 2, C.goblinPurpleDark);
+
+  if (mode !== "diaper") {
+    /* Hat connects to brim */
+    pxRound(-7.5, -24.5, 15, 1.8, C.goblinPurpleOutline, 1);
+    pxRound(-7, -27.2, 14, 3.2, C.bavarianHat, 1.5);
+    pxRound(-5, -28.2, 10, 2.2, C.bavarianHatHi, 1);
+    px(3, -28.5, 2, 2, C.featherRed);
+  }
+
+  let pupilOffX = 1;
+  let pupilOffY = 1;
+  if (lookAtPos) {
+    const headY = worldAnchorY - 20 * effScale;
+    const dx = (lookAtPos.x - gxWorld) * facing;
+    const dy = lookAtPos.y - headY;
+    pupilOffX = dx > 14 ? 1 : (dx < -14 ? 0 : 1);
+    pupilOffY = dy < -16 ? 0 : 1;
+  }
+
+  px(-5, -21, 3, 3, "#ffe047");
+  px(-5 + pupilOffX, -21 + pupilOffY, 2, 2, "#e01e37");
+  px(2, -21, 3, 3, "#ffe047");
+  px(2 + pupilOffX, -21 + pupilOffY, 2, 2, "#e01e37");
+
+  if (mode === "wild" || heaving) {
+    pxRound(-4, -16, 8, 3, C.goblinPurpleOutline, 1);
+    px(-3, -15, 2, 1, C.white);
+    px(1, -15, 2, 1, C.white);
+  } else if (mode === "eating") {
+    const chewOpen = eatCycle > 0.15 ? 3 : 2;
+    pxRound(-3, -16, 6, chewOpen, C.goblinPurpleOutline, 1);
+    px(-2, -15, 4, 1, "#ff9aa6");
+  } else {
+    px(-2, -16, 4, 1, C.goblinPurpleOutline);
+  }
+
+  /* Faster vomit ejection with no upward/inward sucking retraction */
+  if (heaving) {
+    const cyclePeriod = 34;
+    const localPhase = ((t * 1.45 + idx * 11) % cyclePeriod) / cyclePeriod;
+    if (localPhase < 0.72) {
+      const pourU = smoothstep(Math.min(1, localPhase / 0.24));
+      const fadeU = localPhase > 0.52 ? clamp01((localPhase - 0.52) / 0.20) : 0;
+      const floorDropY = 16;
+      const lengthOffsets = [0, 3.2, 1.5];
+      const prongOffsetsX = [-3, 0, 3];
+
+      for (let pr = 0; pr < prongOffsetsX.length; pr++) {
+        const px0 = prongOffsetsX[pr] - 1;
+        const maxLen = floorDropY + lengthOffsets[pr];
+        const curLen = Math.max(4, Math.round(maxLen * pourU));
+        const startY = -15 + Math.round(fadeU * 5);
+        const drawLen = Math.max(2, curLen - Math.round(fadeU * 5));
+
+        pxRound(px0 - 1, startY, 5, drawLen + 1, C.pukeDark, 1);
+        pxRound(px0, startY, 3, drawLen, C.pukeGreen, 1);
+        px(px0 + 1, startY, 1, Math.max(2, drawLen - 1), "#b4e356");
+
+        if (curLen >= floorDropY - 1) {
+          pxRound(px0 - 2, -15 + curLen - 1, 7, 3, C.pukeDark, 1);
+          pxRound(px0 - 1, -15 + curLen - 1, 5, 2, C.pukeGreen, 1);
+        }
+      }
+    }
+  }
+
+  ctx.restore();
+}
+
+function drawGoblinLine(startX, endX, baselineY, t, mode = "bavarian", scale = 1.62, opts = {}) {
+  const count = 6;
+  for (let i = 0; i < count; i++) {
+    const u = count > 1 ? i / (count - 1) : 0.5;
+    const gx = lerp(startX, endX, u);
+    drawGoblinChild(gx, baselineY, t, i, mode, scale, opts);
+  }
+}
+
+function getTableSeatedGoblinsLayout() {
+  const lPos = getCabinTableLanternPos();
+  const tableLeft = CABIN_TABLE_X + 2;
+  const tableRight = CABIN_TABLE_X + CABIN_TABLE_W * CABIN_TABLE_SCALE - 2;
+  const leftEnd = Math.min(tableRight - 10, lPos.x - 22);
+  const rightStart = Math.max(tableLeft + 10, lPos.x + 22);
+  const seats = [];
+
+  for (let i = 0; i < 3; i++) {
+    const u = i / 2;
+    seats.push({ x: lerp(tableLeft, leftEnd, u), facing: 1 });
+  }
+  for (let i = 3; i < 6; i++) {
+    const u = (i - 3) / 2;
+    seats.push({ x: lerp(rightStart, tableRight, u), facing: -1 });
+  }
+  return seats;
+}
+
+function drawGoblinsSplitAroundTableLantern(t, mode = "eating", scale = 1.36, opts = {}) {
+  const seats = getTableSeatedGoblinsLayout();
+  for (let i = 0; i < seats.length; i++) {
+    drawGoblinChild(seats[i].x, CABIN_CHAR_BASE_Y, t, i, mode, scale, {
+      seatedAtTable: true,
+      forcedFacing: seats[i].facing,
+      ...opts
+    });
+  }
+}
+
+/* Slightly right so the full goblin+woodsman ring reads centered under the lantern */
+const CLOCK_RING_CX = 183;
+const CLOCK_RING_CY = 205;
+const CLOCK_RING_RX = 78;
+const CLOCK_RING_RY = 40;
+
+function getClockCircleSlot(centerX, centerY, clockHour, rx = CLOCK_RING_RX, ry = CLOCK_RING_RY) {
+  const angleRad = ((clockHour % 12) / 12) * Math.PI * 2 - Math.PI / 2;
+  let sx = centerX + Math.cos(angleRad) * rx;
+  let sy = centerY + Math.sin(angleRad) * ry;
+  /* Lift 6:00 up to share baseline with 7:00; lift 5:00 up to share baseline with 8:00 */
+  if (Math.abs(clockHour - 6) < 0.01) {
+    const seven = getClockCircleSlotRaw(centerX, centerY, 7, rx, ry);
+    sy = seven.y;
+  } else if (Math.abs(clockHour - 5) < 0.01) {
+    const eight = getClockCircleSlotRaw(centerX, centerY, 8, rx, ry);
+    sy = eight.y;
+  }
+  return { x: sx, y: sy, angleRad };
+}
+
+function getClockCircleSlotRaw(centerX, centerY, clockHour, rx = CLOCK_RING_RX, ry = CLOCK_RING_RY) {
+  const angleRad = ((clockHour % 12) / 12) * Math.PI * 2 - Math.PI / 2;
+  return {
+    x: centerX + Math.cos(angleRad) * rx,
+    y: centerY + Math.sin(angleRad) * ry,
+    angleRad
+  };
+}
+
+function drawGoblinClockPositions5to10(centerX, centerY, t, mode = "peaceful", scale = 1.38, lookAtPos = null) {
+  const clockHours = [10, 9, 8, 7, 6, 5];
+  for (let i = 0; i < clockHours.length; i++) {
+    const hr = clockHours[i];
+    const slot = getClockCircleSlot(centerX, centerY, hr, CLOCK_RING_RX, CLOCK_RING_RY);
+    const faceDir = slot.x <= centerX + 4 ? 1 : -1;
+    drawGoblinChild(slot.x, slot.y, t, i, mode, scale, {
+      forcedFacing: faceDir,
+      lookAtPos
+    });
+  }
+}
+
+/* ---------- NINE SCENES ---------- */
+const VIGNETTES = [
+  /* Scene 1 */
+  (t) => {
+    const manX = 248;
+    drawNightForestBackdrop(t, false, 0);
+    drawBrambleBorder();
+    drawBottomBramblesBehindCharacters();
+    drawGoblinLine(18, 192, STAND_BASE_Y, t, "bavarian", 1.56, { subtleQuiver: true });
+    drawWoodsman(manX, STAND_BASE_Y, t, "stand", 1, WOODSMAN_SCALE, {
+      holdLantern: true,
+      lanternSide: "right"
+    });
+    pxRound(22, 10, 276, 24, C.out, 4);
+    pxRound(24, 12, 272, 20, "#292038", 3);
+    text("THE WOODSMAN AND THE GOBLINS", W / 2, 25, 11, C.goldHi, "center");
+  },
+
+  /* Scene 2 */
+  (t, p) => {
+    const manX = 104;
+    const stumblePose = p > 0.25 && p < 0.65 ? "stumble" : "ponder";
+    drawNightForestBackdrop(t, false, 0);
+    drawBrambleBorder();
+    drawBottomBramblesBehindCharacters();
+    drawWoodsman(manX, STAND_BASE_Y, t, stumblePose, 1, WOODSMAN_SCALE, {
+      holdLantern: true,
+      lanternSide: "right"
+    });
+
+    const nestX = 204;
+    const nestY = GROUND_Y + 16;
+    drawBrambleNestBack(nestX, nestY, 64, 26);
+
+    const eggSpecs = [
+      [168, GROUND_Y + 10, -0.18],
+      [191, GROUND_Y + 12, 0.22],
+      [215, GROUND_Y + 10, -0.14],
+      [238, GROUND_Y + 13, 0.26],
+      [186, GROUND_Y + 22, 0.16],
+      [220, GROUND_Y + 22, -0.22]
+    ];
+    for (let i = 0; i < eggSpecs.length; i++) {
+      drawPurpleEgg(eggSpecs[i][0], eggSpecs[i][1], t, i, false, {
+        scale: 1.42,
+        tiltRad: eggSpecs[i][2]
+      });
+    }
+
+    drawBrambleNestFront(nestX, nestY, 64, 26);
+  },
+
+  /* Scene 3 */
+  (t, p) => {
+    const manX = 114;
+    const hatched = p >= 0.45;
+
+    drawCabinBackdrop(t, {
+      flipped: true,
+      messLevel: 0,
+      showStink: false
+    });
+
+    drawWoodsman(manX, CABIN_CHAR_BASE_Y, t, "ponder", 1, WOODSMAN_SCALE, {
+      holdLantern: false,
+      armsDown: true,
+      lookDirection: 1
+    });
+
+    const forestEggSpecs = [
+      [168, GROUND_Y + 10, -0.18],
+      [191, GROUND_Y + 12, 0.22],
+      [215, GROUND_Y + 10, -0.14],
+      [238, GROUND_Y + 13, 0.26],
+      [186, GROUND_Y + 22, 0.16],
+      [220, GROUND_Y + 22, -0.22]
+    ];
+
+    const popLift = hatched ? -Math.round(smoothstep((p - 0.45) * 3.5) * 2) : 0;
+
+    if (!hatched) {
+      for (let i = 0; i < forestEggSpecs.length; i++) {
+        drawPurpleEgg(forestEggSpecs[i][0], forestEggSpecs[i][1], t, i, false, {
+          scale: 1.42,
+          tiltRad: forestEggSpecs[i][2]
+        });
+      }
+    } else {
+      for (let i = 0; i < forestEggSpecs.length; i++) {
+        drawGoblinChild(forestEggSpecs[i][0], forestEggSpecs[i][1] + popLift, t, i, "diaper", 1.32, {
+          diaperDroop: true,
+          forcedFacing: -1,
+          tiltRad: forestEggSpecs[i][2] * 0.45
+        });
+      }
+    }
+
+    drawCabinTableWithFood(CABIN_TABLE_X, CABIN_TABLE_Y, {
+      scale: CABIN_TABLE_SCALE,
+      hasFood: false,
+      hasLantern: true,
+      noLanternDance: true,
+      t
+    });
+  },
+
+  /* Scene 4 */
+  (t) => {
+    const manX = 282;
+
+    drawCabinBackdrop(t, {
+      flipped: true,
+      messLevel: 0,
+      showStink: false
+    });
+
+    drawGoblinsSplitAroundTableLantern(t, "eating", 1.36, {
+      buttonsAboveTable: true
+    });
+
+    drawCabinTableWithFood(CABIN_TABLE_X, CABIN_TABLE_Y, {
+      scale: CABIN_TABLE_SCALE,
+      hasFood: false,
+      hasLantern: true,
+      noLanternDance: true,
+      t,
+      bowlsCount: 6
+    });
+
+    drawWoodsman(manX, CABIN_CHAR_BASE_Y, t, "peaceful", -1, WOODSMAN_SCALE, {
+      holdLantern: false,
+      heartOffsetY: 2.2
+    });
+
+    /* Hearts float around the cabin with love, some drifting down near the goblin children */
+    const heartSpots = [
+      [42, 120, 0.0], [92, 92, 0.9], [146, 110, 1.7],
+      [198, 84, 2.5], [248, 128, 3.3], [286, 102, 4.1],
+      [122, 68, 5.0], [228, 62, 5.7], [70, 140, 6.4], [260, 145, 7.1],
+      /* Extra hearts starting above the seated goblins and floating down close to them */
+      [55, 155, 0.3], [95, 150, 1.1], [135, 158, 2.0],
+      [175, 152, 2.8], [215, 156, 3.6], [250, 150, 4.5]
+    ];
+    for (let h = 0; h < heartSpots.length; h++) {
+      const [hx0, hy0, ph] = heartSpots[h];
+      const drift = (t * 0.11 + ph * 12) % 42;
+      const sway = Math.sin(t * 0.07 + ph * 1.7) * 14;
+      const bob = Math.cos(t * 0.09 + ph * 1.3) * 8;
+      const hx = hx0 + sway;
+      const hy = hy0 - drift + bob;
+      const pulse = 0.85 + 0.15 * Math.sin(t * 0.16 + ph);
+      const alpha = Math.max(0.22, (1 - drift / 48) * pulse);
+      const sz = 15 + Math.round(4 * Math.sin(t * 0.12 + ph));
+      emojiText("❤️", hx, hy, sz, alpha);
+    }
+  },
+
+  /* Scene 5 */
+  (t, p) => {
+    const manX = 282;
+    const seats = getTableSeatedGoblinsLayout();
+    const effScale = 1.36 * 1.15;
+    const seatedFootY = Math.round(getCabinTableTopSurfaceY() - (-10) * effScale - 5);
+
+    const pukeGlobs = [
+      { x: 96, y: CABIN_CHAR_BASE_Y + 3 },
+      { x: 103, y: CABIN_CHAR_BASE_Y + 5 },
+      { x: 142, y: CABIN_CHAR_BASE_Y + 4 },
+      { x: 149, y: CABIN_CHAR_BASE_Y + 6 },
+      { x: 186, y: CABIN_CHAR_BASE_Y + 3 },
+      { x: 193, y: CABIN_CHAR_BASE_Y + 5 },
+      { x: 224, y: CABIN_CHAR_BASE_Y + 4 }
+    ];
+
+    const cabinTargets = [
+      { roamX: 30, roamSpan: 11, phase: 0.0, delay: 0.00 },
+      { roamX: 66, roamSpan: 12, phase: 1.0, delay: 0.05 },
+      { roamX: 104, roamSpan: 13, phase: 2.0, delay: 0.10 },
+      { roamX: 152, roamSpan: 13, phase: 3.1, delay: 0.04 },
+      { roamX: 192, roamSpan: 12, phase: 4.2, delay: 0.09 },
+      { roamX: 234, roamSpan: 11, phase: 5.3, delay: 0.14 }
+    ];
+
+    /* Restored: most drop at roam X after spreading.
+     Only 2nd-from-left (i=1) drops when just to the right of the left table leg. */
+    const poopLandY = [252, 258, 254, 256, 250, 260];
+    const poopDropX = [30, 81, 104, 152, 192, 234];
+    const poopEmojis = [];
+    for (let i = 0; i < 6; i++) {
+      const ct = cabinTargets[i];
+      const localP = clamp01((p - ct.delay) / 0.36);
+      const walkOutU = smoothstep(Math.max(0, (localP - 0.35) / 0.65));
+      /* i=1 earlier (at right-of-left-leg); all others after full spread */
+      const dropStart = (i === 1) ? 0.12 : 0.5;
+      if (walkOutU <= dropStart) continue;
+      const dropU = clamp01((walkOutU - dropStart) / 0.35);
+      const dropX = poopDropX[i];
+      const startY = CABIN_CHAR_BASE_Y - 6;
+      const landY = poopLandY[i];
+      const ease = dropU * dropU;
+      poopEmojis.push({
+        x: dropX,
+        y: Math.round(lerp(startY, landY, ease)),
+        alpha: Math.min(0.98, dropU * 1.4)
+      });
+    }
+
+    drawCabinBackdrop(t, {
+      flipped: true,
+      messLevel: 0,
+      showStink: true,
+      pukeGlobs: [],
+      poopEmojis
+    });
+
+    for (let i = 0; i < 6; i++) {
+      const ct = cabinTargets[i];
+      const localP = clamp01((p - ct.delay) / 0.36);
+      const stepDownU = smoothstep(Math.min(1, localP / 0.35));
+      const walkOutU = smoothstep(Math.max(0, (localP - 0.35) / 0.65));
+      const hopArc = Math.sin(stepDownU * Math.PI) * 5;
+
+      const curBaselineY = lerp(seatedFootY, CABIN_CHAR_BASE_Y, stepDownU) - hopArc;
+      const slowDrift = Math.sin(t * 0.03 + ct.phase) * ct.roamSpan * walkOutU;
+      const gx = lerp(seats[i].x, ct.roamX, walkOutU) + slowDrift;
+      const faceDir = walkOutU < 0.95
+        ? (ct.roamX >= seats[i].x ? 1 : -1)
+        : (Math.cos(t * 0.03 + ct.phase) >= 0 ? 1 : -1);
+
+      drawGoblinChild(gx, curBaselineY, t, i, "wild", 1.36, {
+        seatedAtTable: localP < 0.02,
+        heaving: localP > 0.55,
+        walking: localP > 0.12,
+        forcedFacing: localP < 0.05 ? seats[i].facing : faceDir
+      });
+    }
+
+    drawCabinTableWithFood(CABIN_TABLE_X, CABIN_TABLE_Y, {
+      scale: CABIN_TABLE_SCALE,
+      hasFood: false,
+      hasLantern: true,
+      t,
+      bowlsCount: 6
+    });
+
+    drawWoodsman(manX, CABIN_CHAR_BASE_Y, t, "stumble", -1, WOODSMAN_SCALE, {
+      holdLantern: false
+    });
+  },
+
+  /* Scene 6 */
+  (t, p) => {
+    const manX = 282;
+    const seats = getTableSeatedGoblinsLayout();
+    const effScale = 1.36 * 1.15;
+    const seatedFootY = Math.round(getCabinTableTopSurfaceY() - (-10) * effScale - 5);
+    const lanternPos = getCabinTableLanternPos();
+
+    const pukeGlobs = [
+      { x: 96, y: CABIN_CHAR_BASE_Y + 3 },
+      { x: 103, y: CABIN_CHAR_BASE_Y + 5 },
+      { x: 142, y: CABIN_CHAR_BASE_Y + 4 },
+      { x: 149, y: CABIN_CHAR_BASE_Y + 6 },
+      { x: 186, y: CABIN_CHAR_BASE_Y + 3 },
+      { x: 193, y: CABIN_CHAR_BASE_Y + 5 },
+      { x: 224, y: CABIN_CHAR_BASE_Y + 4 }
+    ];
+
+    /* Settled landings at the spread-out roam positions from scene 5 */
+    const startSpots = [26, 62, 98, 154, 194, 232];
+    /* Settled positions matching scene 5 (2nd-from-left at x=81, right of left table leg) */
+    const poopEmojis = [
+      { x: 30, y: 252, alpha: 0.98 },
+      { x: 81, y: 258, alpha: 0.98 },
+      { x: 104, y: 254, alpha: 0.98 },
+      { x: 152, y: 256, alpha: 0.98 },
+      { x: 192, y: 250, alpha: 0.98 },
+      { x: 234, y: 260, alpha: 0.98 }
+    ];
+
+    /* Stink fades out at the start of scene 6 */
+    const stinkFade = 1 - smoothstep(clamp01(p / 0.28));
+    drawCabinBackdrop(t, {
+      flipped: true,
+      messLevel: 0,
+      showStink: stinkFade > 0.02,
+      stinkFade,
+      pukeGlobs: [],
+      poopEmojis,
+      faceMessTowardLantern: true,
+      lanternPos
+    });
+    for (let i = 0; i < 6; i++) {
+      const delay = i * 0.04;
+      const localP = clamp01((p - delay) / 0.38);
+      const walkToTableU = smoothstep(Math.min(1, localP / 0.65));
+      const hopOntoSeatU = smoothstep(Math.max(0, (localP - 0.65) / 0.35));
+      const hopArc = Math.sin(hopOntoSeatU * Math.PI) * 5;
+
+      const gx = lerp(startSpots[i], seats[i].x, walkToTableU);
+      const curBaselineY = lerp(CABIN_CHAR_BASE_Y, seatedFootY, hopOntoSeatU) - hopArc;
+      const isSeated = localP >= 0.99;
+      const isWalking = localP < 0.72;
+      const walkDir = seats[i].x >= startSpots[i] ? 1 : -1;
+
+      drawGoblinChild(gx, curBaselineY, t, i, "peaceful", 1.36, {
+        seatedAtTable: isSeated,
+        walking: isWalking,
+        forcedFacing: isSeated ? seats[i].facing : walkDir
+      });
+    }
+
+    drawCabinTableWithFood(CABIN_TABLE_X, CABIN_TABLE_Y, {
+      scale: CABIN_TABLE_SCALE,
+      hasFood: false,
+      hasLantern: true,
+      t,
+      bowlsCount: 6
+    });
+
+    drawWoodsman(manX, CABIN_CHAR_BASE_Y, t, "peaceful", -1, WOODSMAN_SCALE, {
+      holdLantern: false
+    });
+  },
+
+  /* Scene 7 — approach the lantern; circle forms centered under it */
+  (t, p) => {
+    const hookX = LANTERN_HOOK_X;
+    const hookY = LANTERN_HOOK_Y;
+    const ringCY = CLOCK_RING_CY;
+    const baseY = STAND_BASE_Y + 8;
+
+    const walkToHookU = smoothstep(Math.min(1, p / 0.45));
+    const raiseArmU = smoothstep(clamp01((p - 0.45) / 0.22));
+    const lanternHung = p >= 0.67;
+    /* After hanging, step toward the eventual behind-5:00 spot (leads into scene 8) */
+    const stepAsideU = smoothstep(clamp01((p - 0.70) / 0.30));
+    const endAsideX = CLOCK_RING_CX + 48;
+    const manX = lerp(92, hookX - 22, walkToHookU) + stepAsideU * (endAsideX - (hookX - 22));
+    const manWalking = (walkToHookU > 0.02 && walkToHookU < 0.98) || (stepAsideU > 0.02 && stepAsideU < 0.98);
+
+    drawNightForestBackdrop(t, false, 0);
+    drawCenterHangingBranchAndHook(hookX, hookY, FOREST_ROTTEN_TREE_X);
+    drawBrambleBorder();
+    drawBottomBramblesBehindCharacters();
+
+    drawWoodsman(manX, baseY, t, "stand", 1, WOODSMAN_SCALE, {
+      holdLantern: !lanternHung,
+      raiseLanternProgress: lanternHung ? 0 : raiseArmU,
+      armsDown: lanternHung,
+      lanternSide: "right",
+      walking: manWalking
+    });
+
+    if (lanternHung) {
+      drawLantern(hookX, hookY, t);
+    }
+
+    const followU = smoothstep(Math.min(1, p / 0.68));
+    const clockHours = [10, 9, 8, 7, 6, 5];
+    for (let i = 0; i < 6; i++) {
+      const closeTrailStartX = (92 - 18) - i * 18;
+      const slot = getClockCircleSlot(CLOCK_RING_CX, ringCY, clockHours[i], CLOCK_RING_RX, CLOCK_RING_RY);
+      const gx = lerp(closeTrailStartX, slot.x, followU);
+      const gy = lerp(baseY, slot.y, followU);
+      const arrived = followU >= 0.98;
+      drawGoblinChild(gx, gy, t, i, "peaceful", 1.38, {
+        forcedFacing: arrived ? (slot.x <= CLOCK_RING_CX + 4 ? 1 : -1) : 1,
+        walking: !arrived && followU > 0.02,
+        lookAtPos: arrived ? { x: hookX, y: hookY } : null
+      });
+    }
+  },
+
+  /* Scene 8: Branches seize woodsman and place him behind 5:00, ~15px lower, under the lantern circle */
+  (t, p) => {
+    const hookX = LANTERN_HOOK_X;
+    const hookY = LANTERN_HOOK_Y;
+    const ringCY = CLOCK_RING_CY;
+    const baseY = STAND_BASE_Y + 8;
+    const lanternTarget = { x: hookX, y: hookY };
+    /* Behind the 5:00 goblin, same lantern distance as the 10:00 goblin, 15px lower */
+    const slot5 = getClockCircleSlot(CLOCK_RING_CX, ringCY, 5, CLOCK_RING_RX, CLOCK_RING_RY);
+    const slot10 = getClockCircleSlot(CLOCK_RING_CX, ringCY, 10, CLOCK_RING_RX, CLOCK_RING_RY);
+    const dLantern10 = Math.hypot(slot10.x - hookX, slot10.y - hookY);
+    const dir5x = slot5.x - hookX;
+    const dir5y = slot5.y - hookY;
+    const dir5len = Math.hypot(dir5x, dir5y) || 1;
+    const woodsmanTargetX = hookX + (dir5x / dir5len) * dLantern10;
+    const woodsmanTargetY = hookY + (dir5y / dir5len) * dLantern10;
+    const outX = slot5.x - CLOCK_RING_CX;
+    const outY = slot5.y - CLOCK_RING_CY;
+    const outLen = Math.hypot(outX, outY) || 1;
+    const targetManX = woodsmanTargetX + (outX / outLen) * 10;
+    const targetManY = woodsmanTargetY + (outY / outLen) * 6 + 15;
+
+    /* Start from scene 7 end pose (near right of lantern) */
+    const startManX = CLOCK_RING_CX + 48;
+    const swiftU = smoothstep(clamp01(p / 0.45));
+    const shakeEnvelope = Math.sin(clamp01(p / 0.55) * Math.PI);
+    const quickShakeX = Math.sin(t * 0.52) * 5.5 * shakeEnvelope;
+    const quickShakeY = Math.cos(t * 0.44) * 3.0 * shakeEnvelope;
+
+    const manX = lerp(startManX, targetManX, swiftU) + quickShakeX;
+    const manY = lerp(baseY, targetManY, swiftU) + quickShakeY;
+    const turnedAround = p >= 0.35;
+    const facing = turnedAround ? -1 : 1;
+
+    drawNightForestBackdrop(t, true, clamp01(p * 1.6));
+    drawCenterHangingBranchAndHook(hookX, hookY, FOREST_ROTTEN_TREE_X);
+    drawLantern(hookX, hookY, t);
+    drawBrambleBorder();
+    drawBottomBramblesBehindCharacters();
+
+    drawWoodsman(manX, manY, t, "stumble", facing, WOODSMAN_SCALE, {
+      holdLantern: false,
+      armsDown: true,
+      lanternSide: "right",
+      blankStareYellowRedEyes: turnedAround,
+      lookAtPos: turnedAround ? lanternTarget : null
+    });
+    drawLeftAndRightBranchHandsGrabbingWoodsman(FOREST_ROTTEN_TREE_X, t, clamp01(p * 1.8), manX, manY);
+    drawGoblinClockPositions5to10(CLOCK_RING_CX, ringCY, t, "peaceful", 1.38, lanternTarget);
+  },
+
+  /* Scene 9: final circle — scene darkens to lantern only, then the lantern goes out */
+  (t, p) => {
+    const hookX = LANTERN_HOOK_X;
+    const hookY = LANTERN_HOOK_Y;
+    const ringCY = CLOCK_RING_CY;
+    const lanternTarget = { x: hookX, y: hookY };
+    const slot5 = getClockCircleSlot(CLOCK_RING_CX, ringCY, 5, CLOCK_RING_RX, CLOCK_RING_RY);
+    const slot10 = getClockCircleSlot(CLOCK_RING_CX, ringCY, 10, CLOCK_RING_RX, CLOCK_RING_RY);
+    const dLantern10 = Math.hypot(slot10.x - hookX, slot10.y - hookY);
+    const dir5x = slot5.x - hookX;
+    const dir5y = slot5.y - hookY;
+    const dir5len = Math.hypot(dir5x, dir5y) || 1;
+    let manX = hookX + (dir5x / dir5len) * dLantern10;
+    let manY = hookY + (dir5y / dir5len) * dLantern10;
+    const outX = slot5.x - CLOCK_RING_CX;
+    const outY = slot5.y - CLOCK_RING_CY;
+    const outLen = Math.hypot(outX, outY) || 1;
+    manX += (outX / outLen) * 10;
+    manY += (outY / outLen) * 6 + 15;
+
+    /* 0–0.45: full scene; 0.45–0.72: darken to lantern only; 0.72–1.0: extinguish lantern */
+    const darkenU = smoothstep(clamp01((p - 0.42) / 0.28));
+    const extinguishU = smoothstep(clamp01((p - 0.72) / 0.22));
+    const glowMul = 1 - extinguishU;
+
+    drawNightForestBackdrop(t, false, 0);
+    drawCenterHangingBranchAndHook(hookX, hookY, FOREST_ROTTEN_TREE_X);
+    drawBrambleBorder();
+    drawBottomBramblesBehindCharacters();
+    drawWoodsman(manX, manY, t, "stumble", -1, WOODSMAN_SCALE, {
+      holdLantern: false,
+      armsDown: true,
+      lanternSide: "right",
+      blankStareYellowRedEyes: true,
+      lookAtPos: lanternTarget,
+      walking: false
+    });
+    drawGoblinClockPositions5to10(CLOCK_RING_CX, ringCY, t, "peaceful", 1.38, lanternTarget);
+
+    /* Soft black veil — leaves a clear pool of light around the lantern */
+    if (darkenU > 0.01) {
+      ctx.save();
+      const veil = ctx.createRadialGradient(hookX, hookY + 4, 18, hookX, hookY + 4, 210);
+      const clearA = 0;
+      const edgeA = 0.92 * darkenU;
+      veil.addColorStop(0, `rgba(0, 0, 0, ${clearA})`);
+      veil.addColorStop(0.22, `rgba(0, 0, 0, ${(edgeA * 0.35).toFixed(3)})`);
+      veil.addColorStop(0.55, `rgba(0, 0, 0, ${(edgeA * 0.78).toFixed(3)})`);
+      veil.addColorStop(1, `rgba(0, 0, 0, ${edgeA.toFixed(3)})`);
+      ctx.fillStyle = veil;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+
+    /* Lantern drawn on top of the veil so its pulse remains the only light */
+    drawLantern(hookX, hookY, t, {
+      stillGlow: true,
+      glowMul,
+      showFlame: glowMul > 0.08
+    });
+
+    /* After the flame dies, a full black fade */
+    if (extinguishU > 0.02) {
+      ctx.fillStyle = `rgba(0, 0, 0, ${(extinguishU * 0.95).toFixed(3)})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+].map((renderFn, idx) => {
+  const specs = [
+    { num: 1, time: "0:00:00", lyrics: "The Woodsman and the Goblins" },
+    { num: 2, time: "0:00:21", lyrics: "As night falls. A lonely woodsman. Stumbles at the roots of an old rotten tree. There! Six purple eggs!!" },
+    { num: 3, time: "0:00:37", lyrics: "In the firelight of home, he ponders. Suddenly they hatch! Six goblin children!!" },
+    { num: 4, time: "0:00:47", lyrics: "He feeds them. He clothes them. He smothers them with love." },
+    { num: 5, time: "0:00:54", lyrics: "They wreck the home. And gobble the food. And puke on the floor. Until the whole house stinks!!" },
+    { num: 6, time: "0:01:15", lyrics: "But every night by the lantern light, they watch the dance of the flame—and all the world is still." },
+    { num: 7, time: "0:01:25", lyrics: "Of course... sending them back is the only right thing to do. And drawn by the dance of the flame, they follow the woodsman's lantern back—back to the old rotten tree. He turns to leave—" },
+    { num: 8, time: "0:01:51", lyrics: "But the branches seize him. Whirl him around. And he sees—" },
+    { num: 9, time: "0:02:05", lyrics: "Six little children. Peacefully watching the glow. And taking his place among them. He watches the dance of the flame." }
+  ];
+  return {
+    num: specs[idx].num,
+    time: specs[idx].time,
+    lyrics: specs[idx].lyrics,
+    render: renderFn
+  };
+});
+
+/* ---------- PLAYBACK & SYNCHRONIZATION ENGINE ---------- */
+function timeToSeconds(s) {
+  const m = /^(\d{1,}):(\d{2}):(\d{2})$/.exec(String(s).trim());
+  if (!m) throw new Error("Invalid scene time " + s);
+  const h = +m[1], mi = +m[2], se = +m[3];
+  if (mi > 59 || se > 59) throw new Error("Invalid scene time " + s);
+  return h * 3600 + mi * 60 + se;
+}
+
+VIGNETTES.forEach(s => { s.start = timeToSeconds(s.time); });
+
+let currentScene = 0;
+let tick = 0;
+let started = false;
+let isPlaying = false;
+let audioReady = false;
+let audioError = false;
+let simTime = 0;
+let lastFrameMs = performance.now();
+
+function hasLiveAudioClock() {
+  return audioReady && !audioError && isFinite(audio.duration) && audio.duration > 0 && !audio.paused;
+}
+
+function getPlaybackTime() {
+  if (audioReady && !audioError && isFinite(audio.currentTime)) {
+    return audio.currentTime;
+  }
+  return simTime;
+}
+
+function getEffectiveDuration() {
+  const lastSceneEnd = VIGNETTES[VIGNETTES.length - 1].start + 24;
+  if (isFinite(audio.duration) && audio.duration > 0) {
+    return Math.max(lastSceneEnd, audio.duration);
+  }
+  return lastSceneEnd;
+}
+
+function setScene(idx) {
+  const next = ((idx % VIGNETTES.length) + VIGNETTES.length) % VIGNETTES.length;
+  currentScene = next;
+  const sc = VIGNETTES[currentScene];
+  document.getElementById("captionText").innerHTML =
+    `<span class="scene-num">Scene: ${sc.num}</span> <span class="lyric-highlight">${sc.lyrics}</span>`;
+}
+
+function seekToTime(sec) {
+  const clamped = Math.max(0, Math.min(getEffectiveDuration(), Number(sec) || 0));
+  simTime = clamped;
+  if (audioReady && !audioError) {
+    try {
+      audio.currentTime = clamped;
+    } catch (e) {}
+  }
+  let matched = 0;
+  for (let i = 0; i < VIGNETTES.length; i++) {
+    if (clamped >= VIGNETTES[i].start) matched = i;
+  }
+  setScene(matched);
+  updateHud();
+}
+
+function jumpToScene(idx) {
+  const target = ((idx % VIGNETTES.length) + VIGNETTES.length) % VIGNETTES.length;
+  const targetSec = Math.max(0, Number(VIGNETTES[target].start) || 0);
+  setScene(target);
+  simTime = targetSec;
+  if (audioReady && !audioError) {
+    try {
+      audio.currentTime = targetSec;
+    } catch (e) {}
+  }
+  updateHud();
+}
+
+function syncSceneWithAudio() {
+  if (!started || !isPlaying) return;
+  const cur = getPlaybackTime();
+  let matched = 0;
+  for (let i = 0; i < VIGNETTES.length; i++) {
+    if (cur >= VIGNETTES[i].start) {
+      matched = i;
+    }
+  }
+  if (matched !== currentScene) {
+    setScene(matched);
+  }
+}
+
+function updateHud() {
+  const cur = getPlaybackTime();
+  const dur = getEffectiveDuration();
+  const pct = dur > 0 ? Math.min(100, Math.max(0, (cur / dur) * 100)) : 0;
+  document.getElementById("timerFill").style.width = `${pct}%`;
+}
+
+function syncPlayPauseButton() {
+  const btn = document.getElementById("playPauseBtn");
+  if (!started) {
+    btn.textContent = "▶ Start";
+  } else if (audio.ended) {
+    btn.textContent = "↺ Replay";
+  } else if (!isPlaying) {
+    btn.textContent = "▶ Resume";
+  } else {
+    btn.textContent = "❚❚ Pause";
+  }
+}
+
+function beginAudioPlay() {
+  isPlaying = true;
+  lastFrameMs = performance.now();
+  syncPlayPauseButton();
+  if (!audioError) {
+    try {
+      if (audio.readyState === 0) {
+        audio.load();
+      }
+      const p = audio.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {});
+      }
+    } catch (e) {}
+  }
+}
+
+function pauseAudioPlay() {
+  isPlaying = false;
+  syncPlayPauseButton();
+  try {
+    audio.pause();
+  } catch (e) {}
+}
+
+function startExperience() {
+  started = true;
+  simTime = 0;
+  document.getElementById("startOverlay").classList.add("hidden");
+  audio.volume = 1.0;
+  audio.muted = false;
+  try {
+    if (audio.readyState === 0) {
+      audio.load();
+    }
+    audio.currentTime = 0;
+  } catch (e) {}
+  setScene(0);
+  beginAudioPlay();
+}
+
+function togglePlayPause() {
+  if (!started) {
+    startExperience();
+    return;
+  }
+  if (audio.ended) {
+    seekToTime(0);
+    beginAudioPlay();
+    return;
+  }
+  if (isPlaying) {
+    pauseAudioPlay();
+  } else {
+    beginAudioPlay();
+  }
+}
+
+function loop(nowMs = performance.now()) {
+  const dtSec = Math.min(0.25, Math.max(0, (nowMs - lastFrameMs) / 1000));
+  lastFrameMs = nowMs;
+
+  if (!started || isPlaying) {
+    tick++;
+  }
+
+  if (started && isPlaying) {
+    if (hasLiveAudioClock()) {
+      simTime = audio.currentTime;
+    } else {
+      simTime = Math.min(getEffectiveDuration(), simTime + dtSec);
+    }
+    syncSceneWithAudio();
+  }
+
+  const curTime = getPlaybackTime();
+  const sc = VIGNETTES[currentScene];
+  const nextSc = VIGNETTES[currentScene + 1];
+  const span = nextSc ? Math.max(0.5, nextSc.start - sc.start) : 24;
+  const lineProgress = Math.max(0, Math.min(1, (curTime - sc.start) / span));
+
+  updateHud();
+  ctx.clearRect(0, 0, W, H);
+  sc.render(tick, lineProgress);
+
+  requestAnimationFrame(loop);
+}
+
+/* ---------- EVENT LISTENERS ---------- */
+audio.addEventListener("canplay", () => {
+  audioReady = true;
+  audioError = false;
+});
+
+audio.addEventListener("loadedmetadata", () => {
+  if (isFinite(audio.duration) && audio.duration > 0) {
+    audioReady = true;
+    audioError = false;
+  }
+});
+
+audio.addEventListener("error", () => {
+  audioError = true;
+  console.warn("Audio failed to load:", audio.currentSrc || AUDIO_SRC, audio.error);
+});
+
+audio.addEventListener("play", () => {
+  isPlaying = true;
+  syncPlayPauseButton();
+});
+
+audio.addEventListener("pause", () => {
+  if (!audio.seeking) {
+    isPlaying = false;
+    syncPlayPauseButton();
+  }
+});
+
+audio.addEventListener("ended", () => {
+  isPlaying = false;
+  syncPlayPauseButton();
+});
+
+document.getElementById("startBtn").addEventListener("click", startExperience);
+document.getElementById("playPauseBtn").addEventListener("click", togglePlayPause);
+
+canvas.addEventListener("click", () => {
+  if (started) {
+    togglePlayPause();
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : "";
+  if (tag === "TEXTAREA" || tag === "INPUT" || tag === "SELECT") return;
+
+  if (e.code === "Space" || e.key === " ") {
+    e.preventDefault();
+    togglePlayPause();
+  } else if (e.key === "ArrowLeft") {
+    e.preventDefault();
+    jumpToScene(currentScene <= 0 ? VIGNETTES.length - 1 : currentScene - 1);
+  } else if (e.key === "ArrowRight") {
+    e.preventDefault();
+    jumpToScene(currentScene + 1);
+  }
+});
+
+document.getElementById("prevBtn").addEventListener("click", (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  jumpToScene(currentScene <= 0 ? VIGNETTES.length - 1 : currentScene - 1);
+});
+
+document.getElementById("nextBtn").addEventListener("click", (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  jumpToScene(currentScene + 1);
+});
+
+document.getElementById("restartBtn").addEventListener("click", () => {
+  simTime = 0;
+  lastFrameMs = performance.now();
+  try {
+    audio.currentTime = 0;
+  } catch (e) {}
+  setScene(0);
+  started = true;
+  document.getElementById("startOverlay").classList.add("hidden");
+  beginAudioPlay();
+});
+
+document.getElementById("muteBtn").addEventListener("click", (e) => {
+  audio.muted = !audio.muted;
+  e.currentTarget.textContent = audio.muted ? "Muted" : "Audio";
+  e.currentTarget.classList.toggle("active-toggle", audio.muted);
+});
+
+document.getElementById("timerTrack").addEventListener("click", (e) => {
+  const dur = getEffectiveDuration();
+  if (dur <= 0) return;
+  const rect = e.currentTarget.getBoundingClientRect();
+  const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  started = true;
+  document.getElementById("startOverlay").classList.add("hidden");
+  seekToTime(ratio * dur);
+});
+
+setScene(0);
+requestAnimationFrame(loop);
+</script>
+
+<script>
+(function () {
+  /* ========== CONFIG ========== */
+  const FADE_MS     = 1400;   // how long the fade-to-black takes
+  const HOLD_BLACK  = true;   // keep the screen black after the fade
+  const PROGRESS_THRESHOLD = 0.93; // when last-scene progress is this high, trigger
+
+  /* ========== BLACK OVERLAY ========== */
+  function getOverlay() {
+    let el = document.getElementById('fullBlackOut');
+    if (el) return el;
+
+    el = document.createElement('div');
+    el.id = 'fullBlackOut';
+    Object.assign(el.style, {
+      position: 'fixed',
+      inset: '0',
+      background: '#000',
+      zIndex: '999999',
+      opacity: '0',
+      pointerEvents: 'none',
+      transition: `opacity ${FADE_MS}ms ease`
+    });
+    document.body.appendChild(el);
+    return el;
+  }
+
+  let alreadyTriggered = false;
+  function goBlack() {
+    if (alreadyTriggered) return;
+    alreadyTriggered = true;
+
+    const overlay = getOverlay();
+    // force reflow so the CSS transition actually runs
+    void overlay.offsetWidth;
+    overlay.style.opacity = '1';
+    overlay.style.pointerEvents = 'auto';
+
+    if (!HOLD_BLACK) {
+      setTimeout(() => {
+        overlay.style.opacity = '0';
+        setTimeout(() => overlay.remove(), FADE_MS + 60);
+      }, FADE_MS + 900);
+    }
+  }
+
+  /* ========== FIND AUDIO ========== */
+  const audio = document.getElementById('bgm');
+  if (!audio) {
+    console.warn('[universal-blackout] #bgm audio element not found');
+    return;
+  }
+
+  /* ========== PRIMARY TRIGGER: audio ended ========== */
+  audio.addEventListener('ended', () => {
+    console.log('[universal-blackout] audio ended → black');
+    goBlack();
+  }, { once: true });
+
+  /* ========== FALLBACK: last-scene progress ========== */
+  function findSceneArray() {
+    if (typeof activeScenes !== 'undefined' && Array.isArray(activeScenes)) return activeScenes;
+    if (typeof VIGNETTES    !== 'undefined' && Array.isArray(VIGNETTES))    return VIGNETTES;
+    if (typeof SCENES       !== 'undefined' && Array.isArray(SCENES))       return SCENES;
+    return null;
+  }
+
+  function getCurrentTime() {
+    if (typeof getPlaybackTime === 'function') {
+      try { return getPlaybackTime(); } catch (_) {}
+    }
+    if (audio && isFinite(audio.currentTime)) return audio.currentTime;
+    if (typeof fallbackTime === 'number') return fallbackTime;
+    if (typeof simTime === 'number') return simTime;
+    return 0;
+  }
+
+  let watchingLast = false;
+
+  function pollLastScene() {
+    if (alreadyTriggered) return;
+
+    const scenes = findSceneArray();
+    if (!scenes || typeof currentScene !== 'number') return;
+
+    const lastIdx = scenes.length - 1;
+    if (currentScene !== lastIdx) {
+      watchingLast = false;
+      return;
+    }
+
+    // We are on the last scene
+    if (!watchingLast) {
+      watchingLast = true;
+      console.log('[universal-blackout] entered last scene – watching progress');
+    }
+
+    const sc = scenes[currentScene];
+    const next = scenes[currentScene + 1];
+    const cur = getCurrentTime();
+    const span = next ? Math.max(0.5, next.start - sc.start) : 14;
+    const p = Math.max(0, Math.min(1, (cur - (sc.start || 0)) / span));
+
+    if (p >= PROGRESS_THRESHOLD || audio.ended) {
+      console.log('[universal-blackout] last scene finished → black');
+      goBlack();
+    }
+  }
+
+  // Lightweight polling (only runs while the page is open)
+  setInterval(pollLastScene, 400);
+
+  console.log('[universal-blackout] installed – will black the whole window when the story ends');
+})();
+</script>
+</body>
+</html>

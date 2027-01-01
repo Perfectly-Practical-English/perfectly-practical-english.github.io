@@ -1,0 +1,2510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rip Van Winkle — Musical Storybook</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background: #0e0e18;
+    color: #f5eedf;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 100vh;
+    padding: 10px 10px 28px 10px;
+    gap: 10px;
+  }
+
+  .stage-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 720px;
+    aspect-ratio: 1;
+    border: 3px solid #6e567a;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.78);
+    background: #161626;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .start-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(18, 18, 30, 0.9) 0%, rgba(26, 21, 41, 0.92) 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 20px;
+    text-align: center;
+    z-index: 10;
+  }
+
+  .start-overlay.hidden {
+    display: none;
+  }
+
+  .start-overlay h1 {
+    font-size: clamp(20px, 4vw, 28px);
+    letter-spacing: 1.2px;
+    color: #f7cb7c;
+    text-shadow: 0 2px 0 #261830;
+  }
+
+  .start-overlay p {
+    font-size: 14px;
+    color: #e4d9ee;
+    max-width: 440px;
+    line-height: 1.5;
+  }
+
+  .start-btn {
+    background: #935782;
+    border: 2px solid #ecc0df;
+    color: #ffffff;
+    font-size: 17px;
+    font-weight: 800;
+    padding: 13px 28px;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+    width: auto;
+    min-width: 220px;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+
+  .start-btn:hover {
+    background: #a66494;
+    transform: translateY(-1px);
+  }
+
+  .caption-box {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 8px;
+    height: calc(3 * 1.42em + 19px);
+    min-height: calc(3 * 1.42em + 19px);
+    background-color: #1f1b2b;
+    opacity: 1;
+    border: 2px solid #6e567a;
+    border-radius: 10px;
+    padding: 10px 12px 9px 12px;
+    font-size: 15px;
+    line-height: 1.42;
+    color: #f7f0e2;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+    pointer-events: none;
+    z-index: 5;
+    overflow: hidden;
+  }
+
+  #captionText {
+    height: calc(3 * 1.42em);
+    min-height: calc(3 * 1.42em);
+    white-space: normal;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+  }
+
+  .scene-num {
+    color: #eabbe0;
+    font-weight: 800;
+    margin-right: 6px;
+  }
+
+  .lyric-highlight {
+    color: #ffe4ab;
+    font-weight: 750;
+  }
+
+  .timer-box {
+    width: 100%;
+    max-width: 720px;
+    background: #1f1b2b;
+    border: 2px solid #6e567a;
+    border-radius: 10px;
+    padding: 8px 14px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+  }
+
+  .timer-track {
+    width: 100%;
+    height: 8px;
+    background: rgba(243, 234, 223, 0.16);
+    border-radius: 999px;
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  .timer-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #e9a863, #f7cf7b);
+    transition: width 0.06s linear;
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+    max-width: 720px;
+    width: 100%;
+  }
+
+  button {
+    background: #282337;
+    color: #f3ead8;
+    border: 2px solid #6e567a;
+    padding: 10px 6px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    min-height: 46px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.2;
+    touch-action: manipulation;
+  }
+
+  button:hover {
+    background: #3b314b;
+    border-color: #b796b8;
+  }
+
+  button.primary {
+    background: #6a527e;
+    border-color: #cfa9ce;
+    color: #fbf6ec;
+  }
+
+  button.primary:hover {
+    background: #7d6294;
+  }
+
+  button.active-toggle {
+    background: #944e2b;
+    border-color: #e9b06d;
+    color: #fff6eb;
+  }
+
+  @media (max-width: 540px) {
+    .controls { gap: 5px; }
+    button { font-size: 12.5px; padding: 9px 4px; min-height: 44px; }
+  }
+
+  @media (max-width: 480px) {
+    body { padding: 6px 6px 20px 6px; }
+    .stage-wrapper { border-radius: 8px; border-width: 2px; }
+    .caption-box {
+      font-size: 12.5px;
+      line-height: 1.38;
+      padding: 8px 10px;
+      height: calc(3 * 1.38em + 16px);
+      min-height: calc(3 * 1.38em + 16px);
+      border-radius: 8px;
+      left: 6px;
+      right: 6px;
+      bottom: 6px;
+    }
+    #captionText {
+      height: calc(3 * 1.38em);
+      min-height: calc(3 * 1.38em);
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage-wrapper">
+  <canvas id="stage" width="720" height="720"></canvas>
+
+  <div class="caption-box" id="captionBox">
+    <div id="captionText"></div>
+  </div>
+
+  <div class="start-overlay" id="startOverlay">
+    <h1>RIP VAN WINKLE!!</h1>
+    <p>A late-18th-century Hudson Valley musical storybook with log cabins, articulated humans, Rip's brown boots, detailed little men, and twenty years by an ancient tree.</p>
+    <button class="start-btn" id="startBtn">▶ START MUSIC &amp; VIDEO</button>
+    <label style="font-size:12.5px;color:#d6c7e6;cursor:pointer;text-decoration:underline;">
+      Or pick local MP3 (for offline/file:// testing)
+      <input type="file" id="localAudioInput" accept="audio/*" style="display:none;">
+    </label>
+    <div id="audioStatus" style="font-size:12px;color:#f7cb7c;min-height:16px;"></div>
+  </div>
+</div>
+
+<div class="timer-box">
+  <div class="timer-track" id="timerTrack" title="Click anywhere on bar to seek">
+    <div class="timer-fill" id="timerFill"></div>
+  </div>
+</div>
+
+<div class="controls">
+  <button id="prevBtn">◀ Prev</button>
+  <button id="restartBtn">↺ Restart</button>
+  <button id="playPauseBtn" class="primary">▶ Start</button>
+  <button id="muteBtn">Audio</button>
+  <button id="nextBtn">Next ▶</button>
+</div>
+
+<audio id="bgm" preload="auto" src="Rip_Van_Winkle"></audio>
+
+<script>
+const AUDIO_CANDIDATES = [
+  "Rip_Van_Winkle.mp3",
+  "./Rip_Van_Winkle.mp3",
+  "audio/Rip_Van_Winkle.mp3",
+  "Rip%20Van%20Winkle.mp3"
+];
+const AUDIO_SRC = AUDIO_CANDIDATES[0];
+const audio = document.getElementById("bgm");
+const audioStatusEl = document.getElementById("audioStatus");
+let candidateIdx = 0;
+let usingObjectUrl = false;
+
+const CABIN_DOOR_COLOR = "#544940";
+const KEG_CARRY_SCALE = 0.92;
+const RIP_KEG_SCALE = KEG_CARRY_SCALE * 0.72;
+const LEFTMOST_CABIN_X = 36;
+const KEG_567_ROT = -Math.PI / 4 + (10 * Math.PI) / 180;
+const KEG_567_DY = -5;
+
+function setAudioStatus(msg) {
+  if (audioStatusEl) audioStatusEl.textContent = msg || "";
+}
+
+function tryNextAudioCandidate() {
+  if (usingObjectUrl) return false;
+  candidateIdx += 1;
+  if (candidateIdx >= AUDIO_CANDIDATES.length) return false;
+  const nextSrc = AUDIO_CANDIDATES[candidateIdx];
+  audioError = false;
+  audioLoaded = false;
+  setAudioStatus(`Trying ${nextSrc}...`);
+  audio.src = nextSrc;
+  audio.load();
+  return true;
+}
+
+function playAudioWithFeedback() {
+  try {
+    const p = audio.play();
+    if (p && typeof p.catch === "function") {
+      p.catch((err) => {
+        const name = err && err.name ? err.name : "PlaybackError";
+        const srcLabel = usingObjectUrl ? "local file" : (audio.currentSrc || audio.getAttribute("src") || AUDIO_SRC);
+        setAudioStatus(`${name}: could not play ${srcLabel}. Visual timer running.`);
+        const cap = document.getElementById("captionText");
+        if (cap && !cap.dataset.errShown) {
+          cap.dataset.errShown = "1";
+          cap.insertAdjacentHTML("beforeend", ` <span style="color:#f5a382;">[${name} — pick local MP3 or serve over HTTP]</span>`);
+        }
+      });
+    }
+  } catch (err) {
+    setAudioStatus(`Audio error: ${err && err.message ? err.message : err}`);
+  }
+}
+
+const canvas = document.getElementById("stage");
+const ctx = canvas.getContext("2d");
+const W = 720, H = 720;
+const GROUND_Y = 516;
+
+function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function smoothstep(t) {
+  const c = clamp01(t);
+  return c * c * (3 - 2 * c);
+}
+
+/* ---------- BORDERLESS MOUTH EXPRESSION HELPER ---------- */
+function drawMouth(ctx, x, y, mood = "straight", scale = 1) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.fillStyle = "#5c2727";
+  ctx.lineCap = "round";
+  if (mood === "smile") {
+    ctx.strokeStyle = "#5c2727";
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.arc(0, 1.5, 4.8, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+  } else if (mood === "soft_open") {
+    ctx.beginPath();
+    ctx.ellipse(0, 3.2, 2.2, 1.7, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (mood === "open") {
+    ctx.beginPath();
+    ctx.ellipse(0, 3.6, 2.6, 2.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (mood === "sad") {
+    ctx.strokeStyle = "#5c2727";
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.arc(0, 7.2, 4.6, 1.15 * Math.PI, 1.85 * Math.PI);
+    ctx.stroke();
+  } else {
+    ctx.strokeStyle = "#5c2727";
+    ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    ctx.moveTo(-4.6, 3.2);
+    ctx.lineTo(4.6, 3.2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* ---------- FILM GRAIN TEXTURE ---------- */
+const grainPattern = (() => {
+  const g = document.createElement("canvas");
+  g.width = 96; g.height = 96;
+  const gctx = g.getContext("2d");
+  let seed = 4242;
+  const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  for (let i = 0; i < 420; i++) {
+    gctx.fillStyle = rand() > 0.5 ? "rgba(255,248,235,0.08)" : "rgba(18,12,10,0.08)";
+    gctx.fillRect(Math.floor(rand() * 96), Math.floor(rand() * 96), 1, 1);
+  }
+  return ctx.createPattern(g, "repeat");
+})();
+
+function applyGrain(alpha = 0.14) {
+  if (!grainPattern) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = grainPattern;
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+}
+
+/* ---------- NUTCRACKER-STYLE SUNBURST ---------- */
+function drawSunburst(cx, cy, t, alpha = 0.36) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(t * 0.08);
+  const rays = 18;
+  for (let i = 0; i < rays; i++) {
+    const a0 = (i / rays) * Math.PI * 2;
+    const a1 = ((i + 0.45) / rays) * Math.PI * 2;
+    const g = ctx.createRadialGradient(0, 0, 8, 0, 0, 320);
+    g.addColorStop(0, `rgba(255, 232, 150, ${alpha})`);
+    g.addColorStop(0.55, `rgba(255, 198, 96, ${alpha * 0.35})`);
+    g.addColorStop(1, "rgba(255, 180, 70, 0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(a0) * 320, Math.sin(a0) * 320);
+    ctx.lineTo(Math.cos(a1) * 320, Math.sin(a1) * 320);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* ---------- THREE HISTORICAL HUDSON VALLEY / DUTCH LOG CABIN SPRITES ---------- */
+function drawCabinSignBetween(x, y, w, label) {
+  const sh = 12;
+  ctx.fillStyle = "#dfd2bc";
+  ctx.fillRect(x, y, w, sh);
+  ctx.fillStyle = "#b82424";
+  ctx.font = "bold 6.4px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(label, x + w * 0.5, y + sh * 0.54, w - 4);
+}
+
+function drawNotchedLogWall(side, wallH, rows, frost, eavesOverhang = 9) {
+  const logH = wallH / rows;
+  for (let r = 0; r < rows; r++) {
+    const ly = -wallH + r * logH;
+    const col = r % 2 === 0 ? (frost ? "#85807a" : "#786e64") : (frost ? "#706b66" : "#665d54");
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.roundRect(-eavesOverhang * 0.35, ly, side + eavesOverhang * 0.7, logH - 1.0, 2.2);
+    ctx.fill();
+    ctx.fillStyle = frost ? "#6b6661" : "#5a524a";
+    ctx.fillRect(-eavesOverhang * 0.65, ly + 1.2, eavesOverhang * 0.5, logH - 3.2);
+    ctx.fillRect(side + eavesOverhang * 0.15, ly + 1.2, eavesOverhang * 0.5, logH - 3.2);
+  }
+}
+
+function drawCabinSpriteColonial(x, baseY, frost = false) {
+  const side = 98;
+  const roofH = 26;
+  const wallH = 72;
+  const rows = 8;
+  const logH = wallH / rows;
+
+  ctx.save();
+  ctx.translate(x, baseY);
+
+  ctx.fillStyle = frost ? "#757f87" : "#66605a";
+  ctx.fillRect(-4, -5, side + 8, 5);
+  ctx.fillStyle = frost ? "#7e8991" : "#6e6760";
+  ctx.fillRect(side * 0.44, -wallH - roofH - 4, 15, 22);
+
+  drawNotchedLogWall(side, wallH, rows, frost, 10);
+
+  ctx.fillStyle = frost ? "#9aa6ae" : "#564f49";
+  ctx.beginPath();
+  ctx.moveTo(-12, -wallH + 1);
+  ctx.lineTo(side * 0.5, -wallH - roofH);
+  ctx.lineTo(side + 12, -wallH + 1);
+  ctx.closePath();
+  ctx.fill();
+
+  const doorW = 20;
+  const doorH = logH * 3;
+  const doorX = side * 0.41;
+  ctx.fillStyle = CABIN_DOOR_COLOR;
+  ctx.fillRect(doorX, -doorH, doorW, doorH);
+
+  const winW = 14, winH = 16;
+  const winY = -wallH + logH * 1.1;
+  for (const wx of [22, side - 36]) {
+    ctx.fillStyle = "#5c534a";
+    ctx.fillRect(wx - 4, winY, 4, winH);
+    ctx.fillRect(wx + winW, winY, 4, winH);
+    ctx.fillStyle = "#e8c47a";
+    ctx.fillRect(wx, winY, winW, winH);
+    ctx.fillStyle = CABIN_DOOR_COLOR;
+    ctx.fillRect(wx + winW * 0.47, winY, 1.3, winH);
+    ctx.fillRect(wx, winY + winH * 0.33, winW, 1.2);
+    ctx.fillRect(wx, winY + winH * 0.66, winW, 1.2);
+  }
+
+  ctx.fillStyle = CABIN_DOOR_COLOR;
+  ctx.fillRect(2, -wallH + 6, 4, wallH - 6);
+  ctx.fillRect(side - 6, -wallH + 6, 4, wallH - 6);
+  ctx.restore();
+}
+
+function drawCabinSpriteTavern(x, baseY, signLabel = "The King George Tavern", frost = false) {
+  const side = 104;
+  const roofH = 28;
+  const wallH = 74;
+  const rows = 8;
+  const logH = wallH / rows;
+
+  ctx.save();
+  ctx.translate(x, baseY);
+
+  ctx.fillStyle = frost ? "#757f87" : "#66605a";
+  ctx.fillRect(-4, -5, side + 8, 5);
+  ctx.fillStyle = frost ? "#7e8991" : "#6e6760";
+  ctx.fillRect(side * 0.78, -wallH - roofH - 6, 16, 24);
+
+  drawNotchedLogWall(side, wallH, rows, frost, 11);
+
+  ctx.fillStyle = frost ? "#9aa6ae" : "#564f49";
+  ctx.beginPath();
+  ctx.moveTo(-14, -wallH + 1);
+  ctx.lineTo(-4, -wallH - roofH * 0.55);
+  ctx.lineTo(side * 0.5, -wallH - roofH);
+  ctx.lineTo(side + 4, -wallH - roofH * 0.55);
+  ctx.lineTo(side + 14, -wallH + 1);
+  ctx.closePath();
+  ctx.fill();
+
+  const winW = 14, winH = 16;
+  const winY = -wallH + logH * 1.1;
+  const leftWinX = 16;
+  const doorW = 20;
+  const doorH = logH * 3;
+  const doorX = 56;
+  const rightWinX = side - 28;
+
+  for (const wx of [leftWinX, rightWinX]) {
+    ctx.fillStyle = "#f2cf83";
+    ctx.fillRect(wx, winY, winW, winH);
+    ctx.fillStyle = CABIN_DOOR_COLOR;
+    ctx.fillRect(wx + winW * 0.47, winY, 1.3, winH);
+    ctx.fillRect(wx, winY + winH * 0.33, winW, 1.2);
+    ctx.fillRect(wx, winY + winH * 0.66, winW, 1.2);
+  }
+
+  ctx.fillStyle = CABIN_DOOR_COLOR;
+  ctx.fillRect(doorX, -doorH, doorW, doorH);
+
+  const signX = leftWinX + winW + 2;
+  const signW = doorX - signX - 2;
+  drawCabinSignBetween(signX, winY + 2, Math.max(24, signW), signLabel);
+
+  drawOakKeg(side * 0.24, -14, KEG_CARRY_SCALE * 0.52, 0, "vertical");
+  ctx.restore();
+}
+
+function drawCabinSpriteRuined(x, baseY, frost = false) {
+  const side = 96;
+  const wallH = 74;
+
+  ctx.save();
+  ctx.translate(x, baseY);
+
+  ctx.fillStyle = frost ? "#75828c" : "#6f6a64";
+  ctx.fillRect(side * 0.64, -wallH - 65, 30, wallH + 43);
+  ctx.fillRect(side * 0.61, -wallH - 75, 36, 10);
+
+  const stoneCols = ["#66605a", "#7e7872", "#58534e", "#8c8680"];
+  let rowIdx = 0;
+  for (let sy = -wallH - 61; sy <= -24; sy += 11) {
+    const offset = (rowIdx % 2) * 7;
+    for (let sx = side * 0.64 + offset; sx < side * 0.64 + 28; sx += 14) {
+      const bw = Math.min(12, side * 0.64 + 30 - sx);
+      if (bw > 3) {
+        ctx.fillStyle = stoneCols[(rowIdx + Math.floor(sx)) % stoneCols.length];
+        ctx.fillRect(sx, sy, bw, 8.5);
+      }
+    }
+    rowIdx++;
+  }
+
+  ctx.fillStyle = "#5c5752";
+  ctx.fillRect(side * 0.52, -38, 48, 38);
+  ctx.fillStyle = "#231e1c";
+  ctx.beginPath();
+  ctx.roundRect(side * 0.62, -25, 28, 25, [11, 11, 0, 0]);
+  ctx.fill();
+
+  ctx.fillStyle = "#6e665e";
+  for (const px of [8, side * 0.34, side * 0.48]) {
+    ctx.fillRect(px, -wallH + 6, 11, wallH - 6);
+  }
+  ctx.strokeStyle = "#635c55";
+  ctx.lineWidth = 8;
+  ctx.lineCap = "round";
+  for (const [x0, y0, x1, y1] of [
+    [-10, 0, 22, -wallH + 16],
+    [side * 0.32, 0, side * 0.62, -wallH + 18],
+    [side + 10, 0, side * 0.78, -wallH + 26]
+  ]) {
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawLogCabin(x, baseY, w, h, opts = {}) {
+  const { ruined = false, frost = false, tavernSignBetween = false, usSignBetween = false } = opts;
+  if (ruined) {
+    drawCabinSpriteRuined(x, baseY, frost);
+  } else if (usSignBetween) {
+    drawCabinSpriteTavern(x, baseY, "The United States of America", frost);
+  } else if (tavernSignBetween) {
+    drawCabinSpriteTavern(x, baseY, "The King George Tavern", frost);
+  } else {
+    drawCabinSpriteColonial(x, baseY, frost);
+  }
+}
+
+/* ---------- DEAD TREE (COMPLETELY STATIC, NO MOVEMENT) ---------- */
+function hash2D(x, y, seed) {
+  let n = Math.imul(x + 374761393, 668265263) ^ Math.imul(y + 1274126177, 2246822519) ^ Math.imul(seed, 3266489917);
+  n = (n ^ (n >>> 13)) >>> 0;
+  n = Math.imul(n, 1274126177) >>> 0;
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+}
+
+function drawNaturalSilhouetteBranch(x0, y0, x1, y1, startThick, endThick, seed, customCol = "#120f14", bristleScale = 1.15) {
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const dist = Math.hypot(dx, dy);
+  const steps = Math.max(1, Math.ceil(dist));
+  const perpX = dist > 0 ? -dy / dist : 0;
+  const perpY = dist > 0 ? dx / dist : 0;
+
+  ctx.fillStyle = customCol;
+  for (let i = 0; i <= steps; i++) {
+    const u = i / steps;
+    const wave = Math.sin(u * Math.PI * 3.6 + seed) * (1.35 * bristleScale);
+    const cx = Math.round(x0 + dx * u + perpX * wave);
+    const cy = Math.round(y0 + dy * u + perpY * wave);
+    const halfR = Math.max(0.8, lerp(startThick, endThick, u) * 0.5);
+    const ceilR = Math.ceil(halfR + 1.5);
+
+    for (let oy = -ceilR; oy <= ceilR; oy++) {
+      for (let ox = -ceilR; ox <= ceilR; ox++) {
+        const pxX = cx + ox;
+        const pxY = cy + oy;
+        const d = Math.hypot(ox, oy);
+        const jitter = (hash2D(pxX, pxY, seed) - 0.5) * 0.9 * bristleScale;
+        if (d + jitter <= halfR) {
+          ctx.fillRect(pxX, pxY, 1.4, 1.4);
+        } else if (d <= halfR + 1.1 * bristleScale && hash2D(pxX, pxY, seed + 77) > 0.56) {
+          ctx.fillRect(pxX, pxY, 1.4, 1.4);
+        }
+      }
+    }
+  }
+}
+
+function drawBrownBrambleTree(baseX, baseY, scale = 1.55) {
+  ctx.save();
+  ctx.translate(Math.round(baseX), Math.round(baseY));
+  ctx.scale(scale, scale);
+  const col = "#151117";
+
+  const roots = [
+    [[-3, -2], [-26, 2], [-48, 8], 7.5, 2.2, 101],
+    [[-1, -1], [-18, 4], [-32, 10], 5.5, 1.8, 102],
+    [[2, -2], [24, 2], [46, 8], 7.5, 2.2, 103],
+    [[4, -1], [19, 4], [34, 10], 5.5, 1.8, 104]
+  ];
+  for (const [p0, p1, p2, st, et, sd] of roots) {
+    drawNaturalSilhouetteBranch(p0[0], p0[1], p1[0], p1[1], st, (st + et) * 0.5, sd, col, 1.25);
+    drawNaturalSilhouetteBranch(p1[0], p1[1], p2[0], p2[1], (st + et) * 0.5, et, sd + 1, col, 1.25);
+  }
+
+  const trunkH = 152;
+  let topX = 0;
+  for (let dy = 0; dy <= trunkH; dy++) {
+    const u = dy / trunkH;
+    const lean = Math.sin(u * Math.PI * 1.25 + 0.5) * 9;
+    topX = Math.round(lean);
+    const py = -dy;
+    const flare = Math.pow(Math.max(0, 1 - u * 3.2), 1.8) * 10;
+    const halfW = Math.max(4.5, lerp(14, 6.5, Math.pow(u, 0.85)) + flare + Math.sin(dy * 0.25) * 1.5);
+    ctx.fillStyle = col;
+    ctx.fillRect(topX - halfW, py, halfW * 2, 1.6);
+  }
+  const topY = -trunkH;
+
+  // Lowermost right branch: raised fork and twig shifted higher up the branch to clear Rip's cap in Scene 6
+  const lowRightForkX = topX + 56;
+  const lowRightForkY = topY - 12;
+  const lowRightTipX = topX + 102;
+  const lowRightTipY = topY - 76;
+  const lowRightTwigX = lowRightForkX + 38;
+  const lowRightTwigY = lowRightForkY - 8;
+
+  const branches = [
+    [topX - 2, topY + 52, topX - 48, topY + 12, 8.2, 4.0, 201],
+    [topX - 48, topY + 12, topX - 96, topY - 24, 4.0, 1.8, 202],
+    [topX - 48, topY + 12, topX - 84, topY + 28, 3.4, 1.6, 203],
+    [topX - 2, topY + 22, topX - 54, topY - 38, 7.6, 3.6, 204],
+    [topX - 54, topY - 38, topX - 102, topY - 76, 3.6, 1.6, 205],
+    [topX, topY + 4, topX - 28, topY - 78, 6.6, 2.8, 206],
+    [topX - 28, topY - 78, topX - 66, topY - 122, 2.8, 1.5, 207],
+    [topX, topY, topX + 5, topY - 94, 6.0, 2.4, 208],
+    [topX + 5, topY - 94, topX + 34, topY - 134, 2.4, 1.5, 209],
+    [topX + 2, topY + 12, topX + 46, topY - 64, 7.0, 3.2, 210],
+    [topX + 46, topY - 64, topX + 96, topY - 108, 3.2, 1.6, 211],
+    [topX + 2, topY + 26, lowRightForkX, lowRightForkY, 8.2, 3.8, 212],
+    [lowRightForkX, lowRightForkY, lowRightTipX, lowRightTipY, 3.8, 1.8, 213],
+    [lowRightForkX, lowRightForkY, lowRightTwigX, lowRightTwigY, 3.2, 1.6, 214]
+  ];
+
+  for (const [x0, y0, x1, y1, st, et, sd] of branches) {
+    drawNaturalSilhouetteBranch(x0, y0, x1, y1, st, et, sd, col, 1.3);
+  }
+
+  ctx.restore();
+}
+
+/* ---------- SHARED ENVIRONMENTS ---------- */
+function drawCatskillMountains(t, opts = {}) {
+  const { mood = "golden", fogAlpha = 0.2, cabins = [], legContrastBand = false, sunburstOverride = false } = opts;
+  const palettes = {
+    golden:   { top: "#3a4f7a", mid: "#c77d5c", bot: "#f2c17e", m1: "#3b485c", m2: "#2d3b42", m3: "#25362c", ground: "#4a633b" },
+    overcast: { top: "#4a5360", mid: "#7e868c", bot: "#b4b8b5", m1: "#4a5258", m2: "#3b4440", m3: "#2e3830", ground: "#4c543e" },
+    forest:   { top: "#20332b", mid: "#3b5944", bot: "#6d8c68", m1: "#1d2e26", m2: "#16261d", m3: "#122118", ground: "#2c3d28" },
+    mist:     { top: "#2c384a", mid: "#566a78", bot: "#96a8ad", m1: "#374752", m2: "#2a383f", m3: "#1f2e30", ground: "#35443a" },
+    twilight: { top: "#141a2e", mid: "#283652", bot: "#4f6278", m1: "#1a2336", m2: "#141d29", m3: "#10191f", ground: "#1f2c24" },
+    frost:    { top: "#4e6275", mid: "#8da2b0", bot: "#cfd9de", m1: "#586875", m2: "#48555c", m3: "#3a4547", ground: "#9aa8b0" },
+    dawn:     { top: "#3d4c66", mid: "#8c8491", bot: "#d9a98a", m1: "#474c5c", m2: "#393f47", m3: "#2e3635", ground: "#525740" }
+  };
+  const p = palettes[mood] || palettes.golden;
+
+  const sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+  sky.addColorStop(0, p.top);
+  sky.addColorStop(0.58, p.mid);
+  sky.addColorStop(1, p.bot);
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, GROUND_Y);
+
+  if (mood === "golden" || mood === "dawn" || sunburstOverride) {
+    const sx = mood === "golden" ? 560 : (sunburstOverride ? 560 : 180);
+    const sy = mood === "golden" ? 210 : (sunburstOverride ? 210 : 190);
+    drawSunburst(sx, sy, t, mood === "golden" ? 0.34 : 0.28);
+    const sg = ctx.createRadialGradient(sx, sy, 8, sx, sy, 130);
+    sg.addColorStop(0, "rgba(255,244,196,0.95)");
+    sg.addColorStop(0.4, "rgba(255,196,120,0.42)");
+    sg.addColorStop(1, "rgba(255,160,80,0)");
+    ctx.fillStyle = sg;
+    ctx.beginPath(); ctx.arc(sx, sy, 130, 0, Math.PI * 2); ctx.fill();
+  } else if (mood === "twilight") {
+    ctx.fillStyle = "#f2eed8";
+    ctx.beginPath(); ctx.arc(540, 118, 28, 0, Math.PI * 2); ctx.fill();
+    const mg = ctx.createRadialGradient(540, 118, 20, 540, 118, 95);
+    mg.addColorStop(0, "rgba(220,235,255,0.38)");
+    mg.addColorStop(1, "rgba(220,235,255,0)");
+    ctx.fillStyle = mg;
+    ctx.beginPath(); ctx.arc(540, 118, 95, 0, Math.PI * 2); ctx.fill();
+  }
+
+  ctx.fillStyle = p.m1;
+  ctx.beginPath();
+  ctx.moveTo(0, GROUND_Y);
+  ctx.lineTo(0, 290); ctx.lineTo(130, 215); ctx.lineTo(260, 275);
+  ctx.lineTo(410, 190); ctx.lineTo(560, 255); ctx.lineTo(720, 205); ctx.lineTo(720, GROUND_Y);
+  ctx.closePath(); ctx.fill();
+
+  ctx.fillStyle = p.m2;
+  ctx.beginPath();
+  ctx.moveTo(0, GROUND_Y);
+  ctx.lineTo(0, 330); ctx.lineTo(160, 260); ctx.lineTo(310, 315);
+  ctx.lineTo(475, 240); ctx.lineTo(630, 310); ctx.lineTo(720, 275); ctx.lineTo(720, GROUND_Y);
+  ctx.closePath(); ctx.fill();
+
+  ctx.fillStyle = p.m3;
+  ctx.beginPath();
+  ctx.moveTo(0, GROUND_Y);
+  ctx.quadraticCurveTo(180, 335, 360, 385);
+  ctx.quadraticCurveTo(540, 330, 720, 390);
+  ctx.lineTo(720, GROUND_Y);
+  ctx.closePath(); ctx.fill();
+
+  if (fogAlpha > 0) {
+    ctx.save();
+    for (let i = 0; i < 4; i++) {
+      const fx = ((i * 210 + t * (10 + i * 3)) % (W + 320)) - 160;
+      const fy = 285 + i * 44;
+      const fg = ctx.createRadialGradient(fx, fy, 10, fx, fy, 175);
+      fg.addColorStop(0, `rgba(220,232,238,${fogAlpha})`);
+      fg.addColorStop(1, "rgba(220,232,238,0)");
+      ctx.fillStyle = fg;
+      ctx.fillRect(fx - 180, fy - 70, 360, 140);
+    }
+    ctx.restore();
+  }
+
+  const gg = ctx.createLinearGradient(0, GROUND_Y - 12, 0, H);
+  gg.addColorStop(0, p.ground);
+  gg.addColorStop(1, mood === "frost" ? "#6c7c85" : "#1c2419");
+  ctx.fillStyle = gg;
+  ctx.fillRect(0, GROUND_Y - 8, W, H - GROUND_Y + 8);
+
+  if (legContrastBand) {
+    const lg = ctx.createLinearGradient(0, GROUND_Y - 28, 0, H);
+    lg.addColorStop(0, "rgba(150, 168, 173, 0.72)");
+    lg.addColorStop(0.55, "rgba(150, 168, 173, 0.56)");
+    lg.addColorStop(1, "rgba(86, 106, 120, 0.45)");
+    ctx.fillStyle = lg;
+    ctx.fillRect(0, GROUND_Y - 28, W, H - GROUND_Y + 28);
+  }
+
+  for (let i = 0; i < cabins.length; i++) {
+    const c = cabins[i];
+    const cx = i === 0 ? LEFTMOST_CABIN_X : c.x;
+    drawLogCabin(cx, c.y ?? GROUND_Y, c.w, c.h, {
+      ...c,
+      frost: mood === "frost"
+    });
+  }
+}
+
+function drawPineTree(x, baseY, scale = 1, color = "#182b20", frost = false) {
+  ctx.save();
+  ctx.translate(x, baseY);
+  ctx.scale(scale, scale);
+  ctx.fillStyle = "#362519";
+  ctx.fillRect(-7, -38, 14, 38);
+  const layers = [
+    { y: -32, w: 54, h: 52 },
+    { y: -64, w: 46, h: 48 },
+    { y: -96, w: 36, h: 44 },
+    { y: -124, w: 26, h: 38 }
+  ];
+  layers.forEach(L => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, L.y - L.h);
+    ctx.lineTo(-L.w, L.y);
+    ctx.lineTo(L.w, L.y);
+    ctx.closePath();
+    ctx.fill();
+    if (frost) {
+      ctx.fillStyle = "rgba(225,240,248,0.68)";
+      ctx.beginPath();
+      ctx.moveTo(0, L.y - L.h);
+      ctx.lineTo(-L.w * 0.42, L.y - L.h * 0.42);
+      ctx.lineTo(L.w * 0.42, L.y - L.h * 0.42);
+      ctx.closePath();
+      ctx.fill();
+    }
+  });
+  ctx.restore();
+}
+
+function drawClearingTrees(t, frost = false) {
+  const col = frost ? "#6a7982" : "#182b20";
+  const positions = [
+    [24, GROUND_Y - 12, 1.15], [76, GROUND_Y - 22, 1.0], [134, GROUND_Y - 30, 0.86],
+    [584, GROUND_Y - 30, 0.86], [642, GROUND_Y - 22, 1.0], [696, GROUND_Y - 12, 1.15]
+  ];
+  positions.forEach(([px, py, sc], i) => {
+    const sway = Math.sin(t * 1.1 + i) * 2.2;
+    drawPineTree(px + sway, py, sc, col, frost);
+  });
+}
+
+/* ---------- CAMPFIRE: simple 3-log tripod + flames (fire drawn ON TOP of logs) ---------- */
+function drawCampfire(x, baseY, t) {
+  ctx.save();
+  ctx.translate(x, baseY - 10);
+
+  // 1) Logs first — squat: outer logs low and flat, center short
+  const poles = [
+    { bx: -34, by: 12, tx: -6, ty: -16, bark: "#2a1810", wood: "#5c3a22", hi: "#6e4a2e" },
+    { bx:  34, by: 12, tx:  6, ty: -16, bark: "#241610", wood: "#543420", hi: "#644028" },
+    { bx:   0, by: 14, tx:  0, ty: -22, bark: "#2e1c12", wood: "#624028", hi: "#735030" }
+  ];
+
+  for (const p of poles) {
+    const dx = p.tx - p.bx;
+    const dy = p.ty - p.by;
+    const len = Math.hypot(dx, dy);
+    const ang = Math.atan2(dy, dx);
+    const halfW = 6.5;
+
+    ctx.save();
+    ctx.translate(p.bx, p.by);
+    ctx.rotate(ang);
+
+    const grad = ctx.createLinearGradient(0, -halfW, 0, halfW);
+    grad.addColorStop(0, p.bark);
+    grad.addColorStop(0.3, p.wood);
+    grad.addColorStop(0.55, p.hi);
+    grad.addColorStop(0.8, p.wood);
+    grad.addColorStop(1, p.bark);
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect(0, -halfW, len, halfW * 2, 4);
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(20, 10, 5, 0.5)";
+    ctx.lineWidth = 1;
+    for (const oy of [-3, 0, 3]) {
+      ctx.beginPath();
+      ctx.moveTo(4, oy);
+      ctx.lineTo(len - 4, oy);
+      ctx.stroke();
+    }
+
+    // Cut face — muted brown
+    ctx.fillStyle = "#6b4830";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 4.2, halfW * 0.95, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(30, 14, 6, 0.55)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 2.4, halfW * 0.55, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  // 2) Solid orange ellipse at the squat log peak
+  ctx.fillStyle = "#ff5e14";
+  ctx.beginPath();
+  ctx.ellipse(0, -8, 25, 11, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 3) Flames rising from the low tripod peak
+  const tongues = [
+    { dx: -14, h: 58, w: 11, ph: 0.4 },
+    { dx:  14, h: 54, w: 11, ph: 2.1 },
+    { dx:  -6, h: 76, w: 13, ph: 1.1 },
+    { dx:   6, h: 70, w: 12, ph: 3.3 },
+    { dx:   0, h: 92, w: 14, ph: 0.0 }
+  ];
+  const flameBase = -8;
+  for (const fg of tongues) {
+    const fh = fg.h + Math.sin(t * 7.8 + fg.ph) * 9;
+    const lean = Math.sin(t * 5.0 + fg.ph) * 5;
+    ctx.fillStyle = "#ff5e14";
+    ctx.beginPath();
+    ctx.moveTo(fg.dx - fg.w, flameBase);
+    ctx.quadraticCurveTo(fg.dx - fg.w, flameBase - fh * 0.55, fg.dx + lean, flameBase - fh);
+    ctx.quadraticCurveTo(fg.dx + fg.w, flameBase - fh * 0.55, fg.dx + fg.w, flameBase);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = "#ffbe3b";
+    ctx.beginPath();
+    ctx.moveTo(fg.dx - fg.w * 0.55, flameBase);
+    ctx.quadraticCurveTo(fg.dx - fg.w * 0.55, flameBase - fh * 0.42, fg.dx + lean * 0.7, flameBase - fh * 0.72);
+    ctx.quadraticCurveTo(fg.dx + fg.w * 0.55, flameBase - fh * 0.42, fg.dx + fg.w * 0.55, flameBase);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* ---------- WOODEN BOX ---------- */
+function drawWoodenBox(x, baseY, w = 64, h = 39) {
+  ctx.save();
+  ctx.translate(x, baseY);
+  const panelH = h / 3;
+  const cols = ["#99663b", "#85552f", "#734826"];
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = cols[i];
+    ctx.fillRect(-w * 0.5, -h + i * panelH, w, panelH - 1.2);
+    ctx.fillStyle = "#4d2f18";
+    ctx.fillRect(-w * 0.5, -h + (i + 1) * panelH - 1.2, w, 1.2);
+  }
+  ctx.fillStyle = "#52321a";
+  ctx.fillRect(-w * 0.25, -h, 5, h);
+  ctx.fillRect(w * 0.25 - 5, -h, 5, h);
+  ctx.restore();
+}
+
+/* ---------- OAK KEG (SHARED CASK SPRITE) ---------- */
+function drawOakKeg(x, y, scale = 1, rot = 0, orientation = "horizontal", flipY = false) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.scale(scale, flipY ? -scale : scale);
+  const w = orientation === "vertical" ? 44 : 56;
+  const h = orientation === "vertical" ? 56 : 42;
+
+  const grad = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
+  grad.addColorStop(0, "#7a4c27");
+  grad.addColorStop(0.35, "#c49159");
+  grad.addColorStop(0.75, "#9c6b3d");
+  grad.addColorStop(1, "#5c3619");
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.roundRect(-w / 2, -h / 2, w, h, 9);
+  ctx.fill();
+
+  if (orientation === "vertical") {
+    ctx.strokeStyle = "rgba(60, 35, 16, 0.55)";
+    ctx.lineWidth = 0.9;
+    for (let sx = -w * 0.35; sx <= w * 0.35; sx += w * 0.175) {
+      ctx.beginPath(); ctx.moveTo(sx, -h * 0.48); ctx.lineTo(sx, h * 0.48); ctx.stroke();
+    }
+    ctx.fillStyle = "#6e7782";
+    for (const hy of [-h * 0.34, 0, h * 0.34 - 4]) {
+      ctx.fillRect(-w * 0.49, hy, w * 0.98, 4.2);
+    }
+  } else {
+    ctx.strokeStyle = "rgba(60, 35, 16, 0.55)";
+    ctx.lineWidth = 0.9;
+    for (let sy = -h * 0.34; sy <= h * 0.34; sy += h * 0.17) {
+      ctx.beginPath(); ctx.moveTo(-w * 0.48, sy); ctx.lineTo(w * 0.48, sy); ctx.stroke();
+    }
+    ctx.fillStyle = "#6e7782";
+    for (const bx of [-w * 0.34, 0, w * 0.34 - 4.5]) {
+      ctx.fillRect(bx, -h * 0.49, 4.2, h * 0.98);
+    }
+  }
+
+  ctx.fillStyle = "#b88752";
+  ctx.beginPath(); ctx.arc(0, 0, 4.0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawFlintlock(x, y, angle = 0, scale = 1, rusty = false) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.scale(scale, scale);
+  ctx.fillStyle = rusty ? "#4a3e35" : CABIN_DOOR_COLOR;
+  ctx.beginPath();
+  ctx.moveTo(-48, 4); ctx.lineTo(-12, -2); ctx.lineTo(18, -2);
+  ctx.lineTo(18, 3); ctx.lineTo(-12, 4); ctx.lineTo(-44, 13);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = rusty ? "#7c4223" : "#3a4048";
+  ctx.fillRect(-10, -5, 76, 4.5);
+  if (rusty) {
+    ctx.fillStyle = "#a8562a"; ctx.fillRect(6, -5, 16, 4.5); ctx.fillRect(36, -5, 18, 4.5);
+  }
+  ctx.strokeStyle = rusty ? "#6e3b1f" : "#22262b"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(-6, 4, 4, 0, Math.PI); ctx.stroke();
+  ctx.restore();
+}
+
+/* ---------- FLECKED CONICAL DUST DOME (SCENE 10) ---------- */
+function drawFleckedDustDome(x, baseY) {
+  ctx.save();
+  ctx.translate(x, baseY);
+
+  ctx.fillStyle = "#8f8678";
+  ctx.beginPath();
+  ctx.moveTo(-36, 4);
+  ctx.quadraticCurveTo(-16, -24, 0, -28);
+  ctx.quadraticCurveTo(16, -24, 36, 4);
+  ctx.closePath();
+  ctx.fill();
+
+  const flecks = [
+    [-22, -2, 2.2, "#b5aca0"], [-12, -10, 1.8, "#6e665c"], [-4, -18, 2.0, "#c7bfb2"],
+    [6, -16, 2.1, "#665e55"], [15, -9, 1.9, "#b8afa3"], [24, -2, 2.2, "#5c554c"],
+    [-8, -3, 2.4, "#c2b9ac"], [3, -6, 2.0, "#756d63"], [11, -2, 2.1, "#a89f93"],
+    [-18, -5, 1.6, "#5c554c"], [20, -5, 1.7, "#cbc3b7"], [0, -12, 1.7, "#d1c9bd"]
+  ];
+  for (const [fx, fy, fr, fc] of flecks) {
+    ctx.fillStyle = fc;
+    ctx.beginPath(); ctx.arc(fx, fy, fr, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawDogWolf(x, baseY, t, opts = {}) {
+  const { facing = 1, scale = 1, walking = false } = opts;
+  ctx.save();
+  ctx.translate(x, baseY);
+  ctx.scale(facing * scale, scale);
+  const stride = walking ? Math.sin(t * 7.5) * 6 : 0;
+  const wag = Math.sin(t * 10.5) * 0.25;
+
+  ctx.save();
+  ctx.translate(-22, -28); ctx.rotate(-0.14 + wag);
+  ctx.strokeStyle = "#c99265"; ctx.lineWidth = 7.5; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-4, -26); ctx.stroke();
+  ctx.restore();
+
+  ctx.strokeStyle = "#b57e52"; ctx.lineWidth = 6.5; ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(-14, -14); ctx.lineTo(-14 - stride, 0);
+  ctx.moveTo(-8, -14); ctx.lineTo(-8 + stride, 0);
+  ctx.moveTo(10, -14); ctx.lineTo(10 + stride, 0);
+  ctx.moveTo(16, -14); ctx.lineTo(16 - stride, 0);
+  ctx.stroke();
+
+  ctx.fillStyle = "#c99265";
+  ctx.beginPath(); ctx.ellipse(0, -21, 25, 12.5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#6b442a";
+  ctx.beginPath(); ctx.ellipse(-11, -23, 7.2, 6.0, -0.2, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(5, -18, 6.0, 4.8, 0.2, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = "#c99265";
+  ctx.beginPath(); ctx.arc(23, -33, 11.5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(27, -37, 15, 11, 5); ctx.fill();
+  ctx.fillStyle = "#6b442a";
+  ctx.beginPath(); ctx.arc(41, -34, 3, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(17, -31, 5.5, 10, 0.3, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = "#ff8da1";
+  ctx.beginPath(); ctx.roundRect(32, -27, 6, 6, 3); ctx.fill();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath(); ctx.arc(25, -36, 3.2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#241914";
+  ctx.beginPath(); ctx.arc(26, -36, 1.8, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+/* ---------- SEPARATE BEARDS & FACE STACK ---------- */
+function drawOldRipBeard(ctx, hx, hy) {
+  ctx.fillStyle = "#e5e8eb";
+  ctx.beginPath();
+  ctx.moveTo(hx - 16.5, hy + 1.5);
+  ctx.quadraticCurveTo(hx - 13.5, hy + 56, hx, hy + 63);
+  ctx.quadraticCurveTo(hx + 13.5, hy + 56, hx + 16.5, hy + 1.5);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawLittleManBeard(ctx, hx, hy) {
+  ctx.fillStyle = "#e5e8eb";
+  ctx.beginPath();
+  ctx.moveTo(hx - 15.5, hy + 1.5);
+  ctx.quadraticCurveTo(hx - 12.5, hy + 34, hx, hy + 39);
+  ctx.quadraticCurveTo(hx + 12.5, hy + 34, hx + 15.5, hy + 1.5);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawSharedFaceStack(ctx, hx, hy, skinCol, old, sleeping, mouth, opts = {}) {
+  const { isLittleMan = false, showShadow = true, mouthOffsetY = 0 } = opts;
+
+  ctx.fillStyle = skinCol;
+  ctx.beginPath(); ctx.arc(hx, hy, 17.5, 0, Math.PI * 2); ctx.fill();
+
+  if (old) {
+    if (isLittleMan) drawLittleManBeard(ctx, hx, hy);
+    else drawOldRipBeard(ctx, hx, hy);
+  } else if (showShadow) {
+    ctx.fillStyle = "rgba(145, 118, 92, 0.42)";
+    ctx.beginPath();
+    ctx.ellipse(hx + 3.5, hy + 8.5, 11.5, 6.2, -0.08, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (sleeping) {
+    ctx.strokeStyle = "#5c4334"; ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(hx - 2, hy - 3); ctx.lineTo(hx + 3.5, hy - 3);
+    ctx.moveTo(hx + 6.5, hy - 3); ctx.lineTo(hx + 12, hy - 3);
+    ctx.stroke();
+  } else {
+    for (const ex of [hx - 1, hx + 8.5]) {
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(ex, hy - 4.2, 3.8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#3b291e";
+      ctx.beginPath(); ctx.arc(ex + 0.9, hy - 4.2, 2.0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(ex + 1.6, hy - 5.2, 0.85, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  if (showShadow) {
+    ctx.fillStyle = old ? "rgba(110, 96, 86, 0.58)" : "rgba(155, 112, 86, 0.58)";
+    ctx.fillRect(hx + 1.5, hy - 0.8, 7.2, 2.2);
+  }
+
+  if (mouth === "open") {
+    // Prefer open mouth for drinking even when the body is in sleep pose
+    drawMouth(ctx, hx + 4.5, hy + 3.2 + mouthOffsetY, "open");
+  } else if (sleeping) {
+    drawMouth(ctx, hx + 4.5, hy + 2.8 + mouthOffsetY, "soft_open");
+  } else {
+    drawMouth(ctx, hx + 4.5, hy + 3.2 + mouthOffsetY, mouth);
+  }
+}
+
+/* ---------- ARTICULATED CHARACTERS ---------- */
+function drawRip(x, baseY, t, opts = {}) {
+  const {
+    facing = 1, scale = 1.28, old = false, walking = false,
+    seated = false, gesture = false, lowerArms = false, sleeping = false, straightArms = false, mirrorLeftArm = false,
+    carryKeg = false, kegRot = 0, kegOffsetY = 0, highElbow = false, extraRootLeg = false,
+    drink = false, drinkOverlap = false,
+    staff = false, gun = false, gunDropY = 0, mouth = "straight",
+    coatOverride = null, vestOverride = null
+  } = opts;
+
+  ctx.save();
+  ctx.translate(x, baseY);
+  if (sleeping) {
+    ctx.rotate(-0.28);
+    ctx.translate(-6, 8);
+  }
+  ctx.scale(facing * scale * 1.22, scale * 1.22);
+
+  const bob = walking ? Math.abs(Math.sin(t * 3.8)) * -2.2 : Math.sin(t * 2.0) * 1.0;
+  const legSwing = walking ? Math.sin(t * 3.8) * 6.5 : 0;
+  const seatUpperShiftX = seated ? -5.5 : 0;
+  ctx.translate(0, bob);
+
+  const coatCol = coatOverride || (old ? "#635c54" : "#6c5940");
+  const leggingCol = coatCol;
+  const bootCol = coatCol;
+  const hatCol = coatCol;
+  const skinCol = old ? "#e3ccb8" : "#f3c7a7";
+
+  const hx = 2 + seatUpperShiftX;
+  const hy = -99;
+
+  const torsoLeft = -16 + seatUpperShiftX;
+  const torsoRight = torsoLeft + 32;
+  const torsoBottom = seated ? -37.6 : -29;
+
+  const rightWaveAngle = -2.05 + Math.sin(t * 4.5) * 0.07;
+  const rightIdleAngle = lowerArms ? 0.0 : (walking ? legSwing * 0.04 : 0.14);
+
+  // Helper: draw the character's right arm (viewer's right when facing right)
+  function drawRightArmNow() {
+    if (drink || carryKeg) return; // carryKeg draws both equal hands on the keg
+    ctx.save();
+    ctx.translate(torsoRight - 4.5, -77.5);
+    if (gesture && !lowerArms) {
+      ctx.rotate(rightWaveAngle);
+      ctx.strokeStyle = coatCol; ctx.lineWidth = 9; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 36); ctx.stroke();
+      ctx.fillStyle = skinCol; ctx.beginPath(); ctx.arc(0, 39, 5.6, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.rotate(rightIdleAngle);
+      ctx.strokeStyle = coatCol; ctx.lineWidth = 9; ctx.lineCap = "round";
+      ctx.beginPath();
+      if (straightArms || lowerArms) {
+        ctx.moveTo(0, 0); ctx.lineTo(2, 37);
+      } else {
+        ctx.moveTo(0, 0); ctx.lineTo(1, 22); ctx.lineTo(4, 37);
+      }
+      ctx.stroke();
+      ctx.fillStyle = skinCol; ctx.beginPath(); ctx.arc((straightArms || lowerArms) ? 2 : 4, 40, 5.6, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Helper: draw left arm (or mirrored right-side arm when mirrorLeftArm)
+  function drawLeftArmNow() {
+    ctx.save();
+    ctx.translate(torsoLeft + 4.5, -77.5);
+    ctx.strokeStyle = coatCol; ctx.lineWidth = 9.5; ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    if (mirrorLeftArm) {
+      ctx.scale(-1, 1);
+      if (gesture && !lowerArms) {
+        ctx.rotate(rightWaveAngle);
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 36); ctx.stroke();
+        ctx.fillStyle = skinCol; ctx.beginPath(); ctx.arc(0, 39, 5.6, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.rotate(rightIdleAngle);
+        ctx.beginPath();
+        if (straightArms || lowerArms) {
+          ctx.moveTo(0, 0); ctx.lineTo(2, 37);
+        } else {
+          ctx.moveTo(0, 0); ctx.lineTo(1, 22); ctx.lineTo(4, 37);
+        }
+        ctx.stroke();
+        ctx.fillStyle = skinCol; ctx.beginPath(); ctx.arc((straightArms || lowerArms) ? 2 : 4, 40, 5.6, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (carryKeg) {
+      // Single arm, one hand at the end of the arm (scenes 5/6/7)
+      const kegX = 7;
+      const kegY = 35 + kegOffsetY;
+      drawOakKeg(kegX, kegY, RIP_KEG_SCALE, kegRot, "horizontal");
+      const elbowY = highElbow ? 20 : 25;
+      const elbowX = -7;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(elbowX, elbowY); ctx.lineTo(kegX - 3, kegY); ctx.stroke();
+      ctx.fillStyle = skinCol;
+      ctx.beginPath(); ctx.arc(kegX - 3, kegY, 5.2, 0, Math.PI * 2); ctx.fill();
+    } else if (staff) {
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-7, 15); ctx.lineTo(-4, 24); ctx.stroke();
+      ctx.fillStyle = skinCol; ctx.beginPath(); ctx.arc(-4, 24, 5.2, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = CABIN_DOOR_COLOR; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(-4, -5); ctx.lineTo(-4, 78); ctx.stroke();
+    } else {
+      ctx.beginPath();
+      if (straightArms || lowerArms) {
+        ctx.moveTo(0, 0); ctx.lineTo(-2, 37);
+      } else {
+        ctx.moveTo(0, 0); ctx.lineTo(-8, 17); ctx.lineTo(-4, 37);
+      }
+      ctx.stroke();
+      ctx.fillStyle = skinCol; ctx.beginPath(); ctx.arc((straightArms || lowerArms) ? -2 : -4, 40, 5.6, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Seated: rightmost arm BELOW torso (draw before); leftmost arm AFTER torso (above)
+  if (seated) {
+    drawRightArmNow();
+  }
+
+  // Legs
+  if (!seated) {
+    const legPairs = [
+      { lx: -7.5 - legSwing, dir: -1 },
+      { lx: 7.5 + legSwing, dir: 1 }
+    ];
+    for (const lp of legPairs) {
+      ctx.strokeStyle = leggingCol;
+      ctx.lineWidth = 10.5;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(lp.lx * 0.65, -36);
+      ctx.lineTo(lp.lx, -13);
+      ctx.stroke();
+
+      ctx.fillStyle = bootCol;
+      ctx.beginPath(); ctx.roundRect(lp.lx - 6.5, -18, 15, 5, 2.5); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(lp.lx - 6, -15, 14, 13, 3.5); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(lp.lx - 6, -4.5, 22, 5.5, 2.8); ctx.fill();
+    }
+  } else {
+    ctx.strokeStyle = leggingCol;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    if (extraRootLeg) {
+      const hipX = -12, hipY = -32;
+      const footX = 28, footY = -12;
+      const legAng = Math.atan2(footY - hipY, footX - hipX);
+      ctx.lineWidth = 10.5;
+      ctx.beginPath();
+      ctx.moveTo(hipX, hipY);
+      ctx.lineTo(footX, footY);
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(footX, footY);
+      ctx.rotate(legAng);
+      ctx.fillStyle = bootCol;
+      ctx.beginPath(); ctx.roundRect(-5, -5.5, 10, 11, 2.5); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(3, -6.5, 10, 13, 2.5); ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.lineWidth = 11.2;
+    ctx.beginPath();
+    ctx.moveTo(-12, -32);
+    ctx.lineTo(20, -32);
+    ctx.lineTo(20, -13);
+    ctx.stroke();
+
+    ctx.fillStyle = bootCol;
+    ctx.beginPath(); ctx.roundRect(13.5, -18, 15, 5, 2.5); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(14, -15, 14, 13, 3.5); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(14, -4.5, 22, 5.5, 2.8); ctx.fill();
+  }
+
+  if (gun) drawFlintlock(-10, -96 + gunDropY, -1.48, 1.08, old);
+
+  // Standing: right arm under torso
+  if (!seated) {
+    drawRightArmNow();
+  }
+
+  ctx.fillStyle = coatCol;
+  ctx.beginPath();
+  ctx.roundRect(torsoLeft, -82, 32, torsoBottom + 82, 5);
+  ctx.fill();
+
+  // Light shirt/vest taller — extends up behind the head (drawn before face)
+  ctx.fillStyle = vestOverride || (old ? "#7d766c" : "#9c7c52");
+  ctx.fillRect(torsoLeft + 9, -102, 14, Math.max(48, torsoBottom + 98));
+
+  // Leftmost arm AFTER torso (above the coat) — seated and standing
+  drawLeftArmNow();
+
+  drawSharedFaceStack(ctx, hx, hy, skinCol, old, sleeping, mouth, {
+    isLittleMan: false,
+    showShadow: true,
+    mouthOffsetY: 2.0
+  });
+
+  ctx.fillStyle = hatCol;
+  ctx.beginPath();
+  ctx.ellipse(hx, hy - 12.2, 27.5, 5.4, -0.02, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(hx - 12.2, hy - 12.5);
+  ctx.bezierCurveTo(hx - 13.8, hy - 19, hx - 11.4, hy - 25.5, hx - 9.2, hy - 27.2);
+  ctx.bezierCurveTo(hx - 2.5, hy - 29.2, hx + 4.2, hy - 26.2, hx + 11.8, hy - 27.5);
+  ctx.bezierCurveTo(hx + 13.2, hy - 22, hx + 12.4, hy - 16.5, hx + 12.2, hy - 12.5);
+  ctx.closePath();
+  ctx.fill();
+
+  if (drink) {
+    const mouthX = hx + 4.5;
+    const mouthY = hy + 6.8;
+    // ~10° clockwise from previous tilt
+    const kegRot8 = -2.35 - Math.PI / 2 + 0.26 + (10 * Math.PI) / 180;
+    const kw = 56 * RIP_KEG_SCALE * 0.5;
+    const kh = 42 * RIP_KEG_SCALE * 0.5;
+    const cornerLocalX = kw;
+    const cornerLocalY = kh;
+    const rotCornerX = cornerLocalX * Math.cos(kegRot8) - cornerLocalY * Math.sin(kegRot8);
+    const rotCornerY = cornerLocalX * Math.sin(kegRot8) + cornerLocalY * Math.cos(kegRot8);
+    const kegX = mouthX - rotCornerX + 6;
+    const kegY = mouthY - rotCornerY - 20;
+
+    // Liquid end centered on the open-mouth ellipse (drawMouth at hy+5.2, ellipse +3.6 → hy+8.8)
+    const lipX = mouthX;
+    const lipY = mouthY + 2.0;
+    const pourX = kegX + rotCornerX * 0.1;
+    const pourY = kegY + rotCornerY * 0.1;
+    const pulse = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * 5.5)); // solid ↔ transparent
+    const wobble = Math.sin(t * 7.0) * 2.5;
+    const midX = (pourX + lipX) * 0.5 + wobble;
+    const midY = (pourY + lipY) * 0.5 - 6 + Math.sin(t * 9.0) * 2;
+    ctx.save();
+    ctx.strokeStyle = `rgba(230, 160, 40, ${0.35 + 0.6 * pulse})`;
+    ctx.lineWidth = 3.6;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(pourX, pourY);
+    ctx.quadraticCurveTo(midX, midY, lipX, lipY);
+    ctx.stroke();
+    ctx.strokeStyle = `rgba(255, 200, 80, ${0.15 + 0.35 * pulse})`;
+    ctx.lineWidth = 6.5;
+    ctx.beginPath();
+    ctx.moveTo(pourX, pourY);
+    ctx.quadraticCurveTo(midX, midY, lipX, lipY);
+    ctx.stroke();
+    // Moving solid/transparent droplets along the stream
+    for (let d = 0; d < 4; d++) {
+      const u = ((t * 2.2 + d * 0.25) % 1);
+      const dx = pourX + (lipX - pourX) * u + Math.sin(u * Math.PI) * wobble * 0.5;
+      const dy = pourY + (lipY - pourY) * u - Math.sin(u * Math.PI) * 6;
+      const dropA = (0.3 + 0.7 * pulse) * (0.4 + 0.6 * Math.sin(u * Math.PI));
+      ctx.fillStyle = `rgba(240, 175, 50, ${dropA})`;
+      ctx.beginPath(); ctx.arc(dx, dy, 1.8 - u * 0.4, 0, Math.PI * 2); ctx.fill();
+    }
+    // Small splash at lip — does not fully cover the open mouth
+    ctx.fillStyle = `rgba(240, 175, 50, ${0.4 + 0.45 * pulse})`;
+    ctx.beginPath(); ctx.arc(lipX, lipY, 1.6, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    // Right arm, then keg ON TOP of the liquid
+    const shoulderX = torsoRight - 4.5;
+    const shoulderY = -77.5;
+    const handX = kegX - 2;
+    const handY = kegY + 8;
+    const elbowX = shoulderX + (handX - shoulderX) * 0.42 + 6;
+    const elbowY = shoulderY + (handY - shoulderY) * 0.55 + 10;
+    ctx.strokeStyle = coatCol; ctx.lineWidth = 9.5; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(shoulderX, shoulderY);
+    ctx.lineTo(elbowX, elbowY);
+    ctx.lineTo(handX, handY);
+    ctx.stroke();
+    ctx.fillStyle = skinCol;
+    ctx.beginPath(); ctx.arc(handX, handY, 5.2, 0, Math.PI * 2); ctx.fill();
+    drawOakKeg(kegX, kegY, RIP_KEG_SCALE, kegRot8, "horizontal", true);
+  }
+
+  ctx.restore();
+}
+
+function drawSeatedSleepRip(t, old = false, straightArms = false) {
+  drawRip(334, GROUND_Y + 26, t, {
+    facing: 1,
+    scale: 1.18,
+    old,
+    seated: true,
+    sleeping: true,
+    straightArms,
+    extraRootLeg: true,
+    mouth: "soft_open",
+    coatOverride: old ? "#635c54" : "#6c5940",
+    vestOverride: old ? "#7d766c" : "#9c7c52"
+  });
+}
+
+function getAlternatingLegOffsets(phase, amp = 5.5) {
+  const s = Math.sin(phase);
+  const leftLift = s > 0 ? -s * amp : 0;
+  const rightLift = s < 0 ? s * amp : 0;
+  return { leftLift, rightLift };
+}
+
+function drawWife(x, baseY, t, scolding = true, walking = false) {
+  ctx.save();
+  ctx.translate(x, baseY);
+  ctx.scale(-1.22, 1.22);
+
+  const { leftLift, rightLift } = walking
+    ? getAlternatingLegOffsets(t * 6.5, 5.5)
+    : { leftLift: 0, rightLift: 0 };
+
+  const ripPalette = "#6c5940";
+  const legBlack = "#141418";
+
+  ctx.strokeStyle = legBlack; ctx.lineWidth = 8.5; ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(-9, -68 + leftLift * 0.25); ctx.lineTo(-11, -6 + leftLift);
+  ctx.moveTo(9, -68 + rightLift * 0.25); ctx.lineTo(11, -6 + rightLift);
+  ctx.stroke();
+  ctx.fillStyle = legBlack;
+  ctx.beginPath(); ctx.roundRect(-17, -7 + leftLift, 15, 7, 3); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(4, -7 + rightLift, 15, 7, 3); ctx.fill();
+
+  ctx.fillStyle = ripPalette;
+  ctx.beginPath(); ctx.roundRect(-20, -70, 40, 61, 5); ctx.fill();
+  ctx.fillStyle = "#f2ece1"; ctx.fillRect(-14.5, -66, 29, 54);
+  ctx.fillStyle = ripPalette; ctx.beginPath(); ctx.roundRect(-17, -93, 34, 26, 4); ctx.fill();
+
+  ctx.fillStyle = "#f8f4eb";
+  ctx.beginPath();
+  ctx.moveTo(-10.5, -90);
+  ctx.lineTo(10.5, -90);
+  ctx.lineTo(12.2, -56);
+  ctx.lineTo(-12.2, -56);
+  ctx.closePath();
+  ctx.fill();
+
+  if (scolding) {
+    const wave = Math.sin(t * 8) * 6;
+    ctx.strokeStyle = ripPalette; ctx.lineWidth = 7.5; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-13.5, -89); ctx.lineTo(-26, -62); ctx.stroke();
+    ctx.fillStyle = "#f2c8aa"; ctx.beginPath(); ctx.arc(-26, -62, 4.8, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(13.5, -89); ctx.lineTo(34, -92 + wave); ctx.stroke();
+    ctx.fillStyle = "#f2c8aa"; ctx.beginPath(); ctx.arc(34, -92 + wave, 5.0, 0, Math.PI * 2); ctx.fill();
+  }
+
+  ctx.fillStyle = "#d9b956";
+  ctx.beginPath(); ctx.arc(-15.5, -112, 8.2, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = "#f2c8aa";
+  ctx.beginPath(); ctx.arc(0, -109, 16, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = "#f2d26b";
+  ctx.beginPath(); ctx.arc(0, -116, 19, Math.PI * 0.9, Math.PI * 2.1); ctx.fill();
+
+  ctx.strokeStyle = "#e8681a";
+  ctx.lineWidth = 1.9;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(-4.8, -116.2); ctx.lineTo(0.2, -114.8);
+  ctx.moveTo(8.2, -116.2); ctx.lineTo(3.2, -114.8);
+  ctx.stroke();
+
+  for (const ex of [-2.5, 6.5]) {
+    ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(ex, -111, 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#33221c"; ctx.beginPath(); ctx.arc(ex + 0.6, -111, 1.8, 0, Math.PI * 2); ctx.fill();
+  }
+
+  if (scolding) {
+    drawMouth(ctx, 5, -103, "open");
+  }
+  ctx.restore();
+}
+
+function drawLittleMan(x, baseY, t, idx = 0, opts = {}) {
+  const {
+    facing = 1, scale = 0.96, coat = "#4a6b48",
+    carryKeg = false, pushKeg = false, bowling = false, walking = false, totter = false
+  } = opts;
+  const hat = coat;
+  ctx.save();
+  ctx.translate(x, baseY);
+  if (totter) {
+    ctx.rotate(Math.sin(t * 1.8 + idx * 1.4) * 0.025);
+  }
+  ctx.scale(facing * scale * 1.18, scale * 1.18);
+
+  const { leftLift, rightLift } = walking
+    ? getAlternatingLegOffsets(t * 5.8 + idx * 1.1, 5.2)
+    : { leftLift: 0, rightLift: 0 };
+
+  const legPairs = [
+    { lx: -6.2, lift: leftLift },
+    { lx: 6.2, lift: rightLift }
+  ];
+  for (const lp of legPairs) {
+    ctx.strokeStyle = "#141418";
+    ctx.lineWidth = 8.0;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(lp.lx * 0.7, -25 + lp.lift * 0.25);
+    ctx.lineTo(lp.lx, -10 + lp.lift);
+    ctx.stroke();
+
+    ctx.fillStyle = "#141418";
+    ctx.beginPath(); ctx.roundRect(lp.lx - 5.2, -13.5 + lp.lift, 11.5, 4.0, 2.0); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(lp.lx - 4.8, -11.5 + lp.lift, 10.8, 10.0, 2.8); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(lp.lx - 4.8, -3.6 + lp.lift, 17.5, 4.4, 2.2); ctx.fill();
+  }
+
+  ctx.fillStyle = coat;
+  ctx.beginPath();
+  ctx.roundRect(-18, -58, 36, 37, 4);
+  ctx.fill();
+
+  ctx.fillStyle = "#3a281c";
+  ctx.fillRect(-18, -36, 36, 5);
+  ctx.fillStyle = "#d4dce3";
+  ctx.fillRect(10.5, -41, 4.5, 5);
+  ctx.fillStyle = "#eef3f7";
+  ctx.beginPath();
+  ctx.moveTo(10.8, -31);
+  ctx.lineTo(14.5, -31);
+  ctx.lineTo(12.6, -24);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "#e6be52";
+  ctx.fillRect(-3, -36, 6, 5);
+
+  const swing = bowling ? Math.sin(t * 5.2 + idx) * 6 : 0;
+  ctx.strokeStyle = coat; ctx.lineWidth = 7.5; ctx.lineCap = "round";
+  if (pushKeg) {
+    ctx.beginPath();
+    ctx.moveTo(-14.5, -54.5); ctx.lineTo(31, -56);
+    ctx.moveTo(14.5, -54.5); ctx.lineTo(33, -44);
+    ctx.stroke();
+    ctx.fillStyle = "#e3ccb8";
+    ctx.beginPath();
+    ctx.arc(31, -56, 4.2, 0, Math.PI * 2);
+    ctx.arc(33, -44, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.beginPath(); ctx.moveTo(-14.5, -54.5); ctx.lineTo(carryKeg ? -14 : -22, -31); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(14.5, -54.5); ctx.lineTo(carryKeg ? 14 : 21 + swing, -27); ctx.stroke();
+
+    if (carryKeg) {
+      drawOakKeg(0, -35, KEG_CARRY_SCALE, 0, "horizontal");
+      ctx.fillStyle = "#e3ccb8";
+      ctx.beginPath();
+      ctx.arc(-14, -23, 4.4, 0, Math.PI * 2);
+      ctx.arc(14, -23, 4.4, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = "#e3ccb8";
+      ctx.beginPath(); ctx.arc(-22, -31, 4.2, 0, Math.PI * 2); ctx.arc(21 + swing, -27, 4.2, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  const hx = 0;
+  const hy = -68;
+  drawSharedFaceStack(ctx, hx, hy, "#e3ccb8", true, false, "straight", { isLittleMan: true, showShadow: true });
+
+  const hatShiftY = -6.5;
+  ctx.fillStyle = hat;
+  ctx.beginPath();
+  ctx.ellipse(hx, hy - 8.2 + hatShiftY, 29.5, 5.2, 0.02, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(hx - 13.0, hy - 8.6 + hatShiftY);
+  ctx.bezierCurveTo(hx - 12.2, hy - 22 + hatShiftY, hx - 7.5, hy - 33 + hatShiftY, hx + 2.8, hy - 44.5 + hatShiftY);
+  ctx.bezierCurveTo(hx + 8.8, hy - 38.5 + hatShiftY, hx + 11.4, hy - 26 + hatShiftY, hx + 13.2, hy - 8.6 + hatShiftY);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.save();
+  ctx.translate(11, -83 + hatShiftY);
+  ctx.rotate(-0.55);
+  ctx.fillStyle = "#c9382e";
+  ctx.beginPath(); ctx.ellipse(8, -2, 12, 3.8, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+
+  ctx.restore();
+}
+
+const EARTH_TONES = ["#6b5842", "#5c6b52", "#7a5438", "#58687a", "#786248"];
+const CHILD_HAIR_COLORS = ["#e8c040", "#78583c", "#c87d4b", "#4f3d2f"];
+
+function drawChild(x, baseY, t, idx = 0, facing = 1, color = null, isGirl = false, scamper = false, muted = false, mouthMood = "smile") {
+  ctx.save();
+  ctx.translate(x, baseY);
+  ctx.scale(facing * 1.2, 1.2);
+
+  const outfit = muted
+    ? ["#696259", "#5c5953", "#70685e", "#545b5e"][idx % 4]
+    : (color || EARTH_TONES[idx % EARTH_TONES.length]);
+  const hairCol = CHILD_HAIR_COLORS[idx % CHILD_HAIR_COLORS.length];
+
+  const { leftLift, rightLift } = scamper
+    ? getAlternatingLegOffsets(t * 7.0 + idx * 1.3, 6.0)
+    : { leftLift: 0, rightLift: 0 };
+
+  ctx.strokeStyle = "#141418"; ctx.lineWidth = 5.5; ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(-5, -20 + leftLift * 0.25); ctx.lineTo(-5, -4 + leftLift);
+  ctx.moveTo(5, -20 + rightLift * 0.25); ctx.lineTo(5, -4 + rightLift);
+  ctx.stroke();
+  ctx.fillStyle = "#141418";
+  ctx.beginPath(); ctx.roundRect(-11, -5 + leftLift, 10, 5, 2.5); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(2, -5 + rightLift, 10, 5, 2.5); ctx.fill();
+
+  if (isGirl) {
+    ctx.fillStyle = outfit;
+    ctx.beginPath(); ctx.roundRect(-11.5, -45, 23, 35, 4); ctx.fill();
+    ctx.fillStyle = muted ? "#cfc9be" : "#e8dfd0";
+    ctx.fillRect(-7, -45, 14, 35);
+  } else {
+    ctx.fillStyle = outfit;
+    ctx.beginPath(); ctx.roundRect(-11, -45, 22, 27, 4); ctx.fill();
+    ctx.fillStyle = muted ? "#c2b8a7" : "#d8c7ab";
+    ctx.fillRect(-4, -45, 8, 27);
+  }
+
+  ctx.strokeStyle = outfit; ctx.lineWidth = 5.8; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(-8.5, -42.5); ctx.lineTo(-17, -25); ctx.moveTo(8.5, -42.5); ctx.lineTo(17, -25); ctx.stroke();
+  ctx.fillStyle = "#f3c7a7";
+  ctx.beginPath(); ctx.arc(-17, -25, 3.8, 0, Math.PI * 2); ctx.arc(17, -25, 3.8, 0, Math.PI * 2); ctx.fill();
+
+  const headY = isGirl ? -53 : -54;
+  ctx.fillStyle = "#f3c7a7";
+  ctx.beginPath(); ctx.arc(0, headY, 11.2, 0, Math.PI * 2); ctx.fill();
+
+  for (const ex of [-4.2, 4.2]) {
+    ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(ex, headY, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#2b2019"; ctx.beginPath(); ctx.arc(ex + 0.4, headY, 1.4, 0, Math.PI * 2); ctx.fill();
+  }
+  drawMouth(ctx, 0, headY + 2.0, mouthMood, 0.72);
+
+  if (isGirl) {
+    ctx.fillStyle = hairCol;
+    ctx.beginPath(); ctx.arc(0, headY - 4, 12.4, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
+    ctx.fillRect(-12.6, headY - 2, 4.6, 15);
+    ctx.fillRect(8.0, headY - 2, 4.6, 15);
+    ctx.fillStyle = muted ? "#8c5a5e" : "#b84440";
+    ctx.beginPath();
+    ctx.moveTo(0, headY - 16);
+    ctx.lineTo(-9, headY - 21); ctx.lineTo(-7, headY - 13);
+    ctx.lineTo(9, headY - 21); ctx.lineTo(7, headY - 13);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, headY - 16.5, 3.2, 0, Math.PI * 2); ctx.fill();
+  } else {
+    const boyHatY = headY - 7.8;
+    ctx.fillStyle = outfit;
+    ctx.beginPath();
+    ctx.ellipse(0, boyHatY, 17.2, 3.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-8.4, boyHatY - 0.4);
+    ctx.bezierCurveTo(-9.6, boyHatY - 5.7, -7.2, boyHatY - 10.7, -5.5, boyHatY - 12.0);
+    ctx.bezierCurveTo(-1, boyHatY - 13.4, 3.5, boyHatY - 11.0, 8.2, boyHatY - 11.7);
+    ctx.bezierCurveTo(9.4, boyHatY - 6.7, 8.8, boyHatY - 3.7, 8.4, boyHatY - 0.4);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawFireflies(t, count = 18) {
+  for (let i = 0; i < count; i++) {
+    const fx = (i * 47 + Math.sin(t * 0.9 + i) * 32) % W;
+    const fy = 260 + (i * 29 + Math.cos(t * 1.1 + i * 0.7) * 26) % 240;
+    const a = 0.25 + 0.75 * Math.max(0, Math.sin(t * 3.2 + i * 1.9));
+    ctx.fillStyle = `rgba(255,235,140,${a})`;
+    ctx.beginPath(); ctx.arc(fx, fy, 2.4, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+function drawBowlingPin(x, y, scale = 1, rot = 0, alpha = 1) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.scale(scale, scale);
+
+  ctx.fillStyle = "#f7f5f0";
+  ctx.beginPath();
+  ctx.moveTo(-7, 0);
+  ctx.quadraticCurveTo(-15, -16, -6, -34);
+  ctx.quadraticCurveTo(-4, -40, -6, -48);
+  ctx.arc(0, -48, 6, Math.PI, 0);
+  ctx.quadraticCurveTo(4, -40, 6, -34);
+  ctx.quadraticCurveTo(15, -16, 7, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#d92228";
+  ctx.fillRect(-6.5, -37, 13, 3.2);
+  ctx.fillRect(-6.2, -31.5, 12.4, 3.2);
+  ctx.restore();
+}
+
+function drawPowCloud(x, y, scale = 1, alpha = 1) {
+  if (alpha <= 0.02) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  ctx.fillStyle = "#f7e04a";
+  ctx.strokeStyle = "#b82424";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  const spikes = 12;
+  for (let i = 0; i < spikes * 2; i++) {
+    const ang = (i * Math.PI) / spikes;
+    const r = i % 2 === 0 ? 52 : 27;
+    const px = Math.cos(ang) * r * 1.25;
+    const py = Math.sin(ang) * r * 0.72;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#c92020";
+  ctx.font = "900 26px Impact, Arial Black, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("POW!", 0, 1);
+  ctx.restore();
+}
+
+function drawBetsyRossFlag(x, y, t) {
+  ctx.save();
+  ctx.translate(x, y);
+  const w = 88, h = 52;
+  const segs = 10;
+  const segW = w / segs;
+
+  for (let i = 0; i < segs; i++) {
+    const x0 = i * segW;
+    const x1 = (i + 1) * segW;
+    const y0 = Math.sin(t * 4.2 - i * 0.48) * 4.5;
+    const y1 = Math.sin(t * 4.2 - (i + 1) * 0.48) * 4.5;
+
+    for (let s = 0; s < 13; s++) {
+      const sy0 = (s / 13) * h;
+      const sy1 = ((s + 1) / 13) * h;
+      ctx.fillStyle = s % 2 === 0 ? "#b22234" : "#ffffff";
+      ctx.beginPath();
+      ctx.moveTo(x0, y0 + sy0);
+      ctx.lineTo(x1, y1 + sy0);
+      ctx.lineTo(x1, y1 + sy1);
+      ctx.lineTo(x0, y0 + sy1);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    if (i < 4) {
+      const ch = h * (7 / 13);
+      ctx.fillStyle = "#3c3b6e";
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.lineTo(x1, y1 + ch);
+      ctx.lineTo(x0, y0 + ch);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  const cx = segW * 2.0;
+  const cy = h * (3.5 / 13) + Math.sin(t * 4.2 - 0.96) * 4.5;
+  for (let k = 0; k < 10; k++) {
+    const a = (k / 10) * Math.PI * 2;
+    const sx = cx + Math.cos(a) * 11;
+    const sy = cy + Math.sin(a) * 7.5;
+    ctx.fillStyle = "#3c3b6e";
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.arc(sx, sy, 2.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* ---------- 15 SCENES ---------- */
+const VILLAGE_CABINS_SCENE_12 = [
+  { x: LEFTMOST_CABIN_X, w: 98, h: 104, porch: true }
+];
+
+function renderCampfireSceneBase(t, oldRip = false, mouth = "smile", showChildren = true, straightArms = false, mirrorLeftArm = false, lowerArms = false, mutedChildren = oldRip) {
+  drawCatskillMountains(t, {
+    mood: "golden",
+    fogAlpha: 0.14,
+    cabins: [{ x: LEFTMOST_CABIN_X, w: 98, h: 104, porch: true }]
+  });
+  drawBrownBrambleTree(205, GROUND_Y + 4, 1.56);
+  drawCampfire(408, GROUND_Y + 14, t); // centered between Rip's foot (~316) and children (~477)
+
+  drawWoodenBox(306, GROUND_Y + 8, 64, 39);
+  drawRip(316, GROUND_Y + 6, t, {
+    facing: 1,
+    scale: 1.14,
+    old: oldRip,
+    seated: true,
+    gesture: true,
+    lowerArms,
+    straightArms,
+    mirrorLeftArm,
+    mouth,
+    coatOverride: oldRip ? "#696259" : null,
+    vestOverride: oldRip ? "#857e74" : null
+  });
+  if (showChildren) {
+    drawChild(477, GROUND_Y - 2, t, 0, -1, EARTH_TONES[0], true, false, mutedChildren, "smile");
+    drawChild(577, GROUND_Y, t, 2, -1, EARTH_TONES[2], true, false, mutedChildren, "smile");
+    drawChild(527, GROUND_Y + 10, t, 1, -1, EARTH_TONES[1], false, false, mutedChildren, "smile");
+    drawChild(627, GROUND_Y + 12, t, 3, -1, EARTH_TONES[3], false, false, mutedChildren, "smile");
+  }
+}
+
+function renderScene1Or16(t, p, oldRip = false, straightArms = false, mirrorLeftArm = false, mutedChildren = oldRip) {
+  renderCampfireSceneBase(t, oldRip, "smile", true, straightArms, mirrorLeftArm, false, mutedChildren);
+  drawFireflies(t, oldRip ? 20 : 16);
+  if (oldRip && p > 0.85) {
+    ctx.fillStyle = `rgba(0,0,0,${clamp01((p - 0.85) / 0.15)})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+  applyGrain(0.12);
+}
+
+const SCENES = [
+  { num: 1, time: "0:00:00", lyrics: "Children gathered as Rip told tales of dark forests, hills and valleys. He'd give you the shirt off his back.", render: (t, p) => renderScene1Or16(t, p, false, true, true, false) },
+  { num: 2, time: "0:00:17", lyrics: "Loved by all but his wife. She cursed his name. \"You've got work to do! Rip Van Winkle! Rip Van Winkle! Where are you?\"", render: (t, p) => {
+    renderCampfireSceneBase(t, false, "open", false, true, true, true, false);
+
+    const runT = smoothstep(clamp01(p / 0.55));
+    const scamper = runT < 0.99;
+    drawChild(lerp(477, 860, runT), GROUND_Y - 2, t, 0, 1, EARTH_TONES[0], true, scamper, false, "sad");
+    drawChild(lerp(577, 970, runT), GROUND_Y, t, 2, 1, EARTH_TONES[2], true, scamper, false, "sad");
+    drawChild(lerp(527, 915, runT), GROUND_Y + 10, t, 1, 1, EARTH_TONES[1], false, scamper, false, "sad");
+    drawChild(lerp(627, 1025, runT), GROUND_Y + 12, t, 3, 1, EARTH_TONES[3], false, scamper, false, "sad");
+
+    const wifeX = lerp(770, 545, runT);
+    drawWife(wifeX, GROUND_Y, t, true, scamper);
+    applyGrain(0.14);
+  }},
+  { num: 3, time: "0:00:38", lyrics: "He grabbed his gun, called his dog and ran away into the hills. Peaceful and quiet. Wind whispered through the trees. Rip Van Winkle! Rip Van Winkle! Where are you?", render: (t, p) => {
+    drawCatskillMountains(t, { mood: "forest", fogAlpha: 0.22 });
+    drawClearingTrees(t, false);
+    const walkX = lerp(120, 440, p);
+    drawRip(walkX, GROUND_Y, t, { facing: 1, scale: 1.15, walking: true, gun: true, mouth: "straight" });
+    drawDogWolf(walkX + 86, GROUND_Y + 4, t, { facing: 1, scale: 1.0, walking: true });
+    applyGrain(0.12);
+  }},
+  { num: 4, time: "0:01:00", lyrics: "He stopped. He listened. He spied a little man! Struggling with a load. A little cask! A little keg! Rip Van Winkle! Rip Van Winkle!", render: (t, p) => {
+    drawCatskillMountains(t, { mood: "forest", fogAlpha: 0.28 });
+    drawClearingTrees(t, false);
+    const pushSlide = lerp(0, 72, smoothstep(p));
+    const lmX = 465 + pushSlide;
+    // Match scene-5 visual keg size; keep left edge where the smaller keg's left edge was
+    const oldKegScale = KEG_CARRY_SCALE * 0.72;
+    const newKegScale = KEG_CARRY_SCALE; // ≈ scene 5 effective size
+    const oldKegCenter = lmX + 33;
+    const kegX = oldKegCenter + 22 * (newKegScale - oldKegScale);
+    const kegY = GROUND_Y - 68;
+    drawSunburst(lmX, GROUND_Y - 72, t, 0.42);
+    drawRip(190, GROUND_Y, t, { facing: 1, scale: 1.18, gun: true, mouth: "open" });
+    drawDogWolf(268, GROUND_Y + 4, t, { facing: 1, scale: 0.95 });
+    drawLittleMan(lmX, GROUND_Y, t, 0, { facing: 1, scale: 0.95, carryKeg: false, pushKeg: true, walking: true, coat: "#466382" });
+    // Keg, then hand on top (higher z) contacting the right edge of the beard and the keg
+    drawOakKeg(kegX, kegY, newKegScale, 0, "vertical");
+    ctx.fillStyle = "#e3ccb8";
+    ctx.beginPath();
+    ctx.arc(lmX + 22, GROUND_Y - 62, 5.4, 0, Math.PI * 2);
+    ctx.fill();
+    applyGrain(0.14);
+  }},
+  { num: 5, time: "0:01:20", lyrics: "He offered to help! Carried the keg. Followed the man. A clearing lay ahead.", render: (t, p) => {
+    drawCatskillMountains(t, { mood: "mist", fogAlpha: 0.25 });
+    drawClearingTrees(t, false);
+    const lmX = lerp(330, 520, p);
+    const ripX = lmX - 185;
+    drawLittleMan(lmX, GROUND_Y, t, 1, { facing: 1, scale: 0.92, walking: true, coat: "#466382" });
+    drawRip(ripX, GROUND_Y, t, { facing: 1, scale: 1.15, walking: true, carryKeg: true, kegRot: KEG_567_ROT, kegOffsetY: KEG_567_DY, highElbow: true, mouth: "straight" });
+    drawDogWolf(ripX - 80, GROUND_Y + 4, t, { facing: 1, scale: 0.95, walking: true });
+    applyGrain(0.14);
+  }},
+  { num: 6, time: "0:01:27", lyrics: "But though he had roamed these hills since he was a boy— he had no idea where he was! Rip Van Winkle! Rip Van Winkle! Where are you?", render: (t) => {
+    drawCatskillMountains(t, { mood: "mist", fogAlpha: 0.36 });
+    drawClearingTrees(t, false);
+    drawBrownBrambleTree(230, GROUND_Y + 6, 1.44);
+    const look = Math.sin(t * 1.4) >= 0 ? 1 : -1;
+    drawRip(360, GROUND_Y, t, { facing: look, scale: 1.2, carryKeg: true, kegRot: KEG_567_ROT, kegOffsetY: KEG_567_DY, highElbow: true, mouth: "sad" });
+    drawDogWolf(445, GROUND_Y + 6, t, { facing: -1, scale: 0.95 });
+    applyGrain(0.16);
+  }},
+  { num: 7, time: "0:01:45", lyrics: "A dozen little men wearing funky clothes. Silently playing ninepins. No talk, no laughter, no cheers as balls split the pins like thunder! Rip Van Winkle! Rip Van Winkle! Where are you?", render: (t) => {
+    drawCatskillMountains(t, { mood: "twilight", fogAlpha: 0.24, legContrastBand: true });
+    drawClearingTrees(t, false);
+    drawBrownBrambleTree(80, GROUND_Y + 8, 1.2);   // dead tree on the left only
+    const coats = ["#466382", "#8f4343", "#7a5233", "#4f6b3a", "#6e5034", "#5c7a52"];
+
+    drawRip(145, GROUND_Y + 16, t, { facing: 1, scale: 0.98, carryKeg: true, kegRot: KEG_567_ROT, kegOffsetY: KEG_567_DY, highElbow: true, mouth: "straight" });
+
+    const cycle = (t * 0.34) % 1;
+    const rollPhase = clamp01(cycle / 0.45);
+    const hitPhase = cycle >= 0.45 && cycle < 0.78;
+    const resetPins = cycle >= 0.78;
+    const isRolling = cycle < 0.45;
+    // After the hit, ball is gone until it reappears with the bowler for the next roll
+    const bowlerReady = cycle >= 0.56;
+
+    drawLittleMan(290, GROUND_Y + 26, t, 0, {
+      facing: 1,
+      scale: 0.76,
+      coat: coats[0],
+      walking: false,
+      bowling: bowlerReady,
+      totter: true
+    });
+    // Spectators only — last (far-right) little man removed
+    for (let i = 1; i < 5; i++) {
+      drawLittleMan(325 + i * 56, GROUND_Y - 14, t, i, { facing: i < 3 ? 1 : -1, scale: 0.68, coat: coats[i], walking: false, bowling: false, totter: true });
+    }
+
+    // Ball only while rolling toward the pins; vanishes on impact
+    if (isRolling) {
+      const bx = lerp(335, 600, rollPhase);
+      const by = GROUND_Y + 22;
+      const bg = ctx.createRadialGradient(bx - 3, by - 3, 2, bx, by, 13);
+      bg.addColorStop(0, "#5c544e"); bg.addColorStop(1, "#1e1918");
+      ctx.fillStyle = bg;
+      ctx.beginPath(); ctx.arc(bx, by, 12.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Ball reappears with the bowler after the hit, ready for the next roll
+    if (bowlerReady) {
+      ctx.fillStyle = "#3a3430";
+      ctx.beginPath(); ctx.arc(311, GROUND_Y + 6, 7.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    const powAlpha = hitPhase ? Math.sin(((cycle - 0.45) / 0.33) * Math.PI) : 0;
+    const flyOut = hitPhase ? clamp01((cycle - 0.45) / 0.33) : 0;
+
+    const pinCenterX = 608;
+    const pinCenterY = GROUND_Y + 14;
+    const pinCoords = [
+      [-18, -8], [0, -8], [18, -8],
+      [-9, 4], [9, 4], [0, 14]
+    ];
+
+    if (!resetPins) {
+      pinCoords.forEach(([dx, dy]) => {
+        const px = pinCenterX + dx + (hitPhase ? (dx * 3.8 * flyOut) : 0);
+        const py = pinCenterY + dy + (hitPhase ? (dy * 2.4 * flyOut - 22 * Math.sin(flyOut * Math.PI)) : 0);
+        const rot = hitPhase ? (dx * 0.08 * flyOut) : 0;
+        const alpha = hitPhase ? Math.max(0, 1 - flyOut * 1.15) : 1;
+        drawBowlingPin(px, py, 0.78, rot, alpha);
+      });
+    } else {
+      pinCoords.forEach(([dx, dy]) => {
+        drawBowlingPin(pinCenterX + dx, pinCenterY + dy, 0.78, 0, 1);
+      });
+    }
+    drawPowCloud(pinCenterX, pinCenterY - 12, 0.85 + powAlpha * 0.35, powAlpha);
+    applyGrain(0.18);
+  }},
+  { num: 8, time: "0:02:08", lyrics: "Weird as it was, Rip was so numb. Numbed by his life, numbed by his wife. Rip Van Winkle took a drink from the keg! Drink! Van Winkle! Drink! Van Winkle!", render: (t) => {
+    // Full scene 9 (same Rip pose under the tree), plus arm / keg / amber liquid
+    drawCatskillMountains(t, { mood: "twilight", fogAlpha: 0.25, legContrastBand: true });
+    drawClearingTrees(t, false);
+    drawBrownBrambleTree(255, GROUND_Y + 4, 1.52);
+    // Exact scene-9 seated sleep Rip, with drink added
+    drawRip(334, GROUND_Y + 26, t, {
+      facing: 1,
+      scale: 1.18,
+      seated: true,
+      sleeping: true,
+      straightArms: false,
+      extraRootLeg: true,
+      drink: true,
+      drinkOverlap: true,
+      mouth: "open",
+      coatOverride: "#6c5940",
+      vestOverride: "#9c7c52"
+    });
+    drawFlintlock(355, GROUND_Y + 62, 0.22, 1.12, false);
+    drawDogWolf(445, GROUND_Y + 12, t, { facing: -1, scale: 0.92 });
+    applyGrain(0.18);
+  }},
+  { num: 9, time: "0:02:24", lyrics: "The cold brew crept through his veins. His eyes grew heavy, as sleep wrapped itself all around! Rip Van Winkle! Rip Van Winkle! Where are you?", render: (t, p) => {
+    drawCatskillMountains(t, { mood: "twilight", fogAlpha: 0.25, legContrastBand: true });
+    drawClearingTrees(t, false);
+    drawBrownBrambleTree(255, GROUND_Y + 4, 1.52);
+    drawSeatedSleepRip(t, false, false);
+    // Same visual size as scene-8 keg (drawn under Rip's scale 1.18*1.22), bottom ON horizon, just right of bent knee (~366)
+    const scene9KegScale = RIP_KEG_SCALE * 1.18 * 1.22;
+    drawOakKeg(378, GROUND_Y - 28 * scene9KegScale, scene9KegScale, 0, "vertical");
+    drawFlintlock(355, GROUND_Y + 62, 0.22, 1.12, false);
+    drawDogWolf(445, GROUND_Y + 12, t, { facing: -1, scale: 0.92 });
+    if (p > 0.55) {
+      ctx.fillStyle = `rgba(10,14,24,${(p - 0.55) * 0.72})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+    applyGrain(0.18);
+  }},
+  { num: 10, time: "0:02:41", lyrics: "The little men gone. The glen overgrown. A cold frost lay upon the ground. He was dressed in rags, his beard long and gray. His trusty gun covered with rust and his faithful dog, now a pile of dust!", render: (t) => {
+    drawCatskillMountains(t, { mood: "frost", fogAlpha: 0.22, legContrastBand: true, sunburstOverride: true });
+    drawClearingTrees(t, true);
+    drawBrownBrambleTree(255, GROUND_Y + 4, 1.52);
+    drawSeatedSleepRip(t, true, true);
+    drawFlintlock(355, GROUND_Y + 62, 0.22, 1.12, true);
+    drawFleckedDustDome(445, GROUND_Y + 12);
+    applyGrain(0.16);
+  }},
+  { num: 11, time: "0:02:57", lyrics: "Struggling, he started down the mountain, his body old and stiff.", render: (t, p) => {
+    drawCatskillMountains(t, { mood: "dawn", fogAlpha: 0.18 });
+    drawClearingTrees(t, false);
+    ctx.fillStyle = "#5c5349";
+    ctx.beginPath(); ctx.moveTo(0, 360); ctx.lineTo(720, GROUND_Y + 40); ctx.lineTo(720, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+    const wx = lerp(160, 480, p);
+    const wy = lerp(420, GROUND_Y + 18, p);
+    drawRip(wx, wy, t, { facing: 1, scale: 1.18, old: true, walking: true, staff: true, mouth: "sad" });
+    applyGrain(0.14);
+  }},
+  { num: 12, time: "0:03:02", lyrics: "People stopped and stared. Whispers all around. \"Doesn't anybody know my name? It's Rip Van Winkle! It's me y'all!\"", render: (t) => {
+    drawCatskillMountains(t, { mood: "overcast", fogAlpha: 0.14, cabins: VILLAGE_CABINS_SCENE_12 });
+    drawRip(360, GROUND_Y + 6, t, { facing: 1, scale: 1.18, old: true, gesture: true, staff: true, mouth: "open" });
+    drawChild(180, GROUND_Y, t, 0, 1, EARTH_TONES[0], false, false);
+    drawChild(250, GROUND_Y + 4, t, 1, 1, EARTH_TONES[1], true, false);
+    drawChild(500, GROUND_Y + 4, t, 2, -1, EARTH_TONES[2], true, false);
+    drawChild(570, GROUND_Y, t, 3, -1, EARTH_TONES[3], false, false);
+    applyGrain(0.14);
+  }},
+  { num: 13, time: "0:03:18", lyrics: "Rip Van Winkle! Nothing left of his old home. His children grown! His wife dead and gone!", render: (t) => {
+    drawCatskillMountains(t, { mood: "overcast", fogAlpha: 0.18, cabins: [{ x: LEFTMOST_CABIN_X, w: 96, h: 104, ruined: true }] });
+    ctx.fillStyle = "#6e7678";
+    ctx.beginPath(); ctx.roundRect(490, GROUND_Y - 96, 62, 96, [28, 28, 0, 0]); ctx.fill();
+    ctx.fillStyle = "#3c4145";
+    ctx.font = "bold 18px Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("RIP", 521, GROUND_Y - 56);
+    drawRip(375, GROUND_Y + 4, t, { facing: 1, scale: 1.18, old: true, staff: true, mouth: "sad" });
+    applyGrain(0.16);
+  }},
+  { num: 14, time: "0:03:28", lyrics: "The King George Tavern— under new management! The United States of America!", render: (t) => {
+    drawCatskillMountains(t, { mood: "golden", fogAlpha: 0.1, cabins: [{ x: LEFTMOST_CABIN_X, w: 98, h: 104, porch: true }] });
+    ctx.strokeStyle = "#5c432e"; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(180, 120); ctx.lineTo(180, GROUND_Y); ctx.stroke();
+    drawBetsyRossFlag(182, 125, t);
+    drawRip(460, GROUND_Y + 6, t, { facing: -1, scale: 1.15, old: true, staff: true, mouth: "smile" });
+    applyGrain(0.12);
+  }},
+  { num: 15, time: "0:03:51", lyrics: "Children gathered as Rip told tales of dark forests, hills and valleys. Stories of strange little men, and Rip Van Winkle. The man who slept for 20 years! Rip Van Winkle! Where have you been? Rip Van Winkle?", render: (t, p) => renderScene1Or16(t, p, true, false, true, false) }
+];
+
+/* ---------- PLAYBACK & SYNCHRONIZATION ENGINE ---------- */
+function timeToSeconds(s) {
+  const [h, m, sec] = String(s).trim().split(":").map(Number);
+  return h * 3600 + m * 60 + sec;
+}
+SCENES.forEach(sc => { sc.start = timeToSeconds(sc.time); });
+
+let currentScene = 0;
+let animTimeSec = 0;
+let started = false;
+let audioLoaded = false;
+let audioError = false;
+let fallbackTime = 0;
+let lastFrameMs = performance.now();
+let manualNav = false;
+let manualTargetSec = 0;
+
+function getPlaybackTime() {
+  if (manualNav) return fallbackTime;
+  if (audioLoaded && !audioError && isFinite(audio.duration) && audio.duration > 0) {
+    return audio.currentTime || 0;
+  }
+  return fallbackTime;
+}
+
+function getEffectiveDuration() {
+  const lastSceneEnd = SCENES[SCENES.length - 1].start + 24;
+  if (isFinite(audio.duration) && audio.duration > 0) {
+    return Math.max(lastSceneEnd, audio.duration);
+  }
+  return lastSceneEnd;
+}
+
+function setScene(idx) {
+  currentScene = ((idx % SCENES.length) + SCENES.length) % SCENES.length;
+  const sc = SCENES[currentScene];
+  document.getElementById("captionText").innerHTML =
+    `<span class="scene-num">Scene: ${sc.num}</span> <span class="lyric-highlight">${sc.lyrics}</span>`;
+}
+
+function jumpToScene(idx) {
+  const target = ((idx % SCENES.length) + SCENES.length) % SCENES.length;
+  const targetSec = Math.max(0, Number(SCENES[target].start) || 0);
+  manualNav = true;
+  manualTargetSec = targetSec;
+  fallbackTime = targetSec;
+  setScene(target);
+  try { audio.currentTime = targetSec; } catch (e) {}
+}
+
+function clearManualNavIfCaughtUp() {
+  if (!manualNav) return;
+  if (audioLoaded && !audioError && isFinite(audio.currentTime)) {
+    if (Math.abs(audio.currentTime - manualTargetSec) < 0.35) {
+      fallbackTime = audio.currentTime;
+      manualNav = false;
+    }
+  }
+}
+
+function syncSceneWithAudio() {
+  clearManualNavIfCaughtUp();
+  if (manualNav || !started || audio.paused) return;
+  const cur = getPlaybackTime();
+  let matched = 0;
+  for (let i = 0; i < SCENES.length; i++) {
+    if (cur >= SCENES[i].start) matched = i;
+  }
+  if (matched !== currentScene) setScene(matched);
+}
+
+function updateHud() {
+  const cur = getPlaybackTime();
+  const dur = getEffectiveDuration();
+  const pct = dur > 0 ? Math.min(100, Math.max(0, (cur / dur) * 100)) : 0;
+  document.getElementById("timerFill").style.width = `${pct}%`;
+}
+
+function syncPlayPauseButton() {
+  const btn = document.getElementById("playPauseBtn");
+  if (!started) btn.textContent = "▶ Start";
+  else if (audio.ended) btn.textContent = "↺ Replay";
+  else if (audio.paused) btn.textContent = "▶ Resume";
+  else btn.textContent = "❚❚ Pause";
+}
+
+function startExperience() {
+  started = true;
+  manualNav = false;
+  fallbackTime = 0;
+  animTimeSec = 0;
+  lastFrameMs = performance.now();
+  document.getElementById("startOverlay").classList.add("hidden");
+  audio.volume = 1.0;
+  audio.muted = false;
+  setScene(0);
+  syncPlayPauseButton();
+  try { audio.currentTime = 0; } catch (e) {}
+  playAudioWithFeedback();
+}
+
+function togglePlayPause() {
+  if (!started) return startExperience();
+  if (audio.ended) {
+    fallbackTime = 0;
+    manualNav = false;
+    try { audio.currentTime = 0; } catch (e) {}
+    setScene(0);
+    try {
+      const p = audio.play();
+      if (p && typeof p.catch === "function") p.catch(() => {});
+    } catch (e) {}
+    syncPlayPauseButton();
+    return;
+  }
+  if (audio.paused) {
+    lastFrameMs = performance.now();
+    try {
+      const p = audio.play();
+      if (p && typeof p.catch === "function") p.catch(() => {});
+    } catch (e) {}
+  } else {
+    audio.pause();
+  }
+  syncPlayPauseButton();
+}
+
+function loop(nowMs = performance.now()) {
+  const dtSec = Math.min(0.25, Math.max(0, (nowMs - lastFrameMs) / 1000));
+  lastFrameMs = nowMs;
+
+  if (!started || !audio.paused || audioError || !audioLoaded) {
+    animTimeSec += Math.min(0.05, dtSec);
+    if (started && (!audio.paused || audioError || !audioLoaded)) {
+      if (manualNav || !(audioLoaded && !audioError && isFinite(audio.duration) && audio.duration > 0)) {
+        fallbackTime += dtSec;
+      }
+    }
+  }
+
+  syncSceneWithAudio();
+
+  const curTime = getPlaybackTime();
+  const sc = SCENES[currentScene];
+  const nextSc = SCENES[currentScene + 1];
+  const span = nextSc ? Math.max(0.5, nextSc.start - sc.start) : 24;
+  const p = clamp01((curTime - sc.start) / span);
+
+  updateHud();
+  ctx.clearRect(0, 0, W, H);
+  sc.render(animTimeSec, p);
+  requestAnimationFrame(loop);
+}
+
+audio.addEventListener("canplay", () => {
+  audioLoaded = true;
+  audioError = false;
+  setAudioStatus("");
+});
+
+const localAudioInput = document.getElementById("localAudioInput");
+if (localAudioInput) {
+  localAudioInput.addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    if (usingObjectUrl && audio.src.startsWith("blob:")) {
+      URL.revokeObjectURL(audio.src);
+    }
+    usingObjectUrl = true;
+    audioError = false;
+    audioLoaded = false;
+    audio.src = URL.createObjectURL(file);
+    audio.load();
+    setAudioStatus(`Loaded local file: ${file.name}`);
+  });
+}
+audio.addEventListener("loadedmetadata", () => {
+  if (isFinite(audio.duration) && audio.duration > 0) { audioLoaded = true; audioError = false; }
+});
+audio.addEventListener("error", () => {
+  audioError = true;
+  if (!tryNextAudioCandidate()) {
+    const srcLabel = usingObjectUrl ? "local file" : (audio.currentSrc || audio.getAttribute("src") || AUDIO_SRC);
+    setAudioStatus(`Audio not found/supported (${srcLabel}). Place Rip_Van_Winkle.mp3 beside HTML or pick a local file.`);
+  }
+});
+audio.addEventListener("play", syncPlayPauseButton);
+audio.addEventListener("pause", syncPlayPauseButton);
+audio.addEventListener("ended", syncPlayPauseButton);
+audio.addEventListener("seeked", () => {
+  if (manualNav && Math.abs((audio.currentTime || 0) - manualTargetSec) < 0.5) {
+    fallbackTime = audio.currentTime;
+    manualNav = false;
+  }
+});
+
+document.getElementById("startBtn").addEventListener("click", startExperience);
+document.getElementById("playPauseBtn").addEventListener("click", togglePlayPause);
+canvas.addEventListener("click", () => { if (started) togglePlayPause(); });
+
+document.addEventListener("keydown", (e) => {
+  const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : "";
+  if (tag === "TEXTAREA" || tag === "INPUT" || tag === "SELECT") return;
+  if (e.code === "Space" || e.key === " ") { e.preventDefault(); togglePlayPause(); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); jumpToScene(currentScene - 1); }
+  else if (e.key === "ArrowRight") { e.preventDefault(); jumpToScene(currentScene + 1); }
+});
+
+document.getElementById("prevBtn").addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); jumpToScene(currentScene - 1); });
+document.getElementById("nextBtn").addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); jumpToScene(currentScene + 1); });
+document.getElementById("restartBtn").addEventListener("click", startExperience);
+
+document.getElementById("muteBtn").addEventListener("click", (e) => {
+  audio.muted = !audio.muted;
+  e.currentTarget.textContent = audio.muted ? "Muted" : "Audio";
+  e.currentTarget.classList.toggle("active-toggle", audio.muted);
+});
+
+document.getElementById("timerTrack").addEventListener("click", (e) => {
+  const dur = getEffectiveDuration();
+  if (dur <= 0) return;
+  const rect = e.currentTarget.getBoundingClientRect();
+  const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  const nextSec = ratio * dur;
+  fallbackTime = nextSec;
+  try { audio.currentTime = nextSec; } catch (err) {}
+  syncSceneWithAudio();
+});
+
+setScene(0);
+requestAnimationFrame(loop);
+</script>
+
+<script>
+(function () {
+  /* ========== CONFIG ========== */
+  const FADE_MS     = 1400;   // how long the fade-to-black takes
+  const HOLD_BLACK  = true;   // keep the screen black after the fade
+  const PROGRESS_THRESHOLD = 0.93; // when last-scene progress is this high, trigger
+
+  /* ========== BLACK OVERLAY ========== */
+  function getOverlay() {
+    let el = document.getElementById('fullBlackOut');
+    if (el) return el;
+
+    el = document.createElement('div');
+    el.id = 'fullBlackOut';
+    Object.assign(el.style, {
+      position: 'fixed',
+      inset: '0',
+      background: '#000',
+      zIndex: '999999',
+      opacity: '0',
+      pointerEvents: 'none',
+      transition: `opacity ${FADE_MS}ms ease`
+    });
+    document.body.appendChild(el);
+    return el;
+  }
+
+  let alreadyTriggered = false;
+  function goBlack() {
+    if (alreadyTriggered) return;
+    alreadyTriggered = true;
+
+    const overlay = getOverlay();
+    // force reflow so the CSS transition actually runs
+    void overlay.offsetWidth;
+    overlay.style.opacity = '1';
+    overlay.style.pointerEvents = 'auto';
+
+    if (!HOLD_BLACK) {
+      setTimeout(() => {
+        overlay.style.opacity = '0';
+        setTimeout(() => overlay.remove(), FADE_MS + 60);
+      }, FADE_MS + 900);
+    }
+  }
+
+  /* ========== FIND AUDIO ========== */
+  const audio = document.getElementById('bgm');
+  if (!audio) {
+    console.warn('[universal-blackout] #bgm audio element not found');
+    return;
+  }
+
+  /* ========== PRIMARY TRIGGER: audio ended ========== */
+  audio.addEventListener('ended', () => {
+    console.log('[universal-blackout] audio ended → black');
+    goBlack();
+  }, { once: true });
+
+  /* ========== FALLBACK: last-scene progress ========== */
+  function findSceneArray() {
+    if (typeof activeScenes !== 'undefined' && Array.isArray(activeScenes)) return activeScenes;
+    if (typeof VIGNETTES    !== 'undefined' && Array.isArray(VIGNETTES))    return VIGNETTES;
+    if (typeof SCENES       !== 'undefined' && Array.isArray(SCENES))       return SCENES;
+    return null;
+  }
+
+  function getCurrentTime() {
+    if (typeof getPlaybackTime === 'function') {
+      try { return getPlaybackTime(); } catch (_) {}
+    }
+    if (audio && isFinite(audio.currentTime)) return audio.currentTime;
+    if (typeof fallbackTime === 'number') return fallbackTime;
+    if (typeof simTime === 'number') return simTime;
+    return 0;
+  }
+
+  let watchingLast = false;
+
+  function pollLastScene() {
+    if (alreadyTriggered) return;
+
+    const scenes = findSceneArray();
+    if (!scenes || typeof currentScene !== 'number') return;
+
+    const lastIdx = scenes.length - 1;
+    if (currentScene !== lastIdx) {
+      watchingLast = false;
+      return;
+    }
+
+    // We are on the last scene
+    if (!watchingLast) {
+      watchingLast = true;
+      console.log('[universal-blackout] entered last scene – watching progress');
+    }
+
+    const sc = scenes[currentScene];
+    const next = scenes[currentScene + 1];
+    const cur = getCurrentTime();
+    const span = next ? Math.max(0.5, next.start - sc.start) : 14;
+    const p = Math.max(0, Math.min(1, (cur - (sc.start || 0)) / span));
+
+    if (p >= PROGRESS_THRESHOLD || audio.ended) {
+      console.log('[universal-blackout] last scene finished → black');
+      goBlack();
+    }
+  }
+
+  // Lightweight polling (only runs while the page is open)
+  setInterval(pollLastScene, 400);
+
+  console.log('[universal-blackout] installed – will black the whole window when the story ends');
+})();
+</script>
+</body>
+</html>

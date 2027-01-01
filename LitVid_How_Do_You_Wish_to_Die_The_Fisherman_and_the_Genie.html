@@ -1,0 +1,1629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Fisherman and the Genie — Musical Pixel Storybook</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0c111d;color:#f5eedf;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:10px 10px 28px;gap:10px}
+.stage-wrapper{position:relative;width:100%;max-width:720px;aspect-ratio:1 / 1;border:3px solid #3f6f75;border-radius:12px;overflow:hidden;box-shadow:0 16px 40px #000c;background:#101928}
+canvas{display:block;width:100%;height:100%;border-radius:inherit;image-rendering:pixelated;image-rendering:crisp-edges;cursor:pointer;touch-action:manipulation}
+.scene-text-overlay{position:absolute;left:10px;right:10px;bottom:8px;height:calc(4.2 * 1.42em + 16px);overflow:hidden;background:#0e1624d9;border:1.5px solid #4c828a;border-radius:7px;padding:7px 10px;font-size:clamp(11px,2.1vw,14px);line-height:1.42;color:#f7f0e2;pointer-events:none;z-index:5;display:block;white-space:normal}
+.scene-num{color:#8be3cf;font-weight:800;margin-right:5px;display:inline}
+.lyric-highlight{color:#ffe6b0;font-weight:700;display:inline}
+.start-overlay{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,#0e1524ea 0%,#132234f2 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;z-index:10}
+.start-overlay.hidden{display:none}
+.start-overlay h1{font-size:clamp(20px,4vw,28px);letter-spacing:1.2px;color:#f7cb7c;text-shadow:0 2px #162436}
+.start-overlay p{font-size:14px;color:#dbeae8;max-width:440px;line-height:1.5}
+.start-btn{background:#2d7a72;border:2px solid #9be3d3;color:white;font-size:17px;font-weight:800;padding:13px 28px;border-radius:8px;cursor:pointer;min-width:220px;transition:transform .12s ease,background .15s ease}
+.start-btn:hover{background:#379187;transform:translateY(-1px)}
+.timer-box{width:100%;max-width:720px;background:#162030;border:2px solid #3f6f75;border-radius:10px;padding:8px 14px;box-shadow:0 8px 20px #0007}
+.timer-track{width:100%;height:8px;background:#f3eadf24;border-radius:999px;overflow:hidden;cursor:pointer}
+.timer-fill{height:100%;width:0%;background:linear-gradient(90deg,#52b89c,#f7cf7b);transition:width .06s linear}
+.controls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:720px;width:100%}
+button{background:#1c293d;color:#f3ead8;border:2px solid #3f6f75;padding:10px 6px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;min-height:46px;width:100%;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.2;touch-action:manipulation;transition:background .15s ease,border-color .15s ease}
+button:hover{background:#273954;border-color:#8be3cf}
+button.primary{background:#2c6e68;border-color:#9be3d3}
+button.active-toggle{background:#944e2b;border-color:#e9b06d}
+@media(max-width:540px){.controls{gap:5px}button{font-size:12.5px;padding:9px 4px;min-height:44px}}
+@media(max-width:480px){body{padding:6px 6px 20px}.stage-wrapper{border-radius:8px;border-width:2px}.scene-text-overlay{font-size:11.5px;padding:6px 8px;bottom:6px;height:calc(4.2 * 1.42em + 14px)}}
+</style>
+</head>
+<body>
+<div class="stage-wrapper">
+ <canvas id="stage" width="320" height="320"></canvas>
+ <div class="scene-text-overlay" id="captionText"></div>
+ <div class="start-overlay" id="startOverlay">
+  <h1>THE FISHERMAN AND THE GENIE</h1>
+  <p>An animated pixel storybook synced to the soundtrack.</p>
+  <button class="start-btn" id="startBtn">▶ START MUSIC &amp; VIDEO</button>
+ </div>
+</div>
+<div class="timer-box">
+ <div class="timer-track" id="timerTrack" title="Click anywhere on bar to seek"><div class="timer-fill" id="timerFill"></div></div>
+</div>
+<div class="controls">
+ <button id="prevBtn">◀ Prev</button><button id="restartBtn">↺ Restart</button>
+ <button id="playPauseBtn" class="primary">▶ Start</button><button id="muteBtn">Audio</button><button id="nextBtn">Next ▶</button>
+</div>
+<audio id="bgm" preload="auto"></audio>
+<script>
+const captionEl=document.getElementById("captionText");
+
+function showError(msg){
+  if(captionEl)captionEl.textContent="Script Error: "+msg;
+}
+window.addEventListener("error",e=>showError(e.message||"Unknown error"));
+
+try{
+const audio=document.getElementById("bgm");
+const AUDIO_CANDIDATES=[
+  "How_Do_You_Wish_to_Die_The_Fisherman_and_the_Genie.mp3",
+  "./How_Do_You_Wish_to_Die_The_Fisherman_and_the_Genie.mp3",
+  "How Do You Wish to Die.mp3",
+  "./How Do You Wish to Die.mp3",
+  encodeURI("How Do You Wish to Die.mp3"),
+  encodeURI("How_Do_You_Wish_to_Die_The_Fisherman_and_the_Genie.mp3"),
+  encodeURI("How Do You Wish to Die The Fisherman and the Genie_2.mp3"),
+  "How Do You Wish to Die The Fisherman and the Genie.mp3",
+  "./How Do You Wish to Die The Fisherman and the Genie.mp3",
+  encodeURI("How Do You Wish to Die The Fisherman and the Genie.mp3"),
+  "How Do You Wish to Die - The Fisherman and the Genie.mp3",
+  "./How Do You Wish to Die - The Fisherman and the Genie.mp3",
+  "The Fisherman and the Genie.mp3",
+  "./The Fisherman and the Genie.mp3",
+  encodeURI("The Fisherman and the Genie.mp3")
+];
+let candidateIdx=0;
+let audioLoaded=false,audioError=false;
+
+function loadNextAudioSource(autoPlayAfterLoad=false){
+  if(candidateIdx>=AUDIO_CANDIDATES.length){
+    audioError=true;
+    return;
+  }
+  const src=AUDIO_CANDIDATES[candidateIdx++];
+  audioError=false;
+  audioLoaded=false;
+  audio.src=src;
+  audio.load();
+  if(autoPlayAfterLoad){
+    playAudioSafely(simTime);
+  }
+}
+
+const canvas=document.getElementById("stage");
+const displayCtx=canvas.getContext("2d");
+displayCtx.imageSmoothingEnabled=false;
+
+// Render each frame off-screen, then copy the completed frame to the visible canvas.
+// This prevents a partially cleared/drawn frame from appearing as a white/black flash.
+const frameBuffer=document.createElement("canvas");
+frameBuffer.width=canvas.width;
+frameBuffer.height=canvas.height;
+const ctx=frameBuffer.getContext("2d");
+ctx.imageSmoothingEnabled=false;
+const W=320,H=320;
+
+const C={
+  out:"#181c2b",
+  outWarm:"#3d221c",
+  outCool:"#162b3d",
+  outGreen:"#153629",
+  skyNight:"#0c1020",
+  sunsetOrange:"#e87a38",
+  sun:"#ffdf7d",
+  sunHi:"#fff7d1",
+  moon:"#fff4cc",
+  seaSurface:"#266375",
+  seaMid:"#194452",
+  seaDeep:"#0f2b36",
+  seaFoam:"#bfe0e8",
+  sand:"#c99c63",
+  sandHi:"#e3ba82",
+  skin:"#df9e74",
+  beard:"#cfd8e0",
+  beardShade:"#8fa0b0",
+  capRed:"#b84239",
+  capHi:"#de6256",
+  cloth:"#d9cbb4",
+  clothShade:"#a8987e",
+  clothBelt:"#8f6b43",
+  netWhite:"#f5f7fa",
+  bottle:"#2b7a58",
+  bottleHi:"#67c99b",
+  bottleShade:"#194f38",
+  cork:"#b87d48",
+  genieSkin:"#28968a",
+  genieHi:"#4ec7b8",
+  genieEye:"#ffdf59",
+  genieEyeRed:"#ff4f42",
+  turban:"#f0e6d2",
+  turbanShade:"#bfb29b",
+  gold:"#f7cb54",
+  goldHi:"#fff0a6",
+  ruby:"#db3b4b",
+  vest:"#5b2b6e",
+  white:"#fff8eb"
+};
+
+const OCEAN_Y=158;
+const SHORE_Y=212;
+let moonFade=0;
+
+function px(x,y,w,h,c){
+  const rx=Math.round(x),ry=Math.round(y),rw=Math.max(0,Math.round(w)),rh=Math.max(0,Math.round(h));
+  if(rw<=0||rh<=0)return;
+  ctx.fillStyle=c;
+  ctx.fillRect(rx,ry,rw,rh);
+}
+function pxRound(x,y,w,h,c,r=1){
+  const rx=Math.round(x),ry=Math.round(y),rw=Math.max(0,Math.round(w)),rh=Math.max(0,Math.round(h));
+  if(rw<=0||rh<=0)return;
+  const cr=Math.max(0,Math.min(r,Math.floor(rw/2),Math.floor(rh/2)));
+  ctx.fillStyle=c;
+  if(cr===0){ctx.fillRect(rx,ry,rw,rh);return;}
+  ctx.fillRect(rx+cr,ry,Math.max(0,rw-cr*2),rh);
+  ctx.fillRect(rx,ry+cr,rw,Math.max(0,rh-cr*2));
+  for(let dy=0;dy<cr;dy++){
+    for(let dx=0;dx<cr;dx++){
+      if(Math.hypot(cr-0.5-dx,cr-0.5-dy)<=cr){
+        ctx.fillRect(rx+dx,ry+dy,1,1);
+        ctx.fillRect(rx+rw-1-dx,ry+dy,1,1);
+        ctx.fillRect(rx+dx,ry+rh-1-dy,1,1);
+        ctx.fillRect(rx+rw-1-dx,ry+rh-1-dy,1,1);
+      }
+    }
+  }
+}
+function pxLine(x0,y0,x1,y1,c,w=1){
+  ctx.save();
+  ctx.strokeStyle=c;
+  ctx.lineWidth=w;
+  ctx.lineCap="square";
+  ctx.beginPath();
+  ctx.moveTo(Math.round(x0)+0.5,Math.round(y0)+0.5);
+  ctx.lineTo(Math.round(x1)+0.5,Math.round(y1)+0.5);
+  ctx.stroke();
+  ctx.restore();
+}
+function pxCircle(cx,cy,r,c){
+  const rr=Math.round(r);
+  ctx.fillStyle=c;
+  for(let dy=-rr;dy<=rr;dy++){
+    for(let dx=-rr;dx<=rr;dx++){
+      if(dx*dx+dy*dy<=rr*rr)ctx.fillRect(Math.round(cx+dx),Math.round(cy+dy),1,1);
+    }
+  }
+}
+function text(s,x,y,size=11,color=C.white,align="center"){
+  ctx.fillStyle=color;
+  ctx.font=`bold ${size}px monospace`;
+  ctx.textAlign=align;
+  ctx.fillText(s,Math.round(x),Math.round(y));
+  ctx.textAlign="left";
+}
+function clamp01(v){return Math.max(0,Math.min(1,v))}
+function lerp(a,b,t){return a+(b-a)*t}
+function smoothstep(t){t=clamp01(t);return t*t*(3-2*t)}
+
+function drawStarrySky(){
+  px(0,0,W,OCEAN_Y,C.skyNight);
+  const stars=[
+    [12,16],[45,6],[78,28],[103,12],[140,24],[175,8],[210,36],[248,14],[285,29],[305,7],
+    [22,48],[60,64],[95,42],[128,58],[162,46],[198,68],[235,52],[270,62],[300,40],
+    [8,84],[38,98],[72,78],[110,94],[148,82],[185,104],[220,88],[255,100],[290,76],
+    [18,124],[55,138],[90,118],[125,132],[160,122],[195,142],[230,128],[265,140],[295,116],
+    [50,22],[130,36],[200,18],[280,44],[15,72],[170,84],[310,88],[40,112],[190,120]
+  ];
+  for(let i=0;i<stars.length;i++){
+    const [sx,sy]=stars[i];
+    const bright=i%6===0;
+    px(sx,sy,bright?2:1,bright?2:1,bright?"#ffffff":"#a8b0c0");
+  }
+}
+
+function drawPixelMoon(cx,cy){
+  const r=12;
+  for(let dy=-r;dy<=r;dy++){
+    for(let dx=-r;dx<=r;dx++){
+      const d1=dx*dx+dy*dy;
+      const d2=(dx-5)*(dx-5)+(dy+3)*(dy+3);
+      if(d1<=r*r && d2>10*10){
+        px(cx+dx,cy+dy,1,1,C.moon);
+      }
+    }
+  }
+}
+
+function drawConnectingWhitecaps(yBase,t,amp=1.35){
+  const tt=t*0.09;
+  ctx.strokeStyle=C.seaFoam;
+  ctx.lineWidth=2.4;
+  ctx.beginPath();
+  for(let wx=-8;wx<=W+8;wx+=6){
+    const phase=tt*0.9+wx*0.12;
+    const wy=yBase+2+Math.sin(phase)*amp;
+    if(wx===-8)ctx.moveTo(wx,wy);
+    else ctx.lineTo(wx,wy);
+  }
+  ctx.stroke();
+
+  ctx.strokeStyle="rgba(191,224,232,0.75)";
+  ctx.lineWidth=1.8;
+  ctx.beginPath();
+  for(let wx=-8;wx<=W+8;wx+=6){
+    const phase=tt*0.85+wx*0.11+1.4;
+    const wy=yBase+12+Math.sin(phase)*(amp*0.7);
+    if(wx===-8)ctx.moveTo(wx,wy);
+    else ctx.lineTo(wx,wy);
+  }
+  ctx.stroke();
+}
+
+function drawOceanLike20k(topY,t,stormy=false){
+  const seaH=SHORE_Y-topY;
+  px(0,topY,W,seaH,C.seaSurface);
+  px(0,topY+20,W,Math.max(0,seaH-20),C.seaMid);
+  px(0,topY+38,W,Math.max(0,seaH-38),C.seaDeep);
+  px(0,topY,W,3,C.seaMid);
+
+  const amp=stormy?2.8:2.4;
+  drawConnectingWhitecaps(topY-2,t,amp);
+}
+
+function drawBackdrop(t,nightBlend=0,storm=0){
+  drawStarrySky();
+
+  const sunsetAlpha=clamp01(1-nightBlend*1.2);
+  if(sunsetAlpha>0.02){
+    const bandTop=118+Math.round(nightBlend*14);
+    const bandBot=OCEAN_Y;
+    const grad=ctx.createLinearGradient(0,bandTop,0,bandBot);
+    grad.addColorStop(0,"rgba(232,122,56,0)");
+    grad.addColorStop(1,`rgba(232,122,56,${sunsetAlpha.toFixed(2)})`);
+    ctx.fillStyle=grad;
+    ctx.fillRect(0,bandTop,W,bandBot-bandTop);
+
+    const sunY=134+Math.round(nightBlend*22);
+    pxCircle(232,sunY,19,C.sun);
+    pxCircle(232,sunY-3,12,C.sunHi);
+  }
+
+  if(nightBlend>0.25){
+    moonFade=Math.max(moonFade,clamp01((nightBlend-0.25)/0.5));
+  }
+  if(moonFade>0.02){
+    // Draw moon without touching globalAlpha (prevents state leak that blanks later scenes)
+    const prevFill = ctx.fillStyle;
+    const a = Math.max(0, Math.min(1, moonFade));
+    // Approximate the moon color with alpha baked in
+    ctx.fillStyle = `rgba(255,244,204,${a.toFixed(3)})`;
+    const r=12, cx=64, cy=38;
+    for(let dy=-r;dy<=r;dy++){
+      for(let dx=-r;dx<=r;dx++){
+        const d1=dx*dx+dy*dy;
+        const d2=(dx-5)*(dx-5)+(dy+3)*(dy+3);
+        if(d1<=r*r && d2>10*10){
+          ctx.fillRect(cx+dx, cy+dy, 1, 1);
+        }
+      }
+    }
+    ctx.fillStyle = prevFill;
+  }
+
+  drawOceanLike20k(OCEAN_Y,t,storm>0);
+
+  if(sunsetAlpha>0.05){
+    ctx.save();
+    ctx.fillStyle=`rgba(255,223,125,${(0.32*sunsetAlpha).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.moveTo(222,OCEAN_Y+1);
+    ctx.lineTo(242,OCEAN_Y+1);
+    ctx.lineTo(258,SHORE_Y-1);
+    ctx.lineTo(206,SHORE_Y-1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  px(0,SHORE_Y,W,32,C.sand);
+  px(0,SHORE_Y+32,W,H-(SHORE_Y+32),C.sandHi);
+  drawConnectingWhitecaps(SHORE_Y-2,t,1.35);
+}
+
+function drawStubbyGreenSmoke(cx,yTop,yBot,halfW,t=0,scale=1){
+  const h=Math.max(8,(yBot-yTop)*scale);
+  const w=halfW*scale;
+  ctx.save();
+  ctx.lineCap="round";
+  ctx.lineJoin="round";
+
+  const steps=16;
+  const pts=[];
+  for(let i=0;i<=steps;i++){
+    const f=i/steps;
+    const sy=yBot-f*h;
+    const stubbySpread=lerp(0.4,1.0,Math.pow(f,0.75));
+    const wave=Math.sin(t*0.24+f*Math.PI*2.4)*w*0.24*stubbySpread;
+    pts.push({x:cx+wave,y:sy,f});
+  }
+
+  ctx.strokeStyle="rgba(184,255,214,0.88)";
+  ctx.lineWidth=Math.max(8,19*scale);
+  ctx.beginPath();
+  for(let i=0;i<pts.length;i++){
+    const spreadX=pts[i].x + Math.sin(pts[i].f*Math.PI)*w*0.35;
+    if(i===0)ctx.moveTo(spreadX,pts[i].y);
+    else ctx.lineTo(spreadX,pts[i].y);
+  }
+  ctx.stroke();
+
+  for(let layer=0;layer<3;layer++){
+    const a=layer===0?0.52:(layer===1?0.68:0.86);
+    ctx.strokeStyle=layer===2?`rgba(184,255,214,${a.toFixed(2)})`:`rgba(92,230,154,${a.toFixed(2)})`;
+    ctx.lineWidth=Math.max(4,(layer===2?17:(13-layer*3))*scale);
+    ctx.beginPath();
+    for(let i=0;i<pts.length;i++){
+      const f=pts[i].f;
+      const sx=pts[i].x + Math.sin(f*Math.PI)*w*0.42*(layer===0?-1:(layer===1?1:0.15));
+      if(i===0)ctx.moveTo(sx,pts[i].y);
+      else ctx.lineTo(sx,pts[i].y);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// Trippy 1960s spiral whirlwind + glitter field
+// radius 0..1 (size of spiral), clockwise=true for emerge
+function drawSpiralWhirl(cx, cy, radius, t, clockwise=true, intensity=1){
+  if(radius < 0.03 || intensity < 0.02) return;
+  const R = clamp01(radius) * 110;
+  const I = clamp01(intensity);
+  const dir = clockwise ? 1 : -1;
+  ctx.save();
+
+  // Multi-arm spiral
+  const arms = 4;
+  for(let arm=0; arm<arms; arm++){
+    ctx.beginPath();
+    const base = arm * (Math.PI*2/arms) + t*0.22*dir;
+    let first = true;
+    for(let s=0; s<=48; s++){
+      const p = s/48;
+      const ang = base + p * Math.PI * 3.2 * dir;
+      const rad = R * p;
+      const x = cx + Math.cos(ang) * rad;
+      const y = cy + Math.sin(ang) * rad * 0.72;
+      if(first){ ctx.moveTo(x,y); first=false; }
+      else ctx.lineTo(x,y);
+    }
+    ctx.strokeStyle = arm%2===0 ? `rgba(80,255,170,${(0.55*I).toFixed(2)})` : `rgba(40,200,140,${(0.4*I).toFixed(2)})`;
+    ctx.lineWidth = 2.5 - arm*0.3;
+    ctx.lineCap = "round";
+    ctx.stroke();
+  }
+
+  // Secondary tighter spiral for extra swirl
+  ctx.beginPath();
+  for(let s=0; s<=36; s++){
+    const p = s/36;
+    const ang = t*0.35*dir + p * Math.PI * 4.5 * dir;
+    const rad = R * 0.55 * p;
+    const x = cx + Math.cos(ang) * rad;
+    const y = cy + Math.sin(ang) * rad * 0.7;
+    if(s===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  }
+  ctx.strokeStyle = `rgba(180,255,210,${(0.45*I).toFixed(2)})`;
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+
+  // Tiny glitter particles (1960s sparkle)
+  // IMPORTANT: never leave globalAlpha dirty — every change is isolated
+  const glitterCount = Math.floor(50 + 70*I);
+  for(let i=0; i<glitterCount; i++){
+    const seed = i*7.13 + t*1.7;
+    const ang = seed + t*0.4*dir;
+    const dist = (Math.sin(seed*2.1)*0.5+0.5) * R * 1.15;
+    const x = cx + Math.cos(ang) * dist;
+    const y = cy + Math.sin(ang)*0.75 * dist;
+    const life = (Math.sin(seed*3.7 + t*2.3)*0.5 + 0.5);
+    const a = life * I * 0.85;
+    if(a < 0.08) continue;
+    const bright = (i%5===0);
+    const col = bright ? "#fff8b0" : (i%3===0 ? "#a0ffe0" : "#70e0b0");
+    const sz = bright ? 2 : 1;
+    // Use rgba fillStyle instead of mutating globalAlpha so state cannot leak
+    const aa = Math.max(0, Math.min(1, a));
+    ctx.fillStyle = col.length === 7
+      ? `rgba(${parseInt(col.slice(1,3),16)},${parseInt(col.slice(3,5),16)},${parseInt(col.slice(5,7),16)},${aa.toFixed(3)})`
+      : col;
+    ctx.fillRect(Math.round(x), Math.round(y), sz, sz);
+  }
+
+  // Soft core glow — also without touching globalAlpha
+  ctx.fillStyle = `rgba(96,255,192,${(0.3 * I).toFixed(3)})`;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 6 + 10*radius*I, 0, Math.PI*2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawGenieFace(ox,oy,scale,mood,t){
+  ctx.save();
+  ctx.translate(ox,oy);
+  ctx.scale(scale,scale);
+
+  const eyeCol=mood==="mocked"?C.genieEyeRed:C.genieEye;
+  pxRound(-14,-66,11,7,C.out,2);
+  pxRound(-13,-65,9,5,eyeCol,1);
+  px(-11,-64,3,3,C.out);
+
+  pxRound(3,-66,11,7,C.out,2);
+  pxRound(4,-65,9,5,eyeCol,1);
+  px(6,-64,3,3,C.out);
+
+  pxLine(-16,-72,-2,-65,C.out,4);
+  pxLine(16,-72,2,-65,C.out,4);
+  pxLine(-15,-71,-3,-66,C.outWarm,2);
+  pxLine(15,-71,3,-66,C.outWarm,2);
+
+  pxRound(-13,-54,26,13,C.out,4);
+  if(mood==="wrath"||mood==="mocked"){
+    pxRound(-11,-53,22,9,C.out,2);
+    px(-10,-52,20,7,C.ruby);
+    px(-9,-52,18,2,C.white);
+    px(-9,-47,18,2,C.white);
+  }else{
+    pxRound(-10,-52,20,6,C.out,2);
+    px(-9,-51,18,2,C.white);
+    px(-8,-48,16,2,C.ruby);
+  }
+  pxRound(-6,-42,12,8,C.out,3);
+  pxRound(-3,-37,6,6,C.out,2);
+
+  ctx.restore();
+}
+
+function drawBottlePlug(x,y,scale=1,angle=0){
+  ctx.save();
+  ctx.translate(Math.round(x),Math.round(y));
+  ctx.scale(scale,scale);
+  if(angle)ctx.rotate(angle);
+  pxRound(-7,-7,14,6,C.outWarm,2);
+  pxRound(-6,-6,12,4,C.gold,1);
+  px(-5,-5,8,2,C.goldHi);
+  pxRound(-5,-1,10,5,C.outWarm,1);
+  px(-4,-1,8,4,C.cork);
+  ctx.restore();
+}
+
+function drawFisherman(x,y,pose="stand",t=0,flip=false,throwP=0){
+  ctx.save();
+  ctx.translate(Math.round(x),Math.round(y));
+  if(flip)ctx.scale(-1,1);
+
+  const bob=(pose==="shock"||pose==="throw")?-Math.abs(Math.sin(t*0.28))*2:Math.round(Math.sin(t*0.14)*1.2);
+  const by=bob;
+
+  pxRound(-13,28+by,10,24,C.outWarm,2);
+  px(-12,28+by,8,23,C.skin);
+  pxRound(-14,50+by,12,6,C.outWarm,2);
+  px(-13,51+by,10,4,C.skin);
+
+  pxRound(4,28+by,10,24,C.outWarm,2);
+  px(5,28+by,8,23,C.skin);
+  pxRound(4,50+by,12,6,C.outWarm,2);
+  px(5,51+by,10,4,C.skin);
+
+  if(pose==="cast45"||pose==="pull45"||pose==="netUp"){
+    const sw=Math.round(Math.sin(t*0.2)*1.5);
+    pxLine(15,-11+by+sw,28,-26+by+sw,C.outWarm,9);
+    pxLine(15,-11+by+sw,28,-26+by+sw,C.skin,6);
+    pxRound(25,-30+by+sw,8,8,C.outWarm,2);
+    px(26,-29+by+sw,6,6,C.skin);
+  }else if(pose==="throw"){
+    const tp=clamp01(throwP);
+    const armAngle=lerp(-1.15,0.22,Math.pow(tp,0.85));
+    const armLen=lerp(22,18,tp);
+    const endX=15+Math.cos(armAngle)*armLen;
+    const endY=-10+Math.sin(armAngle)*armLen;
+    pxLine(15,-10+by,endX,endY+by,C.outWarm,9);
+    pxLine(15,-10+by,endX,endY+by,C.skin,6);
+    pxRound(endX-4,endY-4+by,9,8,C.outWarm,2);
+    px(endX-3,endY-3+by,7,6,C.skin);
+  }else if(pose==="armsDown"||pose==="scratchRight"||pose==="scratch"||pose==="mock"){
+    pxRound(15,-10+by,9,18,C.outWarm,3);
+    pxRound(16,-9+by,7,16,C.skin,2);
+    pxRound(15,7+by,9,8,C.outWarm,2);
+    px(16,8+by,7,6,C.skin);
+  }else if(pose==="shrug"){
+    const sh=Math.round(Math.sin(t*0.2)*2);
+    pxRound(15,-16+by+sh,13,9,C.outWarm,3);
+    pxRound(16,-15+by+sh,11,7,C.skin,2);
+    pxRound(24,-26+by+sh,10,14,C.outWarm,3);
+    pxRound(25,-25+by+sh,8,12,C.skin,2);
+    pxRound(25,-33+by+sh,11,9,C.outWarm,3);
+    px(26,-32+by+sh,9,7,C.skin);
+  }else if(pose==="cast"){
+    const swing=Math.round(Math.sin(t*0.26)*4);
+    pxRound(14,-13+by-swing,22,9,C.outWarm,3);
+    pxRound(15,-12+by-swing,20,7,C.skin,2);
+    pxRound(34,-14+by-swing,10,9,C.outWarm,3);
+    px(35,-13+by-swing,8,7,C.skin);
+  }else if(pose==="haul"){
+    const pull=Math.round(Math.sin(t*0.24)*2);
+    pxRound(14,-9+by+pull,18,9,C.outWarm,3);
+    pxRound(15,-8+by+pull,16,7,C.skin,2);
+    pxRound(30,-9+by+pull,10,9,C.outWarm,3);
+    px(31,-8+by+pull,8,7,C.skin);
+  }else if(pose==="shock"){
+    pxRound(18,-26+by,9,22,C.outWarm,3);
+    pxRound(19,-25+by,7,20,C.skin,2);
+    pxRound(19,-33+by,10,9,C.outWarm,3);
+    px(20,-32+by,8,7,C.skin);
+  }else if(pose==="think"){
+    pxRound(14,-10+by,8,18,C.outWarm,3);
+    pxRound(15,-9+by,6,16,C.skin,2);
+    pxRound(6,-16+by,10,9,C.outWarm,3);
+    px(7,-15+by,8,7,C.skin);
+  }else{
+    pxRound(14,-9+by,18,9,C.outWarm,3);
+    pxRound(15,-8+by,16,7,C.skin,2);
+    pxRound(30,-9+by,10,9,C.outWarm,3);
+    px(31,-8+by,8,7,C.skin);
+  }
+
+  const scr=(pose==="scratch"||pose==="scratchRight")?Math.round(Math.sin(t*0.36)*2.5):0;
+  if(pose==="scratch"||pose==="scratchRight"){
+    pxLine(-15,-9+by,-25,-22+by+scr,C.outWarm,9);
+    pxLine(-15,-9+by,-25,-22+by+scr,C.skin,6);
+    pxLine(-25,-22+by+scr,-13,-42+by+scr,C.outWarm,9);
+    pxLine(-25,-22+by+scr,-13,-42+by+scr,C.skin,6);
+  }
+
+  pxRound(-17,-13+by,34,27,C.outWarm,6);
+  pxRound(-16,-12+by,32,25,C.skin,5);
+  pxRound(-12,-2+by,27,17,C.outWarm,7);
+  pxRound(-11,-1+by,25,15,C.skin,6);
+
+  pxRound(-19,11+by,38,21,C.outWarm,4);
+  pxRound(-18,12+by,36,19,C.cloth,3);
+  pxRound(4,13+by,13,17,C.clothShade,2);
+  pxRound(-19,11+by,38,5,C.outWarm,1);
+  px(-18,12+by,36,3,C.clothBelt);
+
+  if(pose==="scratch"||pose==="scratchRight"){
+    pxRound(-18,-47+by+scr,10,8,C.outWarm,3);
+    pxRound(-17,-46+by+scr,8,6,C.skin,2);
+    pxRound(-11,-51+by+scr,6,3,C.outWarm,1);
+    px(-10,-50+by+scr,4,2,C.skin);
+  }else if(pose==="armsDown"||pose==="mock"){
+    pxRound(-24,-9+by,9,18,C.outWarm,3);
+    pxRound(-23,-8+by,7,16,C.skin,2);
+    pxRound(-24,8+by,9,8,C.outWarm,2);
+    px(-23,9+by,7,6,C.skin);
+  }else if(pose==="shrug"){
+    const sh=Math.round(Math.sin(t*0.2)*2);
+    pxRound(-28,-16+by+sh,13,9,C.outWarm,3);
+    pxRound(-27,-15+by+sh,11,7,C.skin,2);
+    pxRound(-34,-26+by+sh,10,14,C.outWarm,3);
+    pxRound(-33,-25+by+sh,8,12,C.skin,2);
+    pxRound(-36,-33+by+sh,11,9,C.outWarm,3);
+    px(-35,-32+by+sh,9,7,C.skin);
+  }else if(pose==="shock"){
+    pxRound(-26,-26+by,9,22,C.outWarm,3);
+    pxRound(-25,-25+by,7,20,C.skin,2);
+    pxRound(-27,-33+by,10,9,C.outWarm,3);
+    px(-26,-32+by,8,7,C.skin);
+  }else{
+    pxRound(-24,-9+by,9,18,C.outWarm,3);
+    pxRound(-23,-8+by,7,16,C.skin,2);
+    pxRound(-24,8+by,9,8,C.outWarm,2);
+    px(-23,9+by,7,6,C.skin);
+  }
+
+  const headShake=(pose==="mock"||pose==="shrug")?Math.round(Math.sin(t*0.38)*3):0;
+  const hx=headShake;
+  pxRound(-15+hx,-44+by,31,30,C.outWarm,6);
+  pxRound(-14+hx,-43+by,29,28,C.skin,5);
+  pxRound(-17+hx,-33+by,4,8,C.outWarm,1);
+  px(-16+hx,-32+by,2,6,C.skin);
+
+  pxRound(-17+hx,-53+by,35,15,C.outWarm,6);
+  pxRound(-16+hx,-52+by,33,13,C.capRed,5);
+  pxRound(-13+hx,-50+by,22,4,C.capHi,2);
+  pxRound(-18+hx,-42+by,37,6,C.outWarm,2);
+  px(-17+hx,-41+by,35,4,C.capHi);
+
+  pxRound(-15+hx,-24+by,31,16,C.outCool,5);
+  pxRound(-14+hx,-23+by,29,14,C.beard,4);
+  pxRound(-11+hx,-14+by,23,5,C.beardShade,2);
+  pxRound(-9+hx,-25+by,23,6,C.outCool,2);
+  pxRound(-8+hx,-24+by,21,4,C.white,2);
+
+  pxRound(2+hx,-32+by,7,7,C.outWarm,2);
+  pxRound(3+hx,-31+by,5,5,C.skin,2);
+
+  if(pose==="eyesClosed"){
+    px(-6+hx,-34+by,6,2,C.out);
+    px(8+hx,-34+by,6,2,C.out);
+    px(-7+hx,-37+by,7,2,C.white);
+    px(8+hx,-37+by,7,2,C.white);
+    pxRound(-1+hx,-20+by,7,3,C.outWarm,1);
+  }else if(pose==="shock"){
+    px(-6+hx,-36+by,7,7,C.out);px(-5+hx,-35+by,5,5,C.white);px(-3+hx,-34+by,2,3,C.out);
+    px(8+hx,-36+by,7,7,C.out);px(9+hx,-35+by,5,5,C.white);px(11+hx,-34+by,2,3,C.out);
+    px(-7+hx,-39+by,8,2,C.white);px(8+hx,-39+by,8,2,C.white);
+    pxRound(-2+hx,-21+by,9,7,C.outWarm,2);
+    px(-1+hx,-20+by,7,5,C.capRed);
+  }else if(pose==="think"||pose==="mock"||pose==="scratch"||pose==="scratchRight"||pose==="shrug"){
+    px(-6+hx,-35+by,7,5,C.out);px(-5+hx,-34+by,5,3,C.white);px(-3+hx,-34+by,2,3,C.out);
+    px(8+hx,-35+by,7,5,C.out);px(9+hx,-34+by,5,3,C.white);px(11+hx,-34+by,2,3,C.out);
+    px(-7+hx,-38+by,8,2,C.white);
+    px(8+hx,-37+by,8,2,C.white);
+    pxRound(-1+hx,-20+by,8,3,C.outWarm,1);
+    px(0+hx,-19+by,6,1,C.skin);
+  }else{
+    px(-6+hx,-35+by,6,5,C.out);px(-5+hx,-34+by,4,3,C.white);px(-3+hx,-34+by,2,3,C.out);
+    px(8+hx,-35+by,6,5,C.out);px(9+hx,-34+by,4,3,C.white);px(11+hx,-34+by,2,3,C.out);
+    px(-7+hx,-37+by,7,2,C.white);px(8+hx,-37+by,7,2,C.white);
+    pxRound(-1+hx,-20+by,7,3,C.outWarm,1);
+  }
+
+  ctx.restore();
+}
+
+function drawBottle(x,y,scale=1,sealed=true,shake=0,trappedGlow=false,t=0){
+  ctx.save();
+  const sx=shake?Math.round(Math.sin(t*0.65)*shake):0;
+  const sy=shake?Math.round(Math.cos(t*0.75)*(shake*0.55)):0;
+  ctx.translate(Math.round(x+sx),Math.round(y+sy));
+  ctx.scale(scale,scale);
+
+  if(sealed){
+    drawBottlePlug(0,-24,1,0);
+  }
+
+  pxRound(-8,-23,16,4,C.outGreen,1);
+  px(-7,-22,14,2,C.bottleHi);
+  pxRound(-6,-19,12,11,C.outGreen,1);
+  px(-5,-19,10,11,C.bottle);
+  px(-4,-19,3,11,C.bottleHi);
+
+  pxRound(-14,-9,28,8,C.outGreen,3);
+  pxRound(-13,-8,26,7,C.bottle,2);
+  pxRound(-18,-3,36,26,C.outGreen,7);
+  pxRound(-17,-2,34,24,C.bottle,6);
+  pxRound(-14,0,5,19,C.bottleHi,2);
+  pxRound(10,1,5,19,C.bottleShade,2);
+  pxRound(-14,21,28,4,C.outGreen,1);
+  px(-13,22,26,2,C.bottleShade);
+
+  px(-7,3,14,2,C.gold);
+  px(-9,7,18,2,C.goldHi);
+  px(-2,1,4,14,C.gold);
+  px(-7,11,14,2,C.gold);
+  px(-5,15,10,2,C.bottleShade);
+
+  if(trappedGlow){
+    const pulse=0.55+0.35*Math.sin(t*0.35);
+    ctx.fillStyle=`rgba(92,230,154,${pulse.toFixed(2)})`;
+    ctx.fillRect(-13,1,26,18);
+    drawGenieFace(0,30,0.34,"mocked",t);
+  }
+
+  ctx.restore();
+}
+
+function getBottleNeckTop(bx,by,scale=1){
+  return {
+    x: Math.round(bx),
+    y: Math.round(by - 27*scale)
+  };
+}
+
+function drawRightSideUpPyramidNet(ax,ay,stretch,t=0){
+  const s=clamp01(stretch);
+  const reach=lerp(36,88,s);
+  const halfSpan=lerp(20,46,s);
+  const sway=Math.sin(t*0.14)*1.2;
+
+  const xTop=Math.round(ax);
+  const yTop=Math.round(ay);
+  const baseCenterX=Math.round(ax+reach+sway);
+  const baseY=SHORE_Y-2;
+  const leftX=Math.round(baseCenterX-halfSpan);
+  const rightX=Math.round(baseCenterX+halfSpan);
+  const h=Math.max(1,baseY-yTop);
+
+  ctx.save();
+  ctx.fillStyle="rgba(245,247,250,0.12)";
+  ctx.beginPath();
+  ctx.moveTo(xTop,yTop);
+  ctx.lineTo(leftX,baseY);
+  ctx.lineTo(rightX,baseY);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle="rgba(245,247,250,0.82)";
+  ctx.lineWidth=1;
+
+  const rays=7;
+  for(let i=1;i<rays;i++){
+    const f=i/rays;
+    const bx=lerp(leftX,rightX,f);
+    ctx.beginPath();
+    ctx.moveTo(xTop,yTop);
+    ctx.lineTo(bx,baseY);
+    ctx.stroke();
+  }
+
+  const bands=6;
+  for(let j=1;j<bands;j++){
+    const vFrac=j/bands;
+    const yRow=yTop+h*vFrac;
+    const lx=lerp(xTop,leftX,vFrac);
+    const rx=lerp(xTop,rightX,vFrac);
+    ctx.beginPath();
+    ctx.moveTo(lx,yRow);
+    ctx.lineTo(rx,yRow);
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle=C.netWhite;
+  ctx.lineWidth=1.8;
+  ctx.beginPath();
+  ctx.moveTo(xTop,yTop);
+  ctx.lineTo(leftX,baseY);
+  ctx.lineTo(rightX,baseY);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.restore();
+
+  return {
+    cx:baseCenterX,
+    cy:baseY-6,
+    leftX,
+    rightX,
+    baseY
+  };
+}
+
+function drawGenie(x,y,scale=1,mood="wrath",t=0,waveFists=false,includeLowerSmoke=true){
+  ctx.save();
+  const hover=Math.round(Math.sin(t*0.14)*2.5);
+  ctx.translate(Math.round(x),Math.round(y+hover));
+  ctx.scale(scale,scale);
+
+  if(includeLowerSmoke){
+    drawStubbyGreenSmoke(0,18,54,24,t,1.2);
+  }
+
+  pxRound(-36,-44,72,72,C.outCool,12);
+  pxRound(-34,-42,68,68,C.genieSkin,10);
+  pxRound(-28,-36,24,20,C.genieHi,5);
+  pxRound(4,-36,24,20,C.genieHi,5);
+  pxRound(-20,-13,16,12,C.genieHi,3);
+  pxRound(4,-13,16,12,C.genieHi,3);
+
+  pxRound(-36,-42,14,52,C.out,4);
+  pxRound(-34,-40,11,48,C.vest,3);
+  px(-25,-40,3,48,C.gold);
+
+  pxRound(22,-42,14,52,C.out,4);
+  pxRound(23,-40,11,48,C.vest,3);
+  px(22,-40,3,48,C.gold);
+
+  pxRound(-32,16,64,12,C.outWarm,4);
+  pxRound(-31,17,62,10,C.gold,3);
+  px(-29,18,58,3,C.goldHi);
+  pxRound(-7,16,14,12,C.ruby,3);
+
+  const flexBob=Math.round(Math.sin(t*0.24)*1.5);
+  const waveL=waveFists?Math.round(Math.sin(t*0.36)*5):0;
+  const waveR=waveFists?Math.round(Math.cos(t*0.36)*5):0;
+  const fistShakeL=waveFists?Math.round(Math.sin(t*0.75)*2):0;
+  const fistShakeR=waveFists?Math.round(Math.cos(t*0.75)*2):0;
+
+  pxRound(-60,-39+flexBob+waveL,26,17,C.outCool,7);
+  pxRound(-58,-37+flexBob+waveL,22,13,C.genieSkin,6);
+  pxRound(-55,-36+flexBob+waveL,16,6,C.genieHi,3);
+  pxRound(-61,-61+flexBob+waveL,16,24,C.outCool,6);
+  pxRound(-59,-59+flexBob+waveL,12,20,C.genieSkin,5);
+  pxRound(-57,-57+flexBob+waveL,6,16,C.genieHi,3);
+  pxRound(-61+fistShakeL,-69+flexBob+waveL,16,10,C.outCool,4);
+  pxRound(-59+fistShakeL,-67+flexBob+waveL,12,7,C.genieHi,3);
+
+  pxRound(34,-39-flexBob+waveR,26,17,C.outCool,7);
+  pxRound(36,-37-flexBob+waveR,22,13,C.genieSkin,6);
+  pxRound(39,-36-flexBob+waveR,16,6,C.genieHi,3);
+  pxRound(45,-61-flexBob+waveR,16,24,C.outCool,6);
+  pxRound(47,-59-flexBob+waveR,12,20,C.genieSkin,5);
+  pxRound(49,-57-flexBob+waveR,6,16,C.genieHi,3);
+  pxRound(45+fistShakeR,-69-flexBob+waveR,16,10,C.outCool,4);
+  pxRound(47+fistShakeR,-67-flexBob+waveR,12,7,C.genieHi,3);
+
+  pxRound(-20,-78,40,36,C.outCool,8);
+  pxRound(-18,-76,36,32,C.genieSkin,7);
+  pxRound(-14,-73,28,9,C.genieHi,3);
+  pxRound(-25,-67,7,12,C.outCool,2);
+  px(-24,-66,5,10,C.genieHi);
+  pxRound(-26,-56,7,7,C.gold,3);
+  pxRound(18,-67,7,12,C.outCool,2);
+  px(19,-66,5,10,C.genieHi);
+  pxRound(19,-56,7,7,C.gold,3);
+
+  pxRound(-24,-95,48,22,C.outCool,9);
+  pxRound(-22,-93,44,18,C.turban,8);
+  pxRound(-18,-90,36,6,C.white,3);
+  pxRound(-20,-80,40,5,C.turbanShade,2);
+  pxRound(-6,-92,12,14,C.outWarm,4);
+  pxRound(-5,-91,10,12,C.gold,3);
+  pxRound(-3,-89,6,8,C.ruby,2);
+  pxRound(-4,-106,8,13,C.outWarm,3);
+  px(-3,-105,6,11,C.goldHi);
+
+  drawGenieFace(0,0,1,mood,t);
+
+  ctx.restore();
+}
+
+function getHandAnchor(fx,fy,pose="stand",t=0){
+  const bob=(pose==="shock"||pose==="throw")?-Math.abs(Math.sin(t*0.28))*2:Math.round(Math.sin(t*0.14)*1.2);
+  if(pose==="cast45"||pose==="pull45"||pose==="netUp"){
+    const sw=Math.round(Math.sin(t*0.2)*1.5);
+    return {x:fx+29,y:fy-27+bob+sw};
+  }
+  const swing=(pose==="cast"||pose==="throw")?Math.round(Math.sin(t*0.26)*4):0;
+  const pull=(pose==="haul")?Math.round(Math.sin(t*0.24)*2):0;
+  if(pose==="cast"||pose==="throw")return {x:fx+39,y:fy-10+bob-swing};
+  if(pose==="haul")return {x:fx+35,y:fy-5+bob+pull};
+  return {x:fx+35,y:fy-5+bob};
+}
+
+function drawFlashOverlay(color,alpha){
+  if(alpha<=0.01)return;
+  const a = clamp01(alpha);
+  // Bake alpha into the color — never touch globalAlpha
+  let fill = color;
+  if(color === "#000000" || color === "#000") {
+    fill = `rgba(0,0,0,${a.toFixed(3)})`;
+  } else {
+    fill = color;
+  }
+  ctx.fillStyle = fill;
+  ctx.fillRect(0,0,W,H);
+}
+
+// Dedicated, isolated renderer for the two "rage / how do you wish to die" scenes (5 & 8).
+// Written to be as failure-proof as possible: solid base, forced state, try/finally, no shared alpha.
+function drawRageScene(t, p, FISH_X, FISH_Y, BOTTLE_X, BOTTLE_Y, GENIE_X, GENIE_Y){
+  // 1. Nuclear state reset
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = "source-over";
+  ctx.lineWidth = 1;
+  ctx.lineCap = "butt";
+  ctx.lineJoin = "miter";
+  ctx.shadowBlur = 0;
+  ctx.shadowColor = "transparent";
+
+  // 2. Solid opaque base — frame can never be empty
+  ctx.fillStyle = "#0c1020";
+  ctx.fillRect(0, 0, W, H);
+
+  // 3. Draw the scene under maximum protection
+  ctx.save();
+  try {
+    drawBackdrop(t, 0.94, 1);
+    drawFisherman(FISH_X, FISH_Y, "shock", t, false);
+    drawBottle(BOTTLE_X, BOTTLE_Y, 1.15, false, 0, false, t);
+    const mood = (typeof p === "number" && p < 0.45) ? "proud" : "wrath";
+    drawGenie(GENIE_X, GENIE_Y, 1.1, mood, t, true, true);
+  } catch (err) {
+    // Absolute fallback so the stage never stays black
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#0c1020";
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#f7cb54";
+    ctx.font = "bold 13px monospace";
+    ctx.textAlign = "center";
+    ctx.fillText("How do you wish to die?", 160, 160);
+  } finally {
+    ctx.restore();
+    // 4. Force clean state on the way out
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+  }
+}
+
+function drawScene(idx,t,p){
+  // Hard reset of canvas state every frame — kills any leaked globalAlpha / transform from spirals or errors
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.globalAlpha=1;
+  ctx.globalCompositeOperation="source-over";
+  ctx.lineWidth=1;
+  ctx.lineCap="butt";
+  ctx.lineJoin="miter";
+  ctx.shadowBlur=0;
+  ctx.shadowColor="transparent";
+  ctx.strokeStyle="#000";
+  ctx.fillStyle="#000";
+
+  // Solid opaque base so the frame can never be left transparent/blank
+  ctx.fillStyle = "#0c1020";
+  ctx.fillRect(0, 0, W, H);
+
+  const FISH_X=72,FISH_Y=204;
+  const BOTTLE_X=154,BOTTLE_Y=218;
+  const GENIE_X=228,GENIE_Y=128;
+
+  switch(idx){
+    case 0: {
+      drawBackdrop(t,0,0);
+      const pose="cast45";
+      drawFisherman(FISH_X,FISH_Y,pose,t,false);
+      const hand=getHandAnchor(FISH_X,FISH_Y,pose,t);
+      drawRightSideUpPyramidNet(hand.x,hand.y,0.5,t);
+      const floatY=Math.round(Math.sin(t*0.1)*2);
+      text("THE FISHERMAN",160,20+floatY,15,C.goldHi,"center");
+      text("AND THE GENIE",160,36+floatY,14,C.gold,"center");
+      break;
+    }
+    case 1: {
+      drawBackdrop(t,0.12,0);
+      const pull=clamp01(p);
+      const pose="pull45";
+      drawFisherman(FISH_X,FISH_Y,pose,t,false);
+      const hand=getHandAnchor(FISH_X,FISH_Y,pose,t);
+      const stretch=pull<0.5 ? lerp(0.25,1.0,pull*2) : lerp(1.0,0.22,(pull-0.5)*2);
+      const pyr=drawRightSideUpPyramidNet(hand.x,hand.y,stretch,t);
+      if(pull>0.35){
+        ctx.save();
+        ctx.translate(pyr.cx,pyr.cy-8);
+        ctx.rotate(-0.18);
+        drawBottle(0,0,lerp(0.65,1.0,clamp01((pull-0.35)/0.65)),true,0,false,t);
+        ctx.restore();
+      }
+      break;
+    }
+    case 2: {
+      drawBackdrop(t,0.24,0);
+      drawFisherman(FISH_X,FISH_Y,"pull45",t,false);
+      const hand=getHandAnchor(FISH_X,FISH_Y,"pull45",t);
+      const pyr=drawRightSideUpPyramidNet(hand.x,hand.y,0.5,t);
+      ctx.save();
+      ctx.translate(pyr.cx+14,BOTTLE_Y-6);
+      ctx.rotate(-0.22);
+      drawBottle(0,0,1.2,true,0,false,t);
+      ctx.restore();
+      break;
+    }
+    case 3: {
+      // EMERGE: clockwise spiral grows from bottle, glitter, then fades while full-size genie appears
+      const gGrow = clamp01(p * 1.25);
+      const night = lerp(0.55, 0.92, clamp01(p * 1.1));
+      drawBackdrop(t, night, 1);
+      const backX = lerp(98, FISH_X, clamp01(p * 2.2));
+      drawFisherman(backX, FISH_Y, "shock", t, false);
+      drawBottle(BOTTLE_X, BOTTLE_Y, 1.15, false, 0, false, t);
+      drawBottlePlug(BOTTLE_X - 20, BOTTLE_Y + 15, 0.9, 0.2);
+      const neckTop = getBottleNeckTop(BOTTLE_X, BOTTLE_Y, 1.15);
+
+      // Spiral grows then shrinks away
+      const spiralR = gGrow < 0.55
+        ? smoothstep(gGrow / 0.25) * (1 - smoothstep((gGrow - 0.30) / 0.30))
+        : 0;
+      const spiralI = spiralR;
+      drawSpiralWhirl(neckTop.x, neckTop.y - 8, spiralR, t, true, spiralI);
+
+      // Full-size genie appears once ready (NO globalAlpha — it was a blink source)
+      const genieA = smoothstep(clamp01((gGrow - 0.32) / 0.38));
+      if (genieA > 0.35) {
+        drawGenie(GENIE_X, GENIE_Y, 1.08, "wrath", t, gGrow > 0.55, true);
+      }
+      break;
+    }
+    case 4: {
+      // Story scene 5 — first rage
+      drawRageScene(t, p, FISH_X, FISH_Y, BOTTLE_X, BOTTLE_Y, GENIE_X, GENIE_Y);
+      break;
+    }
+    case 7: {
+      // Story scene 8 — FULLY INLINED copy of scene 5 art. No shared function.
+      // Nuclear reset
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "source-over";
+      ctx.lineWidth = 1;
+      ctx.lineCap = "butt";
+      ctx.lineJoin = "miter";
+      ctx.shadowBlur = 0;
+      ctx.shadowColor = "transparent";
+      // Solid base
+      ctx.fillStyle = "#0c1020";
+      ctx.fillRect(0, 0, W, H);
+      // Draw (identical to scene 5 / drawRageScene)
+      ctx.save();
+      try {
+        drawBackdrop(t, 0.94, 1);
+        drawFisherman(FISH_X, FISH_Y, "shock", t, false);
+        drawBottle(BOTTLE_X, BOTTLE_Y, 1.15, false, 0, false, t);
+        const mood8 = (typeof p === "number" && p < 0.45) ? "proud" : "wrath";
+        drawGenie(GENIE_X, GENIE_Y, 1.1, mood8, t, true, true);
+      } catch (err8) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = "#0c1020";
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = "#f7cb54";
+        ctx.font = "bold 13px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("How do you wish to die?", 160, 160);
+      } finally {
+        ctx.restore();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = "source-over";
+      }
+      break;
+    }
+    case 5: {
+      drawBackdrop(t,0.92,0);
+      drawFisherman(FISH_X,FISH_Y,"scratch",t,false);
+      drawBottle(BOTTLE_X,BOTTLE_Y,1.15,false,0,false,t);
+      drawGenie(GENIE_X,GENIE_Y,1.08,"proud",t,false,true);
+      break;
+    }
+    case 6: {
+      drawBackdrop(t,0.92,0);
+      drawFisherman(FISH_X,FISH_Y,"mock",t,false);
+      drawBottle(BOTTLE_X,BOTTLE_Y,1.15,false,0,false,t);
+      drawGenie(GENIE_X,GENIE_Y,1.08,"proud",t,false,true);
+      break;
+    }
+    case 8: {
+      // RE-ENTER: counterclockwise spiral over genie, genie fades, spiral collapses toward bottle
+      drawBackdrop(t, 0.95, 1);
+      drawFisherman(FISH_X, FISH_Y, "shock", t, false);
+      const shrink = 1 - clamp01(p);
+      const neckTop = getBottleNeckTop(BOTTLE_X, BOTTLE_Y, 1.15);
+
+      // Full-size genie stays until mostly shrunk (NO globalAlpha — it was a blink source)
+      const genieA = smoothstep(clamp01(shrink / 0.48));
+      if (genieA > 0.35) {
+        drawGenie(GENIE_X, GENIE_Y, 1.08, "mocked", t, false, true);
+      }
+
+      // Spiral starts large over genie then shrinks toward bottle
+      const spiralR = shrink < 0.72
+        ? smoothstep((0.72 - shrink) / 0.35) * (1 - smoothstep((0.22 - shrink) / 0.28))
+        : 0;
+      // Focus drifts from genie toward bottle
+      const focusX = lerp(GENIE_X, neckTop.x, 1 - shrink);
+      const focusY = lerp(GENIE_Y, neckTop.y - 8, 1 - shrink);
+      drawSpiralWhirl(focusX, focusY, spiralR, t, false, spiralR);
+
+      drawBottle(BOTTLE_X, BOTTLE_Y, 1.15, false, 0, shrink < 0.28, t);
+      break;
+    }
+    case 9: {
+      drawBackdrop(t,0.92,1);
+      const stepX=lerp(FISH_X,108,clamp01(p*2.5));
+      drawFisherman(stepX,FISH_Y,"stand",t,false);
+      const slapped=p>0.35;
+      drawBottle(BOTTLE_X,BOTTLE_Y,1.2,slapped,slapped?3.2:0,true,t);
+      if(!slapped){
+        const hArm=getHandAnchor(stepX,FISH_Y,"stand",t);
+        drawBottlePlug(hArm.x+4,hArm.y-1,0.95,0.2);
+      }
+      break;
+    }
+    case 10: {
+      drawBackdrop(t,0.92,1);
+      drawFisherman(108,FISH_Y,"stand",t,false);
+      drawBottle(BOTTLE_X,BOTTLE_Y,1.2,true,1.6,true,t);
+      break;
+    }
+    case 11: {
+      drawBackdrop(t,0.92,1);
+      const throwP=clamp01(p);
+      const throwX=lerp(108,FISH_X,clamp01(throwP*3));
+      drawFisherman(throwX,FISH_Y,"throw",t,false,throwP);
+      const bx=lerp(BOTTLE_X,274,throwP);
+      const by=lerp(BOTTLE_Y-24,174,throwP)-Math.sin(throwP*Math.PI)*70;
+      ctx.save();
+      ctx.translate(bx,by);
+      ctx.rotate(throwP*10);
+      drawBottle(0,0,lerp(1.15,0.42,throwP),true,0,true,t);
+      ctx.restore();
+      break;
+    }
+    case 12: {
+      drawBackdrop(t,0.95,0);
+      drawFisherman(FISH_X,FISH_Y,"armsDown",t,false);
+      const splashPhase=clamp01(p*1.6);
+      if(splashPhase<0.95){
+        const spH=Math.round(Math.sin(splashPhase*Math.PI)*18);
+        pxRound(272,OCEAN_Y+14-spH,4,spH+2,C.white,1);
+        pxRound(266,OCEAN_Y+16-Math.round(spH*0.7),3,Math.round(spH*0.7)+2,C.seaFoam,1);
+        pxRound(279,OCEAN_Y+16-Math.round(spH*0.7),3,Math.round(spH*0.7)+2,C.seaFoam,1);
+        pxRound(262,OCEAN_Y+16,24,2,C.white,1);
+      }
+      let endFade=0;
+      const hasKnownDur=audioLoaded && !audioError && isFinite(audio.duration) && audio.duration>0;
+      if(audio.ended){
+        endFade=1;
+      }else if(hasKnownDur){
+        const rem=audio.duration-audio.currentTime;
+        if(rem<=3.5)endFade=clamp01(1-rem/3.5);
+      }else if(p>0.72){
+        endFade=clamp01((p-0.72)/0.28);
+      }
+      if(endFade>0){
+        drawFlashOverlay("#000000",endFade);
+      }
+      break;
+    }
+    default: {
+      drawBackdrop(t, 0.9, 0);
+      break;
+    }
+  }
+}
+
+function toSingleInlineParagraph(raw){
+  return String(raw).replace(/\s*\/\s*/g," ").replace(/\s*\n+\s*/g," ").replace(/\s+/g," ").trim();
+}
+
+const VIGNETTES = [
+  { num: 1, time: "0:00:00", lyrics: "The Fisherman and the Genie / How Do You Wish to Die?", render: (t,p)=>drawScene(0,t,p) },
+
+  { num: 2, time: "0:00:02", lyrics: "The sea, a barren wasteland. Against the setting sun, he cast his net again, in hopes to feed his family. Dredging seaweed from the bottom.", render: (t,p)=>drawScene(1,t,p) },
+
+  { num: 3, time: "0:00:20", lyrics: "Tangled in the net, an old green bottle. Antique? Perhaps. Perhaps. Strangely etched. A find indeed! To sell, perhaps, for a few cold drachmas!", render: (t,p)=>drawScene(2,t,p) },
+
+  { num: 4, time: "0:00:38", lyrics: "He popped the seal to wash it out. Green fumes rose, burning his eyes and lungs. A thundering whirlwind, swirling like the tide! A giant stood, blocking the setting sun, the rising moon, and all the starry sky! How do you wish to die? How do you wish to die?", render: (t,p)=>drawScene(3,t,p) },
+
+  { num: 5, time: "0:01:24", lyrics: "That bottle was my prison! Nine hundred years in darkness, waiting to be freed! The reward I would have offered? Wealth and power! All that a heart desires. But now, my anger consumes me, and I unleash it upon you! One wish is yours! One last request! How do you wish to die? Tell me! How do you wish to die? How do you wish to die?", render: (t,p)=>drawScene(4,t,p) },
+
+  { num: 6, time: "0:02:08", lyrics: "The poor man determined in his heart to keep his wits about him and return, perchance, to his loving wife and child.", render: (t,p)=>drawScene(5,t,p) },
+
+  { num: 7, time: "0:02:18", lyrics: "He shook his head. Could a giant like yourself really make himself so small as to fit inside that bottle? How could it be true? I must be dreaming.", render: (t,p)=>drawScene(6,t,p) },
+
+  { num: 8, time: "0:02:35", lyrics: "The genie's rage burned! You dare to mock my power? I'll show you now, you wretch! Then you must tell me... How do you wish to die? How do you wish to die?", render: (t,p)=>drawScene(7,t,p) },
+
+  { num: 9, time: "0:03:03", lyrics: "With a thundering whirlwind, the giant dissolved into foul green smoke, retreating like the tide into the bottle.", render: (t,p)=>drawScene(8,t,p) },
+
+  { num: 10, time: "0:03:14", lyrics: "Grabbing the seal, the poor man slammed it shut. The bottle trembled, a murderous creature trapped inside. His howls drowned out the crashing sea.", render: (t,p)=>drawScene(9,t,p) },
+
+  { num: 11, time: "0:03:29", lyrics: "I have changed my mind! I offer riches! Wealth and power! Everything a heart desires! Release me! Release me!", render: (t,p)=>drawScene(10,t,p) },
+
+  { num: 12, time: "0:04:03", lyrics: "Terror filled the poor man's heart. With all the strength he had, he hurled the bottle far from land, into the deep. Into the rolling sea.", render: (t,p)=>drawScene(11,t,p) },
+
+  { num: 13, time: "0:04:20", lyrics: "A splash in the distance. He whispered, “I do not wish to die.”", render: (t,p)=>drawScene(12,t,p) }
+];
+
+function timeToSeconds(s){
+  const m=/^(\d{1,2}):(\d{2}):(\d{2})$/.exec(String(s).trim());
+  if(!m)return 0;
+  return (+m[1])*3600+(+m[2])*60+(+m[3]);
+}
+VIGNETTES.forEach(s=>s.start=timeToSeconds(s.time));
+
+let currentScene=0,tick=0,started=false,pausedByUser=false;
+let simTime=0,lastAudioTime=0,lastFrameMs=performance.now(),finaleElapsed=0;
+let rafId=null,intervalId=null;
+
+function getEffectiveDuration(){
+  const lastStart=VIGNETTES[VIGNETTES.length-1].start+10;
+  const base=(audioLoaded && !audioError && isFinite(audio.duration) && audio.duration>0) ? Math.max(lastStart,audio.duration) : lastStart;
+  return Math.max(base,simTime);
+}
+
+function setScene(idx){
+  try {
+    const prevScene=currentScene;
+    currentScene=(idx%VIGNETTES.length+VIGNETTES.length)%VIGNETTES.length;
+    if(currentScene===VIGNETTES.length-1 && prevScene!==VIGNETTES.length-1)finaleElapsed=0;
+    // Reset accumulated backdrop state on every scene change
+    if (currentScene !== prevScene) moonFade = 0;
+    const s=VIGNETTES[currentScene];
+    if (!s) return;
+    // Build caption without template-literal risk
+    const span1 = document.createElement("span");
+    span1.className = "scene-num";
+    span1.textContent = "Scene " + s.num + ":";
+    const span2 = document.createElement("span");
+    span2.className = "lyric-highlight";
+    span2.textContent = toSingleInlineParagraph(s.lyrics);
+    captionEl.textContent = "";
+    captionEl.appendChild(span1);
+    captionEl.appendChild(span2);
+  } catch (e) {
+    try { captionEl.textContent = "Scene " + (currentScene+1); } catch (_) {}
+  }
+}
+
+function playAudioSafely(targetTime=null){
+  if(!audio.src && !audioError){
+    candidateIdx=0;
+    loadNextAudioSource(false);
+  }
+  try{
+    if(typeof targetTime==="number" && isFinite(targetTime)){
+      audio.currentTime=Math.max(0,targetTime);
+    }
+    audio.volume=1;
+    audio.muted=false;
+    const p=audio.play();
+    if(p && typeof p.then==="function"){
+      p.then(()=>{
+        audioError=false;
+      }).catch(()=>{});
+    }
+  }catch(e){}
+}
+
+function jumpToScene(idx){
+  const target=(idx%VIGNETTES.length+VIGNETTES.length)%VIGNETTES.length;
+  const sec=VIGNETTES[target].start;
+  started=true;
+  pausedByUser=false;
+  document.getElementById("startOverlay").classList.add("hidden");
+  simTime=sec;
+  lastAudioTime=sec;
+  finaleElapsed=0;
+  setScene(target);
+  playAudioSafely(sec);
+  syncPlayPauseButton();
+}
+
+function syncSceneWithTime(){
+  if(!started||pausedByUser)return;
+  let matched=0;
+  for(let i=0;i<VIGNETTES.length;i++)if(simTime>=VIGNETTES[i].start)matched=i;
+  if(matched!==currentScene)setScene(matched);
+}
+
+function updateHud(){
+  const d=getEffectiveDuration();
+  document.getElementById("timerFill").style.width=`${d>0?Math.min(100,simTime/d*100):0}%`;
+}
+
+function syncPlayPauseButton(){
+  const b=document.getElementById("playPauseBtn");
+  const nextLabel=!started
+    ? "▶ Start"
+    : (currentScene===VIGNETTES.length-1 && finaleElapsed>=10)
+      ? "↺ Replay"
+      : pausedByUser
+        ? "▶ Resume"
+        : "❚❚ Pause";
+  if(b.textContent!==nextLabel)b.textContent=nextLabel;
+}
+function startExperience(){
+  started=true;
+  pausedByUser=false;
+  simTime=0;
+  lastAudioTime=0;
+  finaleElapsed=0;
+  lastFrameMs=performance.now();
+  document.getElementById("startOverlay").classList.add("hidden");
+  setScene(0);
+  if(!audio.src || audioError){
+    candidateIdx=0;
+    loadNextAudioSource(true);
+  }else{
+    playAudioSafely(0);
+  }
+  syncPlayPauseButton();
+}
+
+function togglePlayPause(){
+  if(!started){startExperience();return;}
+  if(currentScene===VIGNETTES.length-1 && finaleElapsed>=10){
+    startExperience();
+    return;
+  }
+  if(pausedByUser){
+    pausedByUser=false;
+    lastFrameMs=performance.now();
+    playAudioSafely(simTime);
+  }else{
+    pausedByUser=true;
+    try{audio.pause();}catch(e){}
+  }
+  syncPlayPauseButton();
+}
+
+function stepFrame(now){
+  if (now === undefined) now = performance.now();
+  try {
+    const dt = Math.min(0.1, Math.max(0, (now - lastFrameMs) / 1000));
+    lastFrameMs = now;
+
+    const isRunning = started && !pausedByUser;
+    if (!started || isRunning) tick++;
+
+    if (isRunning) {
+      simTime += dt;
+      if (currentScene === VIGNETTES.length - 1) {
+        finaleElapsed = Math.min(10, finaleElapsed + dt);
+      }
+      try { syncSceneWithTime(); } catch (_) {}
+    }
+
+    // Clamp scene index every frame — never allow an out-of-range render
+    if (currentScene < 0 || currentScene >= VIGNETTES.length || !VIGNETTES[currentScene]) {
+      currentScene = 0;
+    }
+
+    const sc = VIGNETTES[currentScene];
+    const next = VIGNETTES[currentScene + 1];
+    const span = next ? Math.max(0.5, next.start - sc.start) : 10;
+    const secInScene = (currentScene === VIGNETTES.length - 1)
+      ? Math.max(finaleElapsed, Math.max(0, simTime - sc.start))
+      : Math.max(0, simTime - sc.start);
+    const p = Math.max(0, Math.min(1, secInScene / span));
+
+    try { updateHud(); } catch (_) {}
+
+    // Solid base FIRST — before any scene logic
+    try {
+      ctx.setTransform(1,0,0,1,0,0);
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "source-over";
+      ctx.lineWidth = 1;
+      ctx.lineCap = "butt";
+      ctx.lineJoin = "miter";
+      ctx.shadowBlur = 0;
+      ctx.shadowColor = "transparent";
+      ctx.fillStyle = "#0c1020";
+      ctx.fillRect(0, 0, W, H);
+    } catch (_) {}
+
+    try {
+      sc.render(tick, p);
+      ctx.setTransform(1,0,0,1,0,0);
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "source-over";
+    } catch (e) {
+      try {
+        ctx.setTransform(1,0,0,1,0,0);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = "#0c1020";
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = "#f7cb54";
+        ctx.font = "bold 12px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("Scene " + (sc && sc.num ? sc.num : "?"), 160, 150);
+        ctx.fillText("recovering", 160, 170);
+      } catch (_) {}
+    }
+
+    // Present by overwrite only
+    try {
+      displayCtx.setTransform(1,0,0,1,0,0);
+      displayCtx.globalAlpha = 1;
+      displayCtx.globalCompositeOperation = "source-over";
+      displayCtx.drawImage(frameBuffer, 0, 0);
+    } catch (_) {}
+
+    try { syncPlayPauseButton(); } catch (_) {}
+  } catch (outer) {
+    // Last-resort: keep the loop alive even if everything above fails
+    try {
+      ctx.fillStyle = "#0c1020";
+      ctx.fillRect(0, 0, W, H);
+      displayCtx.drawImage(frameBuffer, 0, 0);
+    } catch (_) {}
+  }
+}
+
+function loop(now){
+  try { stepFrame(now || performance.now()); } catch (_) {}
+  rafId = requestAnimationFrame(loop);
+}
+
+if(intervalId){try{clearInterval(intervalId);}catch(e){}}
+intervalId=null;
+
+audio.addEventListener("canplay",()=>{
+  audioLoaded=true;
+  audioError=false;
+  if(started && !pausedByUser && audio.paused){
+    playAudioSafely(simTime);
+  }
+});
+audio.addEventListener("loadedmetadata",()=>{
+  audioLoaded=true;
+  audioError=false;
+});
+audio.addEventListener("error",()=>{
+  if(candidateIdx<AUDIO_CANDIDATES.length){
+    loadNextAudioSource(started && !pausedByUser);
+  }else{
+    audioError=true;
+  }
+});
+
+document.getElementById("startBtn").onclick=startExperience;
+document.getElementById("playPauseBtn").onclick=togglePlayPause;
+canvas.addEventListener("click",()=>{if(started)togglePlayPause();});
+
+document.getElementById("prevBtn").onclick=e=>{
+  e.preventDefault();e.stopPropagation();
+  jumpToScene(currentScene<=0?VIGNETTES.length-1:currentScene-1);
+};
+document.getElementById("nextBtn").onclick=e=>{
+  e.preventDefault();e.stopPropagation();
+  jumpToScene(currentScene+1);
+};
+document.getElementById("restartBtn").onclick=startExperience;
+
+document.getElementById("muteBtn").onclick=e=>{
+  audio.muted=!audio.muted;
+  e.target.textContent=audio.muted?"Muted":"Audio";
+  e.target.classList.toggle("active-toggle",audio.muted);
+};
+
+document.getElementById("timerTrack").onclick=e=>{
+  const d=getEffectiveDuration();
+  const r=e.currentTarget.getBoundingClientRect();
+  const ratio=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));
+  const sec=ratio*d;
+  started=true;
+  pausedByUser=false;
+  document.getElementById("startOverlay").classList.add("hidden");
+  simTime=sec;
+  lastAudioTime=sec;
+  finaleElapsed=0;
+  let m=0;for(let i=0;i<VIGNETTES.length;i++)if(sec>=VIGNETTES[i].start)m=i;
+  setScene(m);
+  playAudioSafely(sec);
+  syncPlayPauseButton();
+};
+
+document.addEventListener("keydown",e=>{
+  const tag=e.target?.tagName?.toUpperCase()||"";
+  if(["TEXTAREA","INPUT","SELECT"].includes(tag))return;
+  if(e.code==="Space"||e.key===" "){e.preventDefault();togglePlayPause();}
+  else if(e.key==="ArrowLeft"){jumpToScene(currentScene<=0?VIGNETTES.length-1:currentScene-1);}
+  else if(e.key==="ArrowRight"){jumpToScene(currentScene+1);}
+});
+
+candidateIdx=0;
+loadNextAudioSource(false);
+setScene(0);
+lastFrameMs=performance.now();
+stepFrame(lastFrameMs);
+rafId=requestAnimationFrame(loop);
+}catch(err){
+  showError(err&&err.message?err.message:String(err));
+}
+</script>
+
+<script>
+(function () {
+  /* ========== CONFIG ========== */
+  const FADE_MS     = 1400;   // how long the fade-to-black takes
+  const HOLD_BLACK  = true;   // keep the screen black after the fade
+  const PROGRESS_THRESHOLD = 0.93; // when last-scene progress is this high, trigger
+
+  /* ========== BLACK OVERLAY ========== */
+  function getOverlay() {
+    let el = document.getElementById('fullBlackOut');
+    if (el) return el;
+
+    el = document.createElement('div');
+    el.id = 'fullBlackOut';
+    Object.assign(el.style, {
+      position: 'fixed',
+      inset: '0',
+      background: '#000',
+      zIndex: '999999',
+      opacity: '0',
+      pointerEvents: 'none',
+      transition: `opacity ${FADE_MS}ms ease`
+    });
+    document.body.appendChild(el);
+    return el;
+  }
+
+  let alreadyTriggered = false;
+  function goBlack() {
+    if (alreadyTriggered) return;
+    alreadyTriggered = true;
+
+    const overlay = getOverlay();
+    // force reflow so the CSS transition actually runs
+    void overlay.offsetWidth;
+    overlay.style.opacity = '1';
+    overlay.style.pointerEvents = 'auto';
+
+    if (!HOLD_BLACK) {
+      setTimeout(() => {
+        overlay.style.opacity = '0';
+        setTimeout(() => overlay.remove(), FADE_MS + 60);
+      }, FADE_MS + 900);
+    }
+  }
+
+  /* ========== FIND AUDIO ========== */
+  const audio = document.getElementById('bgm');
+  if (!audio) {
+    console.warn('[universal-blackout] #bgm audio element not found');
+    return;
+  }
+
+  /* ========== PRIMARY TRIGGER: audio ended ========== */
+  audio.addEventListener('ended', () => {
+    console.log('[universal-blackout] audio ended → black');
+    goBlack();
+  }, { once: true });
+
+  /* ========== FALLBACK: last-scene progress ========== */
+  function findSceneArray() {
+    if (typeof activeScenes !== 'undefined' && Array.isArray(activeScenes)) return activeScenes;
+    if (typeof VIGNETTES    !== 'undefined' && Array.isArray(VIGNETTES))    return VIGNETTES;
+    if (typeof SCENES       !== 'undefined' && Array.isArray(SCENES))       return SCENES;
+    return null;
+  }
+
+  function getCurrentTime() {
+    if (typeof getPlaybackTime === 'function') {
+      try { return getPlaybackTime(); } catch (_) {}
+    }
+    if (audio && isFinite(audio.currentTime)) return audio.currentTime;
+    if (typeof fallbackTime === 'number') return fallbackTime;
+    if (typeof simTime === 'number') return simTime;
+    return 0;
+  }
+
+  let watchingLast = false;
+
+  function pollLastScene() {
+    if (alreadyTriggered) return;
+
+    const scenes = findSceneArray();
+    if (!scenes || typeof currentScene !== 'number') return;
+
+    const lastIdx = scenes.length - 1;
+    if (currentScene !== lastIdx) {
+      watchingLast = false;
+      return;
+    }
+
+    // We are on the last scene
+    if (!watchingLast) {
+      watchingLast = true;
+      console.log('[universal-blackout] entered last scene – watching progress');
+    }
+
+    const sc = scenes[currentScene];
+    const next = scenes[currentScene + 1];
+    const cur = getCurrentTime();
+    const span = next ? Math.max(0.5, next.start - sc.start) : 14;
+    const p = Math.max(0, Math.min(1, (cur - (sc.start || 0)) / span));
+
+    if (p >= PROGRESS_THRESHOLD || audio.ended) {
+      console.log('[universal-blackout] last scene finished → black');
+      goBlack();
+    }
+  }
+
+  // Lightweight polling (only runs while the page is open)
+  setInterval(pollLastScene, 400);
+
+  console.log('[universal-blackout] installed – will black the whole window when the story ends');
+})();
+</script>
+</body>
+</html>

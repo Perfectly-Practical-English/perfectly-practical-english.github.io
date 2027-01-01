@@ -1,0 +1,1996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The War of the Worlds — Musical Pixel Storybook</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #120e0c;
+    color: #f0e6d8;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 100vh;
+    padding: 10px 10px 28px 10px;
+    gap: 10px;
+  }
+  .stage-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 720px;
+    aspect-ratio: 1 / 1;
+    border: 3px solid #6a3a2a;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7);
+    background: #1a0f0c;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .start-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(18, 10, 8, 0.88);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 20px;
+    text-align: center;
+    z-index: 10;
+  }
+  .start-overlay.hidden { display: none; }
+  .start-overlay h1 {
+    font-size: 22px;
+    letter-spacing: 1px;
+    color: #e07a3a;
+    text-shadow: 0 2px 0 #1a0f0c;
+  }
+  .start-overlay p {
+    font-size: 14px;
+    color: #d6c8b8;
+    max-width: 430px;
+    line-height: 1.45;
+  }
+  .start-btn {
+    background: #a33a1c;
+    border: 2px solid #e8a060;
+    color: #fff8eb;
+    font-size: 17px;
+    font-weight: 800;
+    padding: 13px 28px;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+    min-width: 220px;
+  }
+  .start-btn:hover { background: #c04a28; }
+  .caption-box {
+    width: 100%;
+    max-width: 720px;
+    background: #1c1410;
+    border: 2px solid #6a3a2a;
+    border-radius: 10px;
+    padding: 14px 15px 12px 15px;
+    font-size: 17px;
+    line-height: 1.5;
+    color: #f0e6d8;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    min-height: 3.2em;
+  }
+  #captionText {
+    min-height: 2.8em;
+    white-space: normal;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+  }
+  .scene-num { color: #e07a3a; font-weight: 800; margin-right: 6px; }
+  .lyric-highlight { color: #ffd4a0; font-weight: 700; }
+  .timer-track {
+    margin-top: 10px;
+    width: 100%;
+    height: 8px;
+    background: rgba(240, 230, 216, 0.16);
+    border-radius: 999px;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .timer-fill {
+    height: 100%;
+    width: 0%;
+    background: #e07a3a;
+    transition: width 0.06s linear;
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+    max-width: 720px;
+    width: 100%;
+  }
+  button {
+    background: #2a1c16;
+    color: #f0e6d8;
+    border: 2px solid #6a3a2a;
+    padding: 10px 6px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    min-height: 46px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.2;
+    touch-action: manipulation;
+  }
+  button:hover { background: #3a2820; border-color: #a05030; }
+  button.primary { background: #6a3020; border-color: #c07040; color: #fff6ec; }
+  button.primary:hover { background: #804030; }
+  button.active-toggle { background: #8f3a20; border-color: #e07a3a; color: #fff6eb; }
+  @media (max-width: 540px) {
+    .controls { gap: 5px; }
+    button { font-size: 12.5px; padding: 9px 4px; min-height: 44px; }
+  }
+  @media (max-width: 480px) {
+    body { padding: 6px 6px 20px 6px; }
+    .stage-wrapper { border-radius: 8px; border-width: 2px; }
+    .caption-box { font-size: 16px; line-height: 1.48; padding: 12px; border-radius: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage-wrapper">
+  <canvas id="stage" width="320" height="320"></canvas>
+  <div class="start-overlay" id="startOverlay">
+    <h1>THE WAR OF THE WORLDS</h1>
+    <p>Pixel storybook with animated vignettes synced to the soundtrack.</p>
+    <button class="start-btn" id="startBtn">▶ START MUSIC &amp; VIDEO</button>
+  </div>
+</div>
+
+<div class="caption-box" id="captionBox">
+  <div id="captionText"></div>
+  <div class="timer-track" id="timerTrack" title="Click anywhere on bar to seek"><div class="timer-fill" id="timerFill"></div></div>
+</div>
+
+<div class="controls">
+  <button id="prevBtn">◀ Prev</button>
+  <button id="restartBtn">↺ Restart</button>
+  <button id="playPauseBtn" class="primary">▶ Start</button>
+  <button id="muteBtn">🔊 Audio</button>
+  <button id="nextBtn">Next ▶</button>
+</div>
+
+<audio id="bgm" preload="auto" src="The_War_of_the_Worlds.mp3"></audio>
+
+<script>
+const AUDIO_SRC = "The_War_of_the_Worlds.mp3";
+const audio = document.getElementById("bgm");
+audio.src = AUDIO_SRC;
+
+const canvas = document.getElementById("stage");
+const ctx = canvas.getContext("2d");
+ctx.imageSmoothingEnabled = false;
+
+const W = 320, H = 320;
+
+const PAL = {
+  // Overall brown earth-tone palette
+  ink: "#120e0a",
+  charcoal: "#1e1610",
+  paper: "#e8dcc8",
+  paperDim: "#c8b898",
+  skin: "#d4a878",
+  skinShade: "#b08058",
+  skyDay: "#6a5a48",
+  skyDusk: "#4a3a30",
+  skyNight: "#1a1410",
+  skyDirty: "#2a2218",
+  grass: "#4a5a30",
+  grassDark: "#3a4828",
+  road: "#3a3228",
+  brick: "#7a4a30",
+  brickDark: "#5a3020",
+  // Silver for Martian machines + battleship only
+  steelDark: "#2a3038",
+  steelMid: "#5a6570",
+  steelLight: "#8a9aaa",
+  steelBright: "#c0cdd8",
+  brass: "#a87830",
+  brassLight: "#d4a858",
+  heatCore: "#fff0a0",
+  heatMid: "#e86820",
+  heatEdge: "#a02810",
+  // Green Martians
+  martian: "#3a7a30",
+  martianDark: "#1e4a1a",
+  martianLight: "#5a9a48",
+  martianEye: "#d8e850",
+  blood: "#7a2018",
+  greenBlood: "#8a1820", // red martian blood
+
+  smoke: "#3a322c",
+  blackDust: "#1a1612",
+  water: "#3a4848",
+  waterDeep: "#2a3438",
+  foam: "#a8b8a8",
+  wood: "#8a6a40",
+  copper: "#a05028",
+  glowRed: "#e03818",
+  bone: "#c8bca8",
+  germ: "#4a8a30",
+  brown1: "#5a4030",
+  brown2: "#3a2a1e",
+  brown3: "#7a5a40"
+};
+
+let bassEnergy = 0;
+function sampleAudioEnergy(t) {
+  if (!audio.paused && !audio.muted) {
+    bassEnergy = Math.pow(Math.abs(Math.sin(t * 0.2)), 3) * 0.85;
+  } else bassEnergy = 0;
+}
+
+function px(x, y, w, h, color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+}
+
+/* ---------- SPRITES ---------- */
+function drawPerson(x, y, role, action, t, facing = 1, variant = 0) {
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  ctx.scale(facing, 1);
+  let bob = Math.sin(t * 0.2) * 1.2, lean = 0, armA = 0;
+  if (action === "run") { bob = -Math.abs(Math.sin(t * 0.55)) * 3; lean = 2; armA = Math.sin(t * 0.55) * 5; }
+  else if (action === "write") { armA = Math.sin(t * 0.15) * 2; lean = 1; }
+  else if (action === "point") { armA = -6; lean = 1.5; }
+  else if (action === "cheer") { armA = -10; bob = Math.sin(t * 0.4) * 2; }
+  else if (action === "dig") { armA = 0; lean = 1; bob = 0; } // no body stamp — only arm/pick swings
+  else if (action === "walk") { bob = Math.abs(Math.sin(t * 0.3)) * -1.5; armA = Math.sin(t * 0.3) * 3; }
+  else if (action === "aim") { armA = -4; lean = 1; }
+  ctx.translate(lean, bob);
+  const stride = action === "run" || action === "walk" ? Math.sin(t * (action === "run" ? 0.55 : 0.3)) * 3 : 0;
+
+  // Suit/dress color variants for crowd variety
+  const suitPalette = ["#2a2a2a", "#4a4a48", "#8a8a88", "#a89070"]; // black, dark grey, light grey, tan
+  const dressPalette = ["#c02840", "#e080a0", "#40a050", "#6a8ab0", "#8a6a90"]; // red, pink, green, blue, purple
+
+  // Two clear legs always
+  if (role === "soldier") {
+    px(-5 + stride, 8, 4, 8, "#4a4030");
+    px(1 - stride, 8, 4, 8, "#4a4030");
+    px(-5 + stride, 14, 4, 4, PAL.charcoal);
+    px(1 - stride, 14, 4, 4, PAL.charcoal);
+  } else if (role === "reporter") {
+    // Legs still stride when walking/running
+    const rStride = (action === "walk" || action === "run")
+      ? Math.sin(t * (action === "run" ? 0.55 : 0.3)) * 4
+      : 0;
+    px(-5 + rStride, 4, 4, 12, "#6a6a68");
+    px(1 - rStride, 4, 4, 12, "#6a6a68");
+    px(-5 + rStride, 14, 4, 3, "#2a2a28");
+    px(1 - rStride, 14, 4, 3, "#2a2a28");
+  } else if (role === "carrie" || role === "woman") {
+    // Ankles visible under hem
+    px(-4 + stride, 12, 3, 4, PAL.skin);
+    px(1 - stride, 12, 3, 4, PAL.skin);
+    px(-4 + stride, 15, 3, 2, "#2a1a20");
+    px(1 - stride, 15, 3, 2, "#2a1a20");
+  } else {
+    const legC = suitPalette[variant % suitPalette.length];
+    px(-4 + stride, 8, 3, 8, legC);
+    px(1 - stride, 8, 3, 8, legC);
+    px(-4 + stride, 14, 3, 3, "#2a2a28");
+    px(1 - stride, 14, 3, 3, "#2a2a28");
+  }
+
+  // Torso
+  if (role === "soldier") {
+    px(-6, -8, 13, 17, "#5a6a40");
+    px(-5, -7, 11, 14, "#6a7a50");
+    px(-6, 4, 13, 3, "#3a4030");
+    px(-2, 4, 4, 2, PAL.brass);
+    px(-7, -2, 4, 5, "#4a5030");
+    px(4, -2, 4, 5, "#4a5030");
+  } else if (role === "reporter") {
+    px(-5, -8, 11, 12, "#7a7a78");
+    px(-3, -7, 7, 8, "#e8e0d0");
+    px(-1, -6, 2, 7, "#c02828");
+  } else if (role === "carrie") {
+    // Always light blue knee-length dress, ankles show
+    px(-5, -8, 11, 10, "#7a9ab8");
+    px(-4, 2, 9, 6, "#6a8aa8");
+    px(-3, 8, 7, 4, "#5a7a98");
+  } else if (role === "woman") {
+    const dc = dressPalette[variant % dressPalette.length];
+    px(-5, -8, 11, 10, dc);
+    px(-4, 2, 9, 6, dc);
+    px(-3, 8, 7, 4, dc);
+  } else {
+    const sc = suitPalette[variant % suitPalette.length];
+    px(-5, -8, 11, 16, sc);
+    px(-4, -7, 9, 13, sc);
+  }
+
+  // Head — refugees/civilians: bare head, no hair, no hat
+  px(-3, -16, 7, 8, PAL.skin);
+  px(-3, -16, 2, 7, PAL.skinShade);
+  px(-1, -13, 1, 2, PAL.ink);
+  px(2, -13, 1, 2, PAL.ink);
+
+  if (role === "reporter") {
+    px(-4, -19, 9, 4, "#1a1410"); // dark hair
+    px(-5, -17, 2, 5, "#1a1410");
+    px(4, -17, 2, 5, "#1a1410");
+  } else if (role === "soldier") {
+    px(-6, -20, 13, 4, "#4a5038");
+    px(-5, -22, 11, 3, "#5a6048");
+    px(-3, -18, 7, 2, "#3a4030");
+  } else if (role === "carrie" || role === "woman") {
+    // Like reporter hair but longer on the sides
+    const hc = role === "carrie" ? "#e8d070" : "#c8a070";
+    px(-4, -19, 9, 4, hc);
+    px(-5, -17, 2, 8, hc);
+    px(4, -17, 2, 8, hc);
+    px(-6, -12, 2, 5, hc);
+    px(5, -12, 2, 5, hc);
+  }
+  // civilian: deliberately no hair / no hat
+
+  const sleeve = role === "soldier" ? "#5a6a40" : role === "reporter" ? "#7a7a78" : (role === "carrie" || role === "woman") ? "#7a9ab8" : "#8a8a88";
+  if (role === "reporter") {
+    // Shoulders connected to torso; left arm down (slight angle); right arm holds A4 away from body naturally
+    px(-6, -6, 3, 8, sleeve);       // left upper arm from shoulder
+    px(-7, 1, 3, 6, sleeve);         // left forearm
+    px(-8, 6, 3, 3, PAL.skin);       // left hand
+    px(4, -7, 3, 5, sleeve);         // right upper arm from shoulder
+    px(6, -5, 8, 3, sleeve);         // right forearm slightly out
+    px(13, -6, 3, 3, PAL.skin);      // right hand
+    // Half-size A4 — no bottom line
+    px(15, -12, 8, 11, PAL.paper);
+    px(16, -10, 6, 1, PAL.ink);
+    px(16, -7, 5, 1, PAL.ink);
+    px(16, -4, 6, 1, PAL.ink);
+  } else if (role === "soldier" && (action === "aim" || action === "point")) {
+    // Rifles raised even slightly higher
+    px(5, -11, 3, 7, sleeve);
+    px(6, -18, 8, 3, "#3a3020");
+    px(13, -23, 8, 3, "#3a3020");
+    px(20, -28, 5, 2, PAL.steelMid);
+    const flashOn = Math.sin(t * 3.7 + x * 0.17) > 0.35;
+    if (flashOn) drawMuzzleFlash(24, -29, t, 0.4);
+  } else if (action === "point" || action === "cheer") {
+    px(-8, -4, 3, 7, sleeve);
+    px(-9, 2, 3, 3, PAL.skin);
+    px(5, -8 + armA * 0.2, 3, 8, sleeve);
+    px(5, -10 + armA * 0.2, 3, 3, PAL.skin);
+  } else if (action === "dig") {
+    // Pickaxe swing: the tool rotates in a clear arc around the hands.
+    const swing = Math.sin(t * 0.5); // -1..1, one continuous chopping cycle
+    const armY = -7 - Math.max(0, -swing) * 2;
+    const armX = 4;
+    px(-8, -4, 3, 7, sleeve);
+    px(-9, 2, 3, 3, PAL.skin);
+    px(armX, armY, 3, 8, sleeve);
+    px(armX + 1, armY + 7, 3, 3, PAL.skin);
+
+    // Simple silver T-shaped pickaxe, pivoted at the character's hands.
+    // The shaft and head rotate together instead of sliding vertically.
+    const handX = armX + 2;
+    const handY = armY + 8;
+    // Rotate farther clockwise so the pickaxe head comes down toward the ground.
+    const pickAngle = -0.05 + ((swing + 1) / 2) * 1.75;
+    ctx.save();
+    ctx.translate(handX, handY);
+    ctx.rotate(pickAngle);
+    px(-1, -19, 3, 20, "#bfc5cc");
+    px(-2, -20, 5, 2, "#e1e5e9");
+    px(-8, -21, 17, 4, "#cbd1d7");
+    px(-9, -20, 3, 3, "#edf0f3");
+    px(7, -20, 3, 3, "#edf0f3");
+    ctx.restore();
+  } else {
+    px(-8, -5 + armA * 0.3, 3, 7, sleeve);
+    px(-9, 1 + armA * 0.3, 3, 3, PAL.skin);
+    px(5, -5 - armA * 0.3, 3, 7, sleeve);
+    px(5, 1 - armA * 0.3, 3, 3, PAL.skin);
+  }
+  ctx.restore();
+}
+
+function drawOctopusAlien(cx, cy, t, opts = {}) {
+  // ONE sprite for all scenes. Only holdGun adds ~ arm; dying adds germ dots; floating bobs.
+  const { dying = false, floating = false, holdGun = false } = opts;
+  ctx.save();
+  ctx.translate(Math.round(cx), Math.round(cy));
+  if (floating) ctx.translate(0, Math.sin(t * 0.15) * 3);
+  const pulse = Math.sin(t * 0.25) * 1.2;
+  // Body
+  px(-12, -10 + pulse, 24, 20, PAL.martianDark);
+  px(-10, -8 + pulse, 20, 16, PAL.martian);
+  px(-8, -6 + pulse, 16, 10, PAL.martianLight);
+  // Eyes — fixed size, slow roll
+  const rollX = Math.sin(t * 0.07) * 2.5;
+  px(-10, -6 + pulse, 10, 10, PAL.martianEye);
+  px(2, -6 + pulse, 10, 10, PAL.martianEye);
+  px(-7 + rollX, -3 + pulse, 3, 3, PAL.ink);
+  px(5 + rollX, -3 + pulse, 3, 3, PAL.ink);
+  // Tentacles — solid green, no borders/outlines
+  for (let i = 0; i < 5; i++) {
+    const wave = Math.sin(t * 0.3 + i * 1.1) * 3;
+    const baseX = -14 + i * 5;
+    px(baseX, 8 + wave * 0.5, 4, 10, PAL.martian);
+  }
+  // ~ arm raised at angle; whole arm lower so hand end sits under the heat-ray gun
+  if (holdGun) {
+    const ax = 10, ay = 4 + pulse;
+    px(ax, ay, 4, 3, PAL.martianDark);
+    px(ax + 4, ay - 3, 4, 3, PAL.martian);
+    px(ax + 8, ay - 6, 4, 3, PAL.martianLight);
+    px(ax + 12, ay - 8, 4, 3, PAL.martian);
+    px(ax + 16, ay - 9, 4, 3, PAL.martianDark);
+  }
+  if (dying) {
+    for (let g = 0; g < 6; g++) {
+      px(-8 + g * 3, -2 + Math.sin(t * 0.4 + g) * 4, 2, 2, PAL.germ);
+    }
+  }
+  ctx.restore();
+}
+
+function drawRayGun(x, y, facing, firing, t) {
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  ctx.scale(facing, 1);
+  px(0, -2, 14, 5, PAL.steelMid);
+  px(12, -3, 6, 7, PAL.steelDark);
+  px(16, -1, 4, 3, PAL.brass);
+  px(0, -4, 4, 3, PAL.steelLight);
+  if (firing) {
+    const flick = 0.6 + bassEnergy * 0.4;
+    const grad = ctx.createLinearGradient(20, 0, 120, -10);
+    grad.addColorStop(0, `rgba(255,238,136,${flick})`);
+    grad.addColorStop(0.35, `rgba(255,106,32,${flick * 0.75})`);
+    grad.addColorStop(1, "rgba(192,32,16,0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(20, -2);
+    ctx.lineTo(130, -18);
+    ctx.lineTo(130, 12);
+    ctx.lineTo(20, 3);
+    ctx.fill();
+    // Fireball flash at the gun NOSE (not the far end)
+    drawMuzzleFlash(22, 0, t, 0.7);
+  }
+  ctx.restore();
+}
+
+function drawTripod(cx, cy, scale, t, opts = {}) {
+  const { firing = false, damaged = false, dead = false, onFire = false, beamDir = 1 } = opts;
+  ctx.save();
+  ctx.translate(Math.round(cx), Math.round(cy));
+  ctx.scale(scale, scale);
+  const sway = dead ? 0.08 : Math.sin(t * 0.06) * 0.03;
+  ctx.rotate(sway + (onFire ? Math.sin(t * 0.2) * 0.05 : 0));
+
+  // Lighter silver
+  const silver = dead ? "#8a9098" : "#b0b8c0";
+  const silverHi = dead ? "#a0a8b0" : "#d8e0e8";
+  const silverDark = dead ? "#6a7078" : "#9098a0";
+
+  // 3 legs: straight CENTER + angled left + angled right
+  const legs = [
+    { hipX: 0, footX: 0, flexPhase: 0.0 },
+    { hipX: -12, footX: -38, flexPhase: 2.1 },
+    { hipX: 12, footX: 38, flexPhase: 4.2 }
+  ];
+
+  for (let i = 0; i < 3; i++) {
+    const L = legs[i];
+    const flex = dead ? 0 : Math.sin(t * 0.12 + L.flexPhase) * 3;
+    const hipX = L.hipX, hipY = 10;
+    const footX = L.footX + flex, footY = 58;
+    const steps = 14;
+    for (let s = 0; s <= steps; s++) {
+      const f = s / steps;
+      const x = hipX + (footX - hipX) * f;
+      const y = hipY + (footY - hipY) * f;
+      const r = 4.0 - f * 0.8;
+      px(x - r, y - 1, r * 2, 5, silver);
+      px(x - r + 1, y, 2, 2, silverHi);
+    }
+  }
+
+  // Sphere = simple silver circle + one lighter highlight top-left
+  const sphereR = 22;
+  ctx.fillStyle = silver;
+  ctx.beginPath();
+  ctx.arc(0, -6, sphereR, 0, Math.PI * 2);
+  ctx.fill();
+  // Single lighter highlight at top-left
+  ctx.fillStyle = silverHi;
+  ctx.beginPath();
+  ctx.arc(-7, -14, 8, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (!dead) {
+    // Eyes same size as living tripods
+    px(-10, -12, 8, 8, PAL.martianDark);
+    px(2, -12, 8, 8, PAL.martianDark);
+    px(-8, -10, 4, 4, PAL.martianEye);
+    px(4, -10, 4, 4, PAL.martianEye);
+    // Heat-ray CANNON itself tilted downward
+    const projBaseX = beamDir > 0 ? 14 : -14;
+    // Stepped barrel going down-outward
+    if (beamDir > 0) {
+      px(projBaseX, -6, 10, 5, silverHi);
+      px(projBaseX + 8, -3, 10, 5, silver);
+      px(projBaseX + 16, 0, 10, 4, silverDark);
+    } else {
+      px(projBaseX - 10, -6, 10, 5, silverHi);
+      px(projBaseX - 18, -3, 10, 5, silver);
+      px(projBaseX - 26, 0, 10, 4, silverDark);
+    }
+    if (firing) {
+      const flick = 0.6 + bassEnergy * 0.4;
+      const x0 = beamDir > 0 ? 40 : -40;
+      const y0 = 2;
+      const x1 = beamDir > 0 ? 155 : -155;
+      const y1 = 32;
+      const beam = ctx.createLinearGradient(x0, y0, x1, y1);
+      beam.addColorStop(0, `rgba(255,240,160,${flick})`);
+      beam.addColorStop(0.3, `rgba(232,104,32,${flick * 0.8})`);
+      beam.addColorStop(0.75, `rgba(160,40,16,${flick * 0.35})`);
+      beam.addColorStop(1, "rgba(80,20,8,0)");
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0 - 3); ctx.lineTo(x1, y1 - 8); ctx.lineTo(x1, y1 + 8); ctx.lineTo(x0, y0 + 3);
+      ctx.fill();
+      // Fireball flash at the heat-ray CANNON NOSE (not the far end)
+      drawMuzzleFlash(x0, y0, t, 0.85);
+    }
+  } else {
+    // Dead eyes: white letter X on black square
+    // Left
+    px(-11, -13, 10, 10, "#000000");
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-10, -12); ctx.lineTo(-2, -4);
+    ctx.moveTo(-2, -12); ctx.lineTo(-10, -4);
+    ctx.stroke();
+    // Right
+    px(1, -13, 10, 10, "#000000");
+    ctx.beginPath();
+    ctx.moveTo(2, -12); ctx.lineTo(10, -4);
+    ctx.moveTo(10, -12); ctx.lineTo(2, -4);
+    ctx.stroke();
+  }
+
+  if (onFire) {
+    // Flames only — no steam/smoke over the tripod
+    for (let f = 0; f < 7; f++) {
+      const fx = -14 + f * 5;
+      const fy = -40 - Math.sin(t * 0.55 + f) * 12;
+      px(fx, fy, 8, 16, f % 2 ? PAL.heatMid : PAL.heatCore);
+      px(fx + 1, fy - 4, 5, 6, PAL.heatCore);
+    }
+  }
+  ctx.restore();
+}
+
+function drawExplosion(cx, cy, t, power = 1) {
+  // Multi-layer realistic explosion: core → fire → smoke ring → debris
+  const pulse = 0.7 + Math.sin(t * 1.5) * 0.3;
+  const R = 12 * power * pulse;
+  ctx.fillStyle = "rgba(40,32,24,0.45)";
+  ctx.beginPath(); ctx.arc(cx, cy, R * 2.2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "rgba(180,60,20,0.55)";
+  ctx.beginPath(); ctx.arc(cx, cy, R * 1.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "rgba(232,120,30,0.75)";
+  ctx.beginPath(); ctx.arc(cx, cy, R * 1.0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "rgba(255,240,180,0.9)";
+  ctx.beginPath(); ctx.arc(cx, cy, R * 0.45, 0, Math.PI * 2); ctx.fill();
+  for (let i = 0; i < 6; i++) {
+    const a = t * 0.3 + i * 1.1;
+    const d = R * (1.2 + (i % 3) * 0.4);
+    px(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.7, 3, 3, i % 2 ? PAL.brown1 : PAL.charcoal);
+  }
+}
+
+// Same fireball style as scene 5 blast — use for ALL gun/cannon/heat-ray muzzles
+function drawMuzzleFlash(cx, cy, t, power = 0.55) {
+  const pulse = 0.75 + Math.sin(t * 2.2) * 0.25;
+  const R = 10 * power * pulse;
+  ctx.fillStyle = "rgba(180,60,20,0.5)";
+  ctx.beginPath(); ctx.arc(cx, cy, R * 1.6, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "rgba(232,120,30,0.8)";
+  ctx.beginPath(); ctx.arc(cx, cy, R * 1.05, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "rgba(255,240,180,0.95)";
+  ctx.beginPath(); ctx.arc(cx, cy, R * 0.5, 0, Math.PI * 2); ctx.fill();
+  // Bright core spark
+  ctx.fillStyle = "rgba(255,255,220,0.9)";
+  ctx.beginPath(); ctx.arc(cx - 1, cy - 1, R * 0.22, 0, Math.PI * 2); ctx.fill();
+}
+
+function drawRocket(cx, cy, t, landed = true, tilt = 0, blackEye = false) {
+  // Cylinder craft with porthole + rivets
+  ctx.save();
+  ctx.translate(Math.round(cx), Math.round(cy));
+  if (tilt) ctx.rotate(tilt);
+  px(-18, -36, 36, 52, PAL.steelMid);
+  px(-16, -34, 32, 48, PAL.steelDark);
+  px(-14, -40, 28, 8, PAL.steelMid);
+  px(-12, -42, 24, 6, PAL.steelLight);
+  px(-14, 14, 28, 6, PAL.steelMid);
+  for (let ry = -30; ry <= 10; ry += 8) {
+    for (let rx = -12; rx <= 12; rx += 8) {
+      px(rx, ry, 2, 2, PAL.steelLight);
+    }
+  }
+  px(-18, -20, 36, 3, PAL.steelLight);
+  px(-18, 0, 36, 3, PAL.steelLight);
+  // Porthole
+  px(-10, -18, 20, 20, PAL.steelLight);
+  px(-8, -16, 16, 16, PAL.ink);
+  if (blackEye) {
+    // Solid black eye — no yellow
+    px(-4, -12, 8, 8, "#0a0a0a");
+  } else {
+    const roll = Math.sin(t * 0.08) * 3;
+    px(-4 + roll, -12, 8, 8, PAL.martianEye);
+    px(-2 + roll, -10, 3, 3, PAL.ink);
+  }
+  // Rising + fading vertical tilde-smoke (multiple puffs drifting up)
+  for (let i = 0; i < 4; i++) {
+    const rise = ((t * 0.35 + i * 18) % 70);
+    const fade = Math.max(0, 0.55 * (1 - rise / 70));
+    ctx.globalAlpha = fade;
+    ctx.strokeStyle = PAL.foam;
+    ctx.lineWidth = 2.2;
+    const ox = Math.sin(t * 0.15 + i) * 3;
+    const oy = -42 - rise;
+    ctx.beginPath();
+    ctx.moveTo(ox, oy);
+    ctx.quadraticCurveTo(ox + 6, oy - 8, ox, oy - 16);
+    ctx.quadraticCurveTo(ox - 6, oy - 24, ox, oy - 30);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+function drawBattleship(cx, cy, t, firing = false) {
+  // Level deck across entire hull; vertical stern; slanted bow only at waterline
+  ctx.save();
+  ctx.translate(Math.round(cx), Math.round(cy));
+  ctx.translate(0, Math.sin(t * 0.12) * 1.5);
+
+  // Hull: longer top deck, bow slanted INWARD from the front (no junk at waterline)
+  // Top deck (longest)
+  px(-58, -2, 118, 12, PAL.steelDark);
+  px(-56, 0, 114, 8, "#5a6570");
+  px(-58, -2, 118, 2, PAL.steelLight);
+  // Vertical stern
+  px(-58, -2, 4, 12, PAL.steelMid);
+  // Bottom shorter — ends before the bow tip so the front edge reads as a slant
+  px(-52, 10, 100, 3, PAL.steelDark);
+  // Bow face: single clean diagonal step from top deck down to bottom (inward)
+  // NO extra pixels sticking out at wave level
+  px(54, 0, 6, 4, "#5a6570");
+  px(50, 4, 6, 4, "#5a6570");
+  px(46, 8, 6, 3, PAL.steelDark);
+
+  // Superstructure
+  px(-20, -14, 40, 14, PAL.steelDark);
+  px(-18, -12, 36, 10, PAL.steelMid);
+  px(-10, -24, 24, 12, PAL.steelDark);
+  px(-8, -22, 20, 8, PAL.steelMid);
+
+  // Smokestacks
+  px(-10, -40, 7, 18, "#5a6570");
+  px(-9, -38, 5, 14, "#7a8a98");
+  px(5, -40, 7, 18, "#5a6570");
+  px(6, -38, 5, 14, "#7a8a98");
+  for (let i = 0; i < 3; i++) {
+    const sy = -48 - ((t * 0.4 + i * 8) % 20);
+    ctx.globalAlpha = 0.45;
+    px(-8, sy, 3, 3, PAL.foam); px(-6, sy - 3, 3, 3, PAL.foam); px(-8, sy - 6, 3, 3, PAL.foam);
+    px(7, sy - 2, 3, 3, PAL.foam); px(9, sy - 5, 3, 3, PAL.foam); px(7, sy - 8, 3, 3, PAL.foam);
+    ctx.globalAlpha = 1;
+  }
+
+  // Gun tilted UP slightly (noticeable, not extreme) — continuous line
+  px(22, -10, 16, 7, PAL.steelDark);
+  px(24, -9, 12, 5, PAL.steelMid);
+  px(36, -12, 10, 3, PAL.steelLight);
+  px(45, -14, 10, 3, PAL.steelLight);
+  px(54, -16, 8, 3, PAL.steelBright);
+
+  // Portholes
+  for (let i = -45; i < 40; i += 12) {
+    px(i, 5, 3, 3, PAL.ink);
+  }
+
+  if (firing) {
+    // Intermittent muzzle flash on/off like rifle flashes
+    const flashOn = Math.sin(t * 4.2) > 0.2;
+    const muzzleX = 62, muzzleY = -16;
+    if (flashOn) {
+      drawMuzzleFlash(muzzleX, muzzleY, t, 0.75);
+      for (let d = 0; d < 6; d++) {
+        const prog = ((t * 0.15 + d * 0.18) % 1);
+        const dx = muzzleX + prog * 90;
+        const dy = muzzleY - prog * 22;
+        px(dx, dy, 3, 3, prog < 0.3 ? PAL.heatCore : PAL.heatMid);
+      }
+    }
+  }
+  ctx.restore();
+}
+
+function drawBuilding(x, y, w, h, ruined = false) {
+  px(x, y - h, w, h, PAL.brick);
+  px(x + 2, y - h + 2, w - 4, h - 4, PAL.brickDark);
+  for (let wy = y - h + 8; wy < y - 8; wy += 12) {
+    for (let wx = x + 6; wx < x + w - 6; wx += 10) {
+      px(wx, wy, 5, 6, ruined ? PAL.ink : PAL.skyDusk);
+    }
+  }
+  if (ruined) {
+    px(x, y - h - 4, 8, 6, PAL.brickDark);
+    px(x + w - 10, y - h - 6, 10, 8, PAL.brick);
+  }
+}
+
+function drawVictorianBuilding(x, baseY, w, h, ruined = false, chimSide = 1) {
+  // Earth-tone Victorian brick — peaked roof, chimney left OR right
+  const body = ruined ? "#6a4a30" : "#8a5a38";
+  px(x, baseY - h, w, h, body);
+  const roofH = Math.max(10, Math.floor(w * 0.4));
+  for (let i = 0; i < roofH; i++) {
+    const inset = Math.floor((roofH - 1 - i) * (w / 2) / roofH);
+    px(x + inset, baseY - h - roofH + i, w - inset * 2, 2, "#5a3a28");
+  }
+  // Alternate chimney side
+  const chimX = chimSide > 0 ? x + w - 14 : x + 6;
+  const chimBase = baseY - h - Math.floor(roofH * 0.35);
+  px(chimX, chimBase - 16, 7, 16 + Math.floor(roofH * 0.35), "#4a3020");
+  px(chimX - 1, chimBase - 18, 9, 3, "#3a2010");
+  for (let wy = baseY - h + 14; wy < baseY - 10; wy += 18) {
+    for (let wx = x + 6; wx < x + w - 8; wx += 14) {
+      px(wx, wy, 7, 11, ruined ? PAL.ink : "#2a2018");
+    }
+  }
+}
+
+function drawCitySkyline(baseY, ruined = false, t = 0) {
+  // Alternate chimney sides left/right
+  drawVictorianBuilding(0, baseY, 32, 90, ruined, 1);
+  drawVictorianBuilding(34, baseY, 24, 70, ruined, -1);
+  drawVictorianBuilding(60, baseY, 40, 120, ruined, 1);
+  drawVictorianBuilding(104, baseY, 22, 60, ruined, -1);
+  drawVictorianBuilding(130, baseY, 36, 100, ruined, 1);
+  drawVictorianBuilding(170, baseY, 28, 80, ruined, -1);
+  drawVictorianBuilding(202, baseY, 42, 130, ruined, 1);
+  drawVictorianBuilding(248, baseY, 26, 75, ruined, -1);
+  drawVictorianBuilding(278, baseY, 42, 110, ruined, 1);
+  // No smoke from buildings
+}
+
+const BASE_Y = 230; // single baseline for every scene
+
+function drawNightSky(t) {
+  // Traditional night sky — dark blue-black with sparsely scattered stars
+  px(0, 0, W, H, "#0c1020");
+  // Pre-scattered star positions (hand-picked irregular, not modular bands)
+  const stars = [
+    [12,18],[45,7],[78,32],[103,14],[140,28],[175,9],[210,41],[248,16],[285,33],[305,8],
+    [22,55],[60,72],[95,48],[128,65],[162,52],[198,78],[235,58],[270,70],[300,45],
+    [8,95],[38,110],[72,88],[110,105],[148,92],[185,118],[220,98],[255,112],[290,85],
+    [18,140],[55,155],[90,132],[125,148],[160,138],[195,160],[230,145],[265,158],[295,130],
+    [30,175],[68,188],[105,170],[142,185],[178,172],[215,190],[250,178],[280,195],[310,168],
+    [50,25],[130,40],[200,20],[280,50],[15,80],[170,95],[310,100],[40,125],[190,135]
+  ];
+  for (let i = 0; i < stars.length; i++) {
+    const [sx, sy] = stars[i];
+    const bright = i % 6 === 0;
+    px(sx, sy, bright ? 2 : 1, bright ? 2 : 1, bright ? "#ffffff" : "#a8b0c0");
+  }
+}
+
+function drawSky(mode, t) {
+  drawNightSky(t);
+  if (mode === "mars") {
+    // Red version of scene-9 rubble ground
+    px(0, BASE_Y, W, H - BASE_Y, "#8a4030");
+    for (let i = 0; i < 14; i++) {
+      px((i * 25) % W, BASE_Y + (i % 4) * 6, 10 + (i % 3) * 4, 4, i % 2 ? "#a05038" : "#6a3020");
+    }
+    px(0, BASE_Y, W, 3, "#5a2818");
+  }
+}
+
+function drawGround(y, style = "park") {
+  // Honor the requested ground line (city scenes pass BASE_Y - 50)
+  const gy = (typeof y === "number" && isFinite(y)) ? y : BASE_Y;
+  if (style === "park") {
+    px(0, gy, W, H - gy, "#3a4a30");
+    px(0, gy, W, 3, "#2a3a22");
+  } else if (style === "road") {
+    px(0, gy, W, H - gy, "#c8b090");
+    px(0, gy, W, 3, "#b8a080");
+  } else if (style === "rubble") {
+    // Green-themed rubble under buildings / city
+    px(0, gy, W, H - gy, "#3a4a30");
+    for (let i = 0; i < 14; i++) px((i * 25) % W, gy + (i % 4) * 6, 10 + (i % 3) * 4, 4, i % 2 ? "#4a5a38" : "#2a3a22");
+    px(0, gy, W, 3, "#2a3a22");
+  } else if (style === "dustroad") {
+    px(0, gy, W, H - gy, "#6a6a68");
+    px(0, gy, W, 3, "#5a5a58");
+  } else if (style === "sea") {
+    px(0, gy + 18, W, H - gy - 18, PAL.waterDeep);
+    px(0, gy, W, 22, PAL.water);
+    px(0, gy, W, 3, "#4a7088");
+    const tt = performance.now() * 0.002;
+    ctx.strokeStyle = PAL.foam;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    for (let wx = -8; wx <= W + 8; wx += 6) {
+      const phase = tt * 0.9 + wx * 0.12;
+      const wy = gy + 2 + Math.sin(phase) * 2.4;
+      if (wx === -8) ctx.moveTo(wx, wy);
+      else ctx.lineTo(wx, wy);
+    }
+    ctx.stroke();
+  }
+}
+
+// Vertical (90° rotated) tilde whitecap used as translucent fading smoke
+function drawTildeSmoke(cx, cy, t, scale = 1) {
+  const fade = 0.25 + 0.35 * (0.5 + 0.5 * Math.sin(t * 0.22));
+  ctx.save();
+  ctx.translate(Math.round(cx), Math.round(cy));
+  ctx.globalAlpha = fade;
+  ctx.strokeStyle = PAL.foam;
+  ctx.lineWidth = 2.4 * scale;
+  // Vertical ~ (rotated whitecap)
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(6 * scale, -8 * scale, 0 * scale, -16 * scale);
+  ctx.quadraticCurveTo(-6 * scale, -24 * scale, 0 * scale, -32 * scale);
+  ctx.quadraticCurveTo(5 * scale, -40 * scale, 0 * scale, -48 * scale);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawSmokePlume(x, y, t, h = 40) {
+  // Same style as battleship stack smoke — translucent ~ clusters
+  for (let i = 0; i < 4; i++) {
+    const sy = y - ((t * 0.4 + i * 8) % h);
+    const sx = x + Math.sin(t * 0.12 + i) * 3;
+    ctx.globalAlpha = 0.45;
+    px(sx, sy, 3, 3, PAL.foam);
+    px(sx + 2, sy - 3, 3, 3, PAL.foam);
+    px(sx, sy - 6, 3, 3, PAL.foam);
+    px(sx + 2, sy - 2, 3, 3, PAL.foam);
+    px(sx, sy - 5, 3, 3, PAL.foam);
+    px(sx, sy - 8, 3, 3, PAL.foam);
+    ctx.globalAlpha = 1;
+  }
+}
+
+// Newspaper always in reporter's RIGHT hand → appears to the LEFT of the sprite
+function drawReporterPaper(rx, py) {
+  // No-op: paper is drawn inside drawPerson so it flips with the sprite
+}
+
+function drawHumanFighter(cx, cy, t, scale = 1, firing = false, faceLeft = false) {
+  // Detailed tank: rivets, 5 wheels, white-knobbed belt treads, centered star
+  ctx.save();
+  ctx.translate(Math.round(cx), Math.round(cy));
+  if (faceLeft) ctx.scale(-scale, scale);
+  else ctx.scale(scale, scale);
+  const green = "#3a6a40", greenHi = "#5a8a50", greenDark = "#2a4a30";
+  // Hull
+  px(-30, -12, 60, 22, greenDark);
+  px(-28, -10, 56, 18, green);
+  px(-26, -8, 52, 14, greenHi);
+  // Rivets across hull
+  for (let i = 0; i < 7; i++) {
+    px(-22 + i * 8, -6, 2, 2, PAL.steelLight);
+    px(-22 + i * 8, 2, 2, 2, PAL.steelLight);
+  }
+  // Centered white star
+  ctx.fillStyle = "#f0f0f0";
+  ctx.beginPath();
+  const sx = 0, sy = -2;
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + i * Math.PI * 2 / 5;
+    const x = sx + Math.cos(a) * 8;
+    const y = sy + Math.sin(a) * 8;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    const a2 = a + Math.PI / 5;
+    ctx.lineTo(sx + Math.cos(a2) * 3, sy + Math.sin(a2) * 3);
+  }
+  ctx.closePath();
+  ctx.fill();
+  // Turret with rivets
+  px(-12, -22, 24, 12, greenDark);
+  px(-10, -20, 20, 9, green);
+  px(-6, -18, 2, 2, PAL.steelLight);
+  px(4, -18, 2, 2, PAL.steelLight);
+  // Barrel tilted up
+  px(8, -20, 12, 4, greenHi);
+  px(18, -24, 12, 4, greenHi);
+  px(28, -28, 10, 4, PAL.steelLight);
+  // Continuous silver tread belt all the way around
+  // Outer silver loop
+  px(-34, 6, 68, 14, "#c8ccd0");
+  px(-32, 8, 64, 10, "#a8acb0");
+  // Dark track bed (center channel)
+  px(-30, 10, 60, 6, "#2a2a28");
+  // Top run of knobs
+  for (let i = 0; i < 11; i++) px(-28 + i * 6, 7, 3, 3, "#e8e8e8");
+  // Bottom run of knobs
+  for (let i = 0; i < 11; i++) px(-28 + i * 6, 15, 3, 3, "#e8e8e8");
+  // Rounded ends (front/back of belt)
+  px(-34, 8, 4, 10, "#c8ccd0");
+  px(30, 8, 4, 10, "#c8ccd0");
+  px(-35, 10, 3, 6, "#d0d4d8");
+  px(32, 10, 3, 6, "#d0d4d8");
+  // 5 dark grey wheels inside the belt
+  for (let i = 0; i < 5; i++) {
+    const wx = -24 + i * 12;
+    px(wx, 8, 9, 9, "#3a3a38");
+    px(wx + 2, 10, 5, 5, "#2a2a28");
+  }
+  if (firing) {
+    const flashOn = Math.sin(t * 4.0) > 0.15;
+    if (flashOn) {
+      drawMuzzleFlash(38, -28, t, 0.65);
+      for (let d = 0; d < 5; d++) {
+        const prog = ((t * 0.18 + d * 0.2) % 1);
+        px(38 + prog * 50, -28 - prog * 14, 3, 3, prog < 0.3 ? PAL.heatCore : PAL.heatMid);
+      }
+    }
+  }
+  ctx.restore();
+}
+
+function drawUndergroundStrip(topY, t) {
+  // Tunnel visible beneath the street
+  px(0, topY, W, H - topY, "#1a1410");
+  // Rock walls
+  px(0, topY, 12, H - topY, PAL.brown2);
+  px(W - 12, topY, 12, H - topY, PAL.brown2);
+  // Floor levels
+  px(12, topY + 30, W - 24, 2, PAL.brown1);
+  px(12, topY + 60, W - 24, 2, PAL.brown1);
+  // Timber supports
+  for (let i = 0; i < 5; i++) {
+    px(30 + i * 60, topY + 2, 5, H - topY - 4, PAL.wood);
+  }
+  // Lanterns
+  for (let i = 0; i < 4; i++) {
+    px(50 + i * 70, topY + 8, 5, 6, PAL.brass);
+    px(51 + i * 70, topY + 10, 3, 3, PAL.heatCore);
+  }
+  // People working / moving
+  drawPerson(40, topY + 50, "soldier", "dig", t, 1);
+  drawPerson(100, topY + 52, "civilian", "walk", t + 2, 1, 1);
+  drawPerson(160, topY + 48, "soldier", "dig", t + 4, 1);
+  drawPerson(220, topY + 55, "civilian", "walk", t + 6, -1, 2);
+  drawPerson(280, topY + 50, "soldier", "dig", t + 8, -1);
+  // Machinery / computers
+  px(60, topY + 35, 18, 12, PAL.steelDark);
+  px(62, topY + 37, 6, 4, "#40c060"); // screen
+  px(70, topY + 37, 6, 4, "#40a0c0");
+  px(140, topY + 32, 22, 14, PAL.steelMid);
+  px(142, topY + 34, 8, 5, "#30b050");
+  px(152, topY + 34, 8, 5, "#2080b0");
+  px(200, topY + 36, 16, 10, PAL.steelDark);
+  px(202, topY + 38, 5, 4, "#50d060");
+  // Sparks from work
+  px(105, topY + 40 + Math.sin(t * 0.5) * 2, 2, 2, PAL.heatCore);
+  px(165, topY + 38, 2, 2, PAL.heatMid);
+}
+
+function drawSkeleton(x, y) {
+  // Lying down on the road (horizontal body)
+  px(x, y, 6, 5, PAL.bone); // skull
+  px(x + 1, y + 1, 1, 1, PAL.ink);
+  px(x + 4, y + 1, 1, 1, PAL.ink);
+  px(x + 6, y + 1, 16, 2, PAL.bone); // spine horizontal
+  px(x + 8, y - 3, 2, 10, PAL.bone); // rib/arm up
+  px(x + 14, y - 2, 2, 8, PAL.bone);
+  px(x + 22, y + 1, 6, 2, PAL.bone); // legs extended
+  px(x + 22, y + 3, 5, 2, PAL.bone);
+}
+
+function drawGermSpore(x, y, s = 1) {
+  // Green covid-like spore / landmine blob with spikes
+  const r = 4 * s;
+  ctx.fillStyle = PAL.germ;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = PAL.martianLight;
+  ctx.beginPath(); ctx.arc(x - 1, y - 1, r * 0.5, 0, Math.PI * 2); ctx.fill();
+  // Spike nubs
+  px(x - r - 2, y - 1, 3, 2, PAL.germ);
+  px(x + r, y - 1, 3, 2, PAL.germ);
+  px(x - 1, y - r - 2, 2, 3, PAL.germ);
+  px(x - 1, y + r, 2, 3, PAL.germ);
+  px(x - r, y - r, 2, 2, PAL.martianDark);
+  px(x + r - 1, y + r - 1, 2, 2, PAL.martianDark);
+}
+
+function drawBird(x, y, t) {
+  // Larger, slower, more birdlike silhouette
+  const flap = Math.sin(t * 0.12) * 6;
+  // Body
+  px(x - 2, y, 10, 4, PAL.ink);
+  px(x, y - 1, 6, 3, "#2a2018");
+  // Head + beak
+  px(x + 7, y - 1, 4, 3, PAL.ink);
+  px(x + 10, y, 3, 2, "#1a1410");
+  // Wings — wider, V-shape
+  px(x - 10, y + flap * 0.5, 10, 2, PAL.ink);
+  px(x - 12, y + 1 + flap * 0.5, 6, 2, "#1a1410");
+  px(x + 4, y - flap * 0.5, 10, 2, PAL.ink);
+  px(x + 8, y - 1 - flap * 0.5, 6, 2, "#1a1410");
+  // Tail
+  px(x - 5, y + 2, 4, 2, "#1a1410");
+}
+
+function drawTank(x, y) {
+  px(x, y, 28, 12, PAL.steelDark);
+  px(x + 2, y + 2, 24, 8, PAL.steelMid);
+  px(x + 20, y - 2, 14, 4, PAL.steelLight); // barrel
+  px(x + 2, y + 10, 8, 4, PAL.ink);
+  px(x + 16, y + 10, 8, 4, PAL.ink);
+}
+
+function drawJet(x, y, t, faceRight = true) {
+  // faceRight true: nose on right, exhaust on left; false: reversed
+  if (faceRight) {
+    px(x, y, 20, 6, PAL.steelMid);
+    px(x + 16, y + 1, 8, 4, PAL.steelLight); // nose
+    px(x + 4, y - 2, 10, 3, PAL.steelDark);
+    px(x - 2, y + 2, 4, 2, PAL.heatMid); // exhaust left
+  } else {
+    px(x, y, 20, 6, PAL.steelMid);
+    px(x - 4, y + 1, 8, 4, PAL.steelLight); // nose left
+    px(x + 6, y - 2, 10, 3, PAL.steelDark);
+    px(x + 18, y + 2, 4, 2, PAL.heatMid); // exhaust right
+  }
+}
+
+/* ---------- VIGNETTES ---------- */
+const VIGNETTES = [
+  // 0  0:00  Title — black starry sky, natural Earth below title
+  (t, p) => {
+    drawSky("mars", t);
+    // Title
+    px(26, 18, 268, 28, "rgba(14,10,8,0.9)");
+    ctx.strokeStyle = PAL.heatMid; ctx.lineWidth = 2;
+    ctx.strokeRect(27, 19, 266, 26);
+    ctx.fillStyle = PAL.heatMid; ctx.font = "bold 13px monospace";
+    ctx.textAlign = "center";
+    ctx.fillText("THE WAR OF THE WORLDS", W / 2, 37);
+    ctx.textAlign = "left";
+    // Natural-looking Earth (oceans + continents + cloud hint)
+    ctx.fillStyle = "#2a5a9a";
+    ctx.beginPath(); ctx.arc(250, 95, 26, 0, Math.PI * 2); ctx.fill();
+    // Continents
+    ctx.fillStyle = "#3a7a40";
+    ctx.beginPath(); ctx.arc(242, 88, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(258, 100, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(248, 105, 5, 0, Math.PI * 2); ctx.fill();
+    // Polar ice — a little lower
+    ctx.fillStyle = "#d0d8e0";
+    ctx.beginPath(); ctx.arc(250, 82, 5, 0, Math.PI * 2); ctx.fill();
+    // Soft cloud
+    ctx.fillStyle = "rgba(220,230,240,0.35)";
+    ctx.beginPath(); ctx.arc(255, 92, 7, 0, Math.PI * 2); ctx.fill();
+    // Aliens on baseline
+    drawOctopusAlien(80, BASE_Y - 18, t, {});
+    drawOctopusAlien(160, BASE_Y - 18, t + 5, {});
+    drawOctopusAlien(240, BASE_Y - 18, t + 10, {});
+  },
+
+  // 1  0:12  Cylinder tilted opposite, one large fading ~ smoke
+  (t, p) => {
+    drawSky("dusk", t);
+    drawGround(BASE_Y, "park");
+    drawRocket(100, BASE_Y - 20, t, true, 0.18, false);
+  },
+
+  // 2  0:19  Hatch — cylinder/smoke fade out at end
+  (t, p) => {
+    drawSky("dusk", t);
+    drawGround(BASE_Y, "park");
+    const fade = Math.max(0, 1 - Math.max(0, p - 0.55) / 0.45);
+    ctx.globalAlpha = fade;
+    drawRocket(100, BASE_Y - 20, t, true, 0.18, true);
+    ctx.globalAlpha = 1;
+    const crawlX = 100 + Math.min(1, p * 1.5) * 60;
+    drawOctopusAlien(Math.min(160, crawlX), BASE_Y - 18, t, {});
+  },
+
+  // 3  0:22  Martian center — NO cylinder/smoke; humans enter from right
+  (t, p) => {
+    drawSky("dusk", t);
+    drawGround(BASE_Y, "park");
+    // Cylinder and smoke already gone — do not redraw
+    drawOctopusAlien(160, BASE_Y - 18, t, {});
+    const py = BASE_Y - 16;
+    const enter = Math.min(1, p * 1.4);
+    drawPerson(340 - enter * 100, py, "civilian", "walk", t, -1, 0);
+    drawPerson(360 - enter * 100, py, "civilian", "walk", t + 2, -1, 2);
+    drawPerson(380 - enter * 100, py, "woman", "walk", t + 1, -1, 1);
+    drawPerson(400 - enter * 100, py, "civilian", "walk", t + 4, -1, 3);
+  },
+
+  // 4  0:27  Alien same pos; people farther right, heat ray — NO second fireball
+  (t, p) => {
+    drawSky("dusk", t);
+    drawGround(BASE_Y, "park");
+    drawOctopusAlien(160, BASE_Y - 18, t, { holdGun: true });
+    // Gun sits above the lower ~ arm hand end
+    drawRayGun(160 + 28, BASE_Y - 26, 1, true, t);
+    const py = BASE_Y - 16;
+    drawPerson(230 + p * 20, py, "civilian", "stand", t, 1, 0);
+    drawPerson(255 + p * 25, py, "civilian", "stand", t + 2, 1, 2);
+    drawPerson(280 + p * 22, py, "woman", "stand", t + 1, 1, 1);
+    drawPerson(300 + p * 28, py, "civilian", "stand", t + 4, 1, 3);
+    drawPerson(320 + p * 20, py, "civilian", "stand", t + 6, 1, 1);
+    // Second fireball removed — only muzzle flash on the ray gun
+  },
+
+  // 5  0:35  Same alien; people run away from farther start
+  (t, p) => {
+    drawSky("dusk", t);
+    drawGround(BASE_Y, "park");
+    drawOctopusAlien(160, BASE_Y - 18, t, { holdGun: true });
+    drawRayGun(160 + 28, BASE_Y - 26, 1, true, t);
+    const py = BASE_Y - 16;
+    drawPerson(240 + p * 100, py, "civilian", "run", t, 1, 0);
+    drawPerson(265 + p * 100, py, "civilian", "run", t + 2, 1, 2);
+    drawPerson(290 + p * 100, py, "woman", "run", t + 1, 1, 1);
+    drawPerson(315 + p * 100, py, "civilian", "run", t + 4, 1, 3);
+    drawPerson(340 + p * 100, py, "civilian", "run", t + 6, 1, 1);
+  },
+
+  // 6  0:38  Same alien; people continue exiting
+  (t, p) => {
+    drawSky("dusk", t);
+    drawGround(BASE_Y, "park");
+    drawOctopusAlien(160, BASE_Y - 18, t, { holdGun: true });
+    drawRayGun(160 + 28, BASE_Y - 26, 1, false, t);
+    const py = BASE_Y - 16;
+    drawPerson(340 + p * 80, py, "civilian", "run", t, 1, 0);
+    drawPerson(365 + p * 80, py, "civilian", "run", t + 2, 1, 2);
+    drawPerson(390 + p * 80, py, "woman", "run", t + 1, 1, 1);
+    drawPerson(415 + p * 80, py, "civilian", "run", t + 4, 1, 3);
+  },
+
+  // 7  0:42  Reporter walks in, then stops before getting too close to the Martian
+  (t, p) => {
+    drawSky("dusk", t);
+    drawGround(BASE_Y, "park");
+    drawOctopusAlien(160, BASE_Y - 18, t + 3, {});
+    const py = BASE_Y - 16;
+    // Walk from right, stop around x=250 (well clear of martian at 160)
+    const stopX = 250;
+    const startX = 340;
+    const rx = startX - Math.min(1, p * 1.4) * (startX - stopX);
+    const action = rx <= stopX + 2 ? "stand" : "walk";
+    drawPerson(rx, py, "reporter", action, t, -1);
+  },
+
+  // 8  1:03  Soldiers FIGHTING (aiming), not running — same positions into next scene
+  (t, p) => {
+    drawSky("dirty", t);
+    drawCitySkyline(BASE_Y, true, t);
+    drawGround(BASE_Y, "rubble");
+    drawTripod(55, BASE_Y - 58, 0.9, t, { firing: true, beamDir: 1 });
+    drawTripod(120, BASE_Y - 58, 1.0, t + 4, { firing: true, beamDir: 1 });
+    const py = BASE_Y - 16;
+    // Fixed fighting positions on the right
+    drawPerson(190, py, "soldier", "aim", t, -1);
+    drawPerson(215, py, "soldier", "aim", t + 2, -1);
+    drawPerson(240, py, "soldier", "aim", t + 4, -1);
+    drawPerson(265, py, "soldier", "aim", t + 6, -1);
+    drawPerson(290, py, "soldier", "aim", t + 1, -1);
+  },
+
+  // 9  1:13  Troops run — heat rays STOP firing
+  (t, p) => {
+    drawSky("dirty", t);
+    drawCitySkyline(BASE_Y, true, t);
+    drawGround(BASE_Y, "rubble");
+    drawTripod(55, BASE_Y - 58, 0.9, t, { firing: false, beamDir: 1 });
+    drawTripod(120, BASE_Y - 58, 1.0, t + 4, { firing: false });
+    const py = BASE_Y - 16;
+    drawPerson(190 + p * 80, py, "soldier", "run", t, 1);
+    drawPerson(215 + p * 80, py, "soldier", "run", t + 2, 1);
+    drawPerson(240 + p * 80, py, "soldier", "run", t + 4, 1);
+    drawPerson(265 + p * 80, py, "soldier", "run", t + 6, 1);
+    drawPerson(290 + p * 80, py, "soldier", "run", t + 1, 1);
+  },
+
+  // 10  1:20  What about Carrie?
+  (t, p) => {
+    drawSky("dusk", t);
+    drawGround(BASE_Y, "rubble"); // green-themed ground
+    drawPerson(110, BASE_Y - 16, "reporter", "point", t, 1);
+    drawReporterPaper(110, BASE_Y - 16);
+    px(175, 90, 60, 50, "rgba(240,230,216,0.18)");
+    px(170, 130, 10, 10, "rgba(240,230,216,0.12)");
+    drawPerson(200, 120, "carrie", "stand", t, -1);
+  },
+
+  // 11  Refugees toward the sea — whitecaps at the water's edge
+  (t, p) => {
+    drawSky("dusk", t);
+    // Tan shore
+    px(0, BASE_Y - 10, W, 30, "#c8b090");
+    // Water below shore
+    px(0, BASE_Y + 20, W, H - BASE_Y - 20, PAL.water);
+    px(0, BASE_Y + 20, W, H - BASE_Y - 20, PAL.waterDeep);
+    px(0, BASE_Y + 20, W, 14, PAL.water);
+    // Whitecaps only at the water's edge (shore/water line)
+    const edgeY = BASE_Y + 20;
+    const tt = performance.now() * 0.002;
+    ctx.strokeStyle = PAL.foam;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    for (let wx = -8; wx <= W + 8; wx += 6) {
+      const phase = tt * 0.9 + wx * 0.12;
+      const wy = edgeY + 2 + Math.sin(phase) * 2.4;
+      if (wx === -8) ctx.moveTo(wx, wy);
+      else ctx.lineTo(wx, wy);
+    }
+    ctx.stroke();
+    const crowd = [];
+    for (let i = 0; i < 55; i++) {
+      const col = i % 11;
+      const row = Math.floor(i / 11);
+      const x = 8 + col * 29 + ((i * 7) % 9) + Math.sin(t * 0.06 + i) * 2 - p * 12;
+      const y = BASE_Y - 48 + row * 9 + ((i * 3) % 6);
+      crowd.push({ x, y, i, isWoman: i % 4 === 1 });
+    }
+    crowd.sort((a, b) => a.y - b.y);
+    for (const c of crowd) {
+      if (c.isWoman) drawPerson(c.x, c.y, "woman", "walk", t + c.i * 0.5, 1, c.i % 5);
+      else drawPerson(c.x, c.y, "civilian", "walk", t + c.i * 0.5, 1, c.i % 4);
+    }
+  },
+
+  // 12  Thunder Child — reporter moved down 30px
+  (t, p) => {
+    drawSky("dusk", t);
+    drawGround(BASE_Y, "sea");
+    drawBattleship(180, BASE_Y - 13, t, false);
+    drawPerson(155, BASE_Y - 27, "carrie", "stand", t, 1);
+    drawPerson(50, BASE_Y + 14, "reporter", "point", t, 1);
+  },
+
+  // 13  1:43  Ship +5 higher; tripod aims at ship
+  (t, p) => {
+    drawSky("dirty", t);
+    drawGround(BASE_Y, "sea");
+    drawTripod(240, BASE_Y - 58, 1.1, t, { firing: true, beamDir: -1 });
+    drawBattleship(90, BASE_Y - 13, t, true);
+  },
+
+  // 14  Ship + tripod falls — strike flash, no flames on tripod
+  (t, p) => {
+    drawSky("dirty", t);
+    drawGround(BASE_Y, "sea");
+    drawBattleship(90, BASE_Y - 13, t, true);
+    const fall = p * 40;
+    drawTripod(240, BASE_Y - 58 + fall, 1.0, t, { damaged: true, beamDir: -1 });
+    if (p < 0.5) drawExplosion(240, BASE_Y - 50 + fall * 0.5, t, 1.3);
+  },
+
+  // 15  Martian blood + battleship sailing on
+  (t, p) => {
+    drawSky("dirty", t);
+    drawGround(BASE_Y, "sea");
+    // Battleship sails on across the water
+    drawBattleship(120 + p * 140, BASE_Y - 13, t, false);
+    drawOctopusAlien(160, BASE_Y + 10 + Math.sin(t * 0.1) * 3, t, { floating: true, dying: true });
+    for (let i = 0; i < 12; i++) {
+      px(120 + i * 8, BASE_Y + 25 + (i % 4) * 4, 8, 3, PAL.greenBlood);
+    }
+    for (let i = 0; i < 10; i++) {
+      const bx = 130 + (i * 17) % 80;
+      const by = BASE_Y + 15 - ((t * 1.2 + i * 11) % 25);
+      px(bx, by, 3 + (i % 2), 3 + (i % 2), PAL.foam);
+    }
+  },
+
+  // 16  2:10  Ship sails on — on water
+  (t, p) => {
+    drawSky("dusk", t);
+    drawGround(BASE_Y, "sea");
+    drawBattleship(160 + p * 180, BASE_Y - 13, t, false);
+  },
+
+  // 17  Surface + L-tunnel UNDER ground; pickaxe digger; reporter
+  (t, p) => {
+    drawSky("dirty", t);
+    drawGround(BASE_Y, "rubble");
+    // L-tunnel UNDER the ground line: shaft down from surface, then horizontal
+    // Surface hole
+    px(100, BASE_Y - 2, 22, 6, "#1a1410");
+    // Vertical shaft under ground
+    px(100, BASE_Y + 2, 20, 40, "#2a2018");
+    px(102, BASE_Y + 4, 16, 36, "#1a1410");
+    // Horizontal run to the right under ground
+    px(100, BASE_Y + 28, 90, 18, "#2a2018");
+    px(102, BASE_Y + 30, 86, 14, "#1a1410");
+    // Soldier at surface edge of shaft with pickaxe
+    drawPerson(90, BASE_Y - 16, "soldier", "dig", t, 1);
+    drawPerson(240, BASE_Y - 16, "reporter", "stand", t, -1);
+  },
+
+  // 18  City + 2 tripods (no far-right); green ground under buildings; tunnel diggers
+  (t, p) => {
+    drawSky("dirty", t);
+    const groundY = BASE_Y - 50;
+    drawCitySkyline(groundY, true, t);
+    drawGround(groundY, "rubble"); // green band under buildings
+    const bob = Math.sin(t * 0.08) * 3;
+    // Only two tripods — no far-right third
+    drawTripod(70 + bob, groundY - 58, 0.9, t, { firing: false });
+    drawTripod(170 - bob * 0.5, groundY - 58, 1.0, t + 3, { firing: false });
+    // Person-height underground tunnel with pickaxe diggers
+    px(0, BASE_Y - 8, W, 36, "#2a2018");
+    px(4, BASE_Y - 5, W - 8, 30, "#1a1410");
+    for (let i = 0; i < 5; i++) px(20 + i * 60, BASE_Y - 6, 4, 32, PAL.wood);
+    drawPerson(40, BASE_Y + 14, "soldier", "dig", t, 1);
+    drawPerson(100, BASE_Y + 16, "civilian", "dig", t + 2, 1, 1);
+    drawPerson(160, BASE_Y + 14, "soldier", "dig", t + 4, 1);
+    drawPerson(220, BASE_Y + 16, "civilian", "dig", t + 6, 1, 2);
+    drawPerson(280, BASE_Y + 14, "soldier", "dig", t + 8, -1);
+  },
+
+  // 19  City + 2 tripods + tank on green baseline + jets + two tunnels
+  (t, p) => {
+    drawSky("dirty", t);
+    const groundY = BASE_Y - 50;
+    drawCitySkyline(groundY, true, t);
+    drawGround(groundY, "rubble"); // green band under buildings
+    // Only two tripods — no far-right third; no heat rays
+    const tx1 = 60, ty1 = groundY - 58;
+    const tx2 = 150, ty2 = groundY - 58;
+    drawTripod(tx1, ty1, 0.9, t, { firing: false });
+    drawTripod(tx2, ty2, 1.0, t + 3, { firing: false });
+    // Strike flashes on tripods (same blast style as scene 14)
+    if (Math.sin(t * 3.1) > 0.35) drawExplosion(tx1, ty1 + 8, t, 0.9);
+    if (Math.sin(t * 2.7 + 1.5) > 0.35) drawExplosion(tx2, ty2 + 8, t + 3, 1.0);
+    // Tank treads sit on the green landscape baseline; nudged further right
+    const tankCy = groundY - Math.round(20 * 1.15);
+    drawHumanFighter(280, tankCy, t, 1.15, true, true);
+    // Jets
+    const jx1 = W + 50 - ((t * 2.4) % (W + 100));
+    const jx2 = W + 50 - ((t * 1.9 + 140) % (W + 100));
+    drawJet(jx1, 40, t, false);
+    drawJet(jx2, 55, t + 5, false);
+    if (Math.sin(t * 5) > 0) {
+      px(jx1 - 2, 44, 3, 3, PAL.heatCore);
+      px(jx2 - 2, 59, 3, 3, PAL.heatMid);
+    }
+    // Upper tunnel
+    px(0, BASE_Y - 8, W, 36, "#2a2018");
+    px(4, BASE_Y - 5, W - 8, 30, "#1a1410");
+    for (let i = 0; i < 5; i++) px(20 + i * 60, BASE_Y - 6, 4, 32, PAL.wood);
+    drawPerson(40, BASE_Y + 14, "soldier", "stand", t, 1);
+    px(52, BASE_Y + 2, 10, 8, PAL.steelMid);
+    px(54, BASE_Y + 4, 6, 3, PAL.heatCore);
+    drawPerson(100, BASE_Y + 14, "civilian", "stand", t + 2, 1, 1);
+    px(112, BASE_Y + 2, 12, 8, PAL.steelDark);
+    px(114, BASE_Y + 4, 3, 3, "#4af0a0");
+    px(118, BASE_Y + 4, 3, 3, "#4af0a0");
+    drawPerson(160, BASE_Y + 14, "soldier", "stand", t + 4, 1);
+    px(172, BASE_Y + 0, 14, 10, PAL.steelMid);
+    px(174, BASE_Y + 2, 10, 6, PAL.steelLight);
+    // Lower tunnel
+    px(0, BASE_Y + 30, W, 36, "#2a2018");
+    px(4, BASE_Y + 33, W - 8, 30, "#1a1410");
+    for (let i = 0; i < 5; i++) px(20 + i * 60, BASE_Y + 32, 4, 32, PAL.wood);
+    drawPerson(70, BASE_Y + 52, "civilian", "stand", t + 6, 1, 2);
+    px(82, BASE_Y + 40, 12, 8, PAL.steelDark);
+    px(84, BASE_Y + 42, 3, 3, "#4af0a0");
+    drawPerson(180, BASE_Y + 52, "soldier", "stand", t + 8, 1);
+    px(192, BASE_Y + 40, 14, 10, PAL.steelMid);
+  },
+
+  // 20  L-tunnel under ground; pickaxe; reporter walks away
+  (t, p) => {
+    drawSky("dirty", t);
+    drawGround(BASE_Y, "rubble");
+    px(100, BASE_Y - 2, 22, 6, "#1a1410");
+    px(100, BASE_Y + 2, 20, 40, "#2a2018");
+    px(102, BASE_Y + 4, 16, 36, "#1a1410");
+    px(100, BASE_Y + 28, 90, 18, "#2a2018");
+    px(102, BASE_Y + 30, 86, 14, "#1a1410");
+    drawPerson(90, BASE_Y - 16, "soldier", "dig", t, 1);
+    const rx = 220 + p * 120;
+    drawPerson(rx, BASE_Y - 16, "reporter", "walk", t, 1);
+  },
+
+  // 22  Scene 23: Wander alone
+  (t, p) => {
+    px(0, 0, W, H, "#7a7a78");
+    drawGround(BASE_Y, "dustroad");
+    drawPerson(140, BASE_Y - 16, "reporter", "walk", t, 1);
+    drawSkeleton(40, BASE_Y + 8);
+    drawSkeleton(90, BASE_Y + 12);
+    drawSkeleton(200, BASE_Y + 6);
+    drawSkeleton(250, BASE_Y + 10);
+    for (let i = 0; i < 28; i++) {
+      const dx = ((i * 37 + t * 0.4) % (W + 20)) - 10;
+      const dy = ((i * 41 + t * 0.8) % (BASE_Y + 10));
+      px(dx, dy, 2, 2, "#1a1a1a");
+      if (i % 3 === 0) px(dx + 1, dy + 3, 1, 1, "#2a2a2a");
+    }
+    const fade = Math.max(0, Math.min(1, (p - 0.55) / 0.45));
+    if (fade > 0) { ctx.fillStyle = `rgba(0,0,0,${fade})`; ctx.fillRect(0, 0, W, H); }
+  },
+
+  // Howl — slow siren/wail with more concentric circles
+  (t, p) => {
+    px(0, 0, W, H, "#7a7a78");
+    drawCitySkyline(BASE_Y, true, t);
+    drawGround(BASE_Y, "rubble");
+    // Slow sweep; 5 staggered concentric rings
+    const phase = (t * 0.007) % 1;
+    for (let i = 0; i < 5; i++) {
+      const r = 18 + ((phase + i * 0.2) % 1) * 160;
+      const alpha = Math.max(0, 0.5 * (1 - r / 185));
+      ctx.strokeStyle = `rgba(200,180,160,${alpha})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(W / 2, BASE_Y / 2, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    drawPerson(240, BASE_Y - 16, "reporter", "stand", t, -1);
+  },
+
+  // Howl continues — same slow multi-ring siren
+  (t, p) => {
+    px(0, 0, W, H, "#7a7a78");
+    drawCitySkyline(BASE_Y, true, t);
+    drawGround(BASE_Y, "rubble");
+    const phase = (t * 0.007) % 1;
+    for (let i = 0; i < 5; i++) {
+      const r = 18 + ((phase + i * 0.2) % 1) * 160;
+      const alpha = Math.max(0, 0.5 * (1 - r / 185));
+      ctx.strokeStyle = `rgba(200,180,160,${alpha})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(W / 2, BASE_Y / 2, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    drawPerson(240, BASE_Y - 16, "reporter", "stand", t, -1);
+  },
+
+  // 24  2:54  Dead tripod — fixed position reused in next scene
+  (t, p) => {
+    px(0, 0, W, H, "#7a7a78");
+    drawCitySkyline(BASE_Y, true, t);
+    drawGround(BASE_Y, "rubble");
+    drawTripod(160, BASE_Y - 70, 1.25, t, { dead: true });
+    for (let i = 0; i < 24; i++) {
+      const dx = ((i * 37 + t * 0.4) % (W + 20)) - 10;
+      const dy = ((i * 41 + t * 0.7) % BASE_Y);
+      px(dx, dy, 2, 2, "#1a1a1a");
+    }
+  },
+
+  // 25  2:59  SAME tripod + buildings as 25; add birds + hanging martian
+  (t, p) => {
+    px(0, 0, W, H, "#7a7a78");
+    drawCitySkyline(BASE_Y, true, t);
+    drawGround(BASE_Y, "rubble");
+    // Same tripod position as previous scene
+    drawTripod(160, BASE_Y - 70, 1.25, t, { dead: true });
+    drawOctopusAlien(160, BASE_Y - 115, t, { dying: true, floating: true });
+    for (let i = 0; i < 8; i++) {
+      const a = t * 0.05 + i * 0.8;
+      const bx = 160 + Math.cos(a) * (55 + (i % 3) * 18);
+      const by = 80 + Math.sin(a) * (28 + (i % 2) * 12);
+      drawBird(bx, by, t * 0.6 + i);
+    }
+    for (let i = 0; i < 24; i++) {
+      const dx = ((i * 37 + t * 0.4) % (W + 20)) - 10;
+      const dy = ((i * 41 + t * 0.7) % BASE_Y);
+      px(dx, dy, 2, 2, "#1a1a1a");
+    }
+  },
+
+  // 26  3:07  Germs of random sizes fall like snow over whole scene
+  (t, p) => {
+    drawSky("dirty", t);
+    drawGround(BASE_Y, "rubble");
+    drawOctopusAlien(160, BASE_Y - 18, t, { dying: true });
+    // Star-like distribution of germs falling
+    const germPos = [
+      [20,30],[55,15],[90,45],[130,20],[170,50],[210,25],[250,40],[290,18],
+      [30,80],[70,95],[110,70],[150,100],[190,85],[230,110],[270,75],[310,90],
+      [15,140],[60,155],[100,130],[145,160],[185,145],[225,165],[265,150],[300,140],
+      [40,190],[80,200],[125,185],[165,205],[205,190],[245,210],[285,195]
+    ];
+    for (let i = 0; i < germPos.length; i++) {
+      const [gx, gy0] = germPos[i];
+      const gy = (gy0 + t * (0.4 + (i % 5) * 0.15)) % H;
+      const sz = 0.5 + (i % 5) * 0.35;
+      drawGermSpore(gx, gy, sz);
+    }
+  },
+
+  // 27  3:12/3:15  Monuments (cheering crowd removed; this scene moved up)
+  (t, p) => {
+    drawSky("dusk", t);
+    drawGround(BASE_Y, "park");
+    drawTripod(60, BASE_Y - 55, 0.85, t, { dead: true });
+    drawTripod(160, BASE_Y - 58, 1.0, t, { dead: true });
+    drawTripod(260, BASE_Y - 52, 0.8, t, { dead: true });
+  },
+
+  // 29  Exact same Earth/Martians as scene 1 — NO title plate
+  (t, p) => {
+    drawSky("mars", t);
+    ctx.fillStyle = "#2a5a9a";
+    ctx.beginPath(); ctx.arc(250, 95, 26, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#3a7a40";
+    ctx.beginPath(); ctx.arc(242, 88, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(258, 100, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(248, 105, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#d0d8e0";
+    ctx.beginPath(); ctx.arc(250, 82, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(220,230,240,0.35)";
+    ctx.beginPath(); ctx.arc(255, 92, 7, 0, Math.PI * 2); ctx.fill();
+    drawOctopusAlien(80, BASE_Y - 18, t, {});
+    drawOctopusAlien(160, BASE_Y - 18, t + 5, {});
+    drawOctopusAlien(240, BASE_Y - 18, t + 10, {});
+  },
+
+  // 30  3:30  Church — park grass like scene 2
+  (t, p) => {
+    drawSky("dusk", t);
+    drawGround(BASE_Y, "park"); // same green grass as scene 2
+    px(95, 130, 130, 100, "#8a5a38");
+    for (let i = 0; i < 28; i++) {
+      const inset = Math.floor((27 - i) * 65 / 28);
+      px(95 + inset, 102 + i, 130 - inset * 2, 2, "#5a3a28");
+    }
+    px(145, 55, 30, 55, "#8a5a38");
+    for (let i = 0; i < 14; i++) {
+      const inset = Math.floor((13 - i) * 15 / 14);
+      px(145 + inset, 41 + i, 30 - inset * 2, 2, "#5a3a28");
+    }
+    px(157, 20, 6, 22, PAL.paperDim);
+    px(150, 26, 20, 6, PAL.paperDim);
+    px(115, 150, 20, 30, "#e8c860");
+    px(185, 150, 20, 30, "#e8c860");
+    px(148, 190, 24, 40, "#e8c860");
+    // Same mixed crowd style as refugee scene 12
+    const crowd = [];
+    for (let i = 0; i < 45; i++) {
+      const col = i % 11;
+      const row = Math.floor(i / 11);
+      const x = 8 + col * 28 + ((i * 7) % 9);
+      const y = BASE_Y - 22 + row * 8 + ((i * 3) % 5);
+      crowd.push({ x, y, i, isWoman: i % 4 === 1 });
+    }
+    crowd.sort((a, b) => a.y - b.y);
+    for (const c of crowd) {
+      if (c.isWoman) drawPerson(c.x, c.y, "woman", "stand", t + c.i, c.i % 2 ? -1 : 1, c.i % 5);
+      else drawPerson(c.x, c.y, "civilian", "stand", t + c.i, c.i % 2 ? -1 : 1, c.i % 4);
+    }
+  },
+
+  // 31  3:38  Starry night — green ground like park/scene 2
+  (t, p) => {
+    drawSky("night", t);
+    drawGround(BASE_Y, "park");
+    // Two eyes in the sky
+    let eyeOpen = 0;
+    if (p < 0.25) eyeOpen = p / 0.25;
+    else if (p < 0.45) eyeOpen = 1;
+    else if (p < 0.55) eyeOpen = 1 - (p - 0.45) / 0.1; // blink shut
+    else if (p < 0.65) eyeOpen = (p - 0.55) / 0.1; // reopen
+    else if (p < 0.8) eyeOpen = 1;
+    else eyeOpen = Math.max(0, 1 - (p - 0.8) / 0.15); // close for good
+
+    if (eyeOpen > 0.05) {
+      const eh = Math.max(1, 14 * eyeOpen);
+      px(110, 50, 28, eh, PAL.martianEye);
+      px(182, 50, 28, eh, PAL.martianEye);
+      if (eyeOpen > 0.4) {
+        px(120, 50 + eh * 0.3, 8, 6, PAL.ink);
+        px(192, 50 + eh * 0.3, 8, 6, PAL.ink);
+      }
+    }
+    const fade = Math.max(0, Math.min(1, (p - 0.7) / 0.3));
+    if (fade > 0) { ctx.fillStyle = `rgba(0,0,0,${fade})`; ctx.fillRect(0, 0, W, H); }
+  }
+];
+
+/* ---------- SCENE TIMING ---------- */
+const activeScenes = [
+  { num: 1,  time: "00:00:00", lyrics: "THE WAR OF THE WORLDS", render: VIGNETTES[0] },
+  { num: 2,  time: "00:00:06", lyrics: "From the red planet, an alien lands in the park.", render: VIGNETTES[1] },
+  { num: 3,  time: "00:00:13", lyrics: "The hatch opens!", render: VIGNETTES[2] },
+  { num: 4,  time: "00:00:15", lyrics: "An invader rolls its eyes—", render: VIGNETTES[3] },
+  { num: 5,  time: "00:00:22", lyrics: "letting loose the heat ray!", render: VIGNETTES[4] },
+  { num: 6,  time: "00:00:26", lyrics: "People freak out!", render: VIGNETTES[5] },
+  { num: 7,  time: "00:00:29", lyrics: "The Martians have arrived in style!", render: VIGNETTES[6] },
+  { num: 8,  time: "00:00:33", lyrics: "And I take notes! What great content! My biggest scoop! What a lucky break!", render: VIGNETTES[7] },
+  { num: 9,  time: "00:01:00", lyrics: "Fighting machines firing the heat ray in every direction.", render: VIGNETTES[8] },
+  { num: 10, time: "00:01:07", lyrics: "Our best troops defeated. The Earth is doomed. What a story!", render: VIGNETTES[9] },
+  { num: 11, time: "00:01:16", lyrics: "But what about my girl? Where is Carrie? A million refugees stumbling toward the sea.", render: VIGNETTES[11] },
+  { num: 12, time: "00:01:27", lyrics: "I see my girl on the Thunder Child! Bound for safety!! Bound for safety!!", render: VIGNETTES[12] },
+  { num: 13, time: "00:01:50", lyrics: "The Martians attack.", render: VIGNETTES[13] },
+  { num: 14, time: "00:01:53", lyrics: "But the Thunder Child, with cannons blazing, cuts them down.", render: VIGNETTES[14] },
+  { num: 15, time: "00:01:57", lyrics: "Martian blood boils in the water.  And the ship sails on.", render: VIGNETTES[15] },
+  { num: 16, time: "00:02:03", lyrics: "A bitter soldier tells me of his plan:", render: VIGNETTES[17] },
+  { num: 17, time: "00:02:07", lyrics: "We'll live underground. Like rats at first.", render: VIGNETTES[18] },
+  { num: 18, time: "00:02:11", lyrics: "We'll build anew. And fight back someday! A glorious dream. ", render: VIGNETTES[19] },
+  { num: 19, time: "00:02:17", lyrics: "Too big for simple men.", render: VIGNETTES[20] }, // reporter walks away
+  { num: 20, time: "00:02:21", lyrics: "My destiny lies elsewhere. I wander alone. Bodies in the road. Black dust everywhere.", render: VIGNETTES[21] }, // wander / bodies RESTORED
+  { num: 21, time: "00:02:34", lyrics: "A terrible howl! Borne on the wind through the rubble and the ruins.", render: VIGNETTES[22] }, // howl continues
+  { num: 22, time: "00:02:44", lyrics: "A tripod stands against the dirty sky.", render: VIGNETTES[24] },
+  { num: 23, time: "00:02:59", lyrics: "Black birds circling, feasting on Martian flesh.", render: VIGNETTES[25] },
+  { num: 24, time: "00:03:00", lyrics: "Filthy Martians, killed by plague. But we have survived!", render: VIGNETTES[26] },
+  { num: 25, time: "00:03:07", lyrics: "Tripods now— Monuments to the germs that saved us.", render: VIGNETTES[27] },
+  { num: 26, time: "00:03:19", lyrics: "But will they strike again?", render: VIGNETTES[28] },
+  { num: 27, time: "00:03:26", lyrics: "Churches are full.", render: VIGNETTES[29] },
+  { num: 28, time: "00:03:32", lyrics: "The starry night harboring enemies.", render: VIGNETTES[30] }
+];
+// Raw scene times are edited as HH:MM:SS; playback uses computed seconds.
+function timeToSeconds(timestamp) {
+  const match = /^(\d{2,}):(\d{2}):(\d{2})$/.exec(String(timestamp).trim());
+  if (!match) throw new Error(`Invalid scene time "${timestamp}". Use HH:MM:SS.`);
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  const seconds = Number(match[3]);
+  if (minutes > 59 || seconds > 59) {
+    throw new Error(`Invalid scene time "${timestamp}". Minutes and seconds must be 00–59.`);
+  }
+  return hours * 3600 + minutes * 60 + seconds;
+}
+activeScenes.forEach(scene => { scene.start = timeToSeconds(scene.time); });
+
+/* ---------- PLAYBACK ENGINE ---------- */
+let currentScene = 0;
+let tick = 0;
+let started = false;
+let sceneEnterTime = 0;
+let audioLoaded = false;
+let audioError = false;
+let fallbackTime = 0;
+let lastFrameMs = performance.now();
+let manualNav = false; // true after Prev/Next until audio time catches the target
+let manualTargetSec = 0;
+
+function getPlaybackTime() {
+  if (manualNav) return fallbackTime;
+  if (audioLoaded && !audioError && isFinite(audio.duration) && audio.duration > 0) return audio.currentTime || 0;
+  return fallbackTime;
+}
+function getEffectiveDuration() {
+  if (isFinite(audio.duration) && audio.duration > 0) return audio.duration;
+  return 234;
+}
+function setScene(idx) {
+  const next = ((idx % activeScenes.length) + activeScenes.length) % activeScenes.length;
+  if (next !== currentScene) sceneEnterTime = getPlaybackTime();
+  currentScene = next;
+  const sc = activeScenes[currentScene];
+  document.getElementById("captionText").innerHTML =
+    `<span class="scene-num">Scene: ${sc.num}</span> <span class="lyric-highlight">${sc.lyrics}</span>`;
+}
+function jumpToScene(idx) {
+  const target = ((idx % activeScenes.length) + activeScenes.length) % activeScenes.length;
+  const targetSec = Math.max(0, Number(activeScenes[target].start) || 0);
+  manualNav = true;
+  manualTargetSec = targetSec;
+  fallbackTime = targetSec;
+  sceneEnterTime = targetSec;
+  setScene(target);
+  try {
+    audio.currentTime = targetSec;
+  } catch (e) {}
+}
+function clearManualNavIfCaughtUp() {
+  if (!manualNav) return;
+  // Once audio is near the requested time, hand control back to auto-sync
+  if (audioLoaded && !audioError && isFinite(audio.currentTime)) {
+    if (Math.abs(audio.currentTime - manualTargetSec) < 0.35) {
+      fallbackTime = audio.currentTime;
+      manualNav = false;
+    }
+  }
+}
+function syncSceneWithAudio() {
+  clearManualNavIfCaughtUp();
+  if (manualNav) return; // stay on the scene the user picked
+  if (!started) return;
+  // When paused, still allow staying put; only auto-advance while playing
+  if (audio.paused) return;
+  const cur = getPlaybackTime();
+  let matched = 0;
+  for (let i = 0; i < activeScenes.length; i++) {
+    if (cur >= activeScenes[i].start) matched = i;
+  }
+  if (matched !== currentScene) setScene(matched);
+}
+function updateHud() {
+  const cur = getPlaybackTime();
+  const dur = getEffectiveDuration();
+  document.getElementById("timerFill").style.width = `${dur > 0 ? Math.min(100, (cur / dur) * 100) : 0}%`;
+}
+function syncPlayPauseButton() {
+  const btn = document.getElementById("playPauseBtn");
+  if (!started) { btn.textContent = "▶ Start"; return; }
+  if (audio.ended) btn.textContent = "↺ Replay";
+  else if (audio.paused) btn.textContent = "▶ Resume";
+  else btn.textContent = "❚❚ Pause";
+}
+function startExperience() {
+  started = true;
+  fallbackTime = 0;
+  lastFrameMs = performance.now();
+  document.getElementById("startOverlay").classList.add("hidden");
+  audio.volume = 1.0; audio.muted = false;
+  sceneEnterTime = 0; setScene(0); syncPlayPauseButton();
+  try { audio.currentTime = 0; } catch (e) {}
+  audio.play().catch(() => {});
+}
+function togglePlayPause() {
+  if (!started) { startExperience(); return; }
+  if (audio.ended) {
+    fallbackTime = 0; try { audio.currentTime = 0; } catch (e) {}
+    sceneEnterTime = 0; setScene(0); audio.play().catch(() => {});
+    syncPlayPauseButton(); return;
+  }
+  if (audio.paused) { lastFrameMs = performance.now(); audio.play().catch(() => {}); }
+  else audio.pause();
+  syncPlayPauseButton();
+}
+function loop(nowMs = performance.now()) {
+  const dtSec = Math.min(0.25, Math.max(0, (nowMs - lastFrameMs) / 1000));
+  lastFrameMs = nowMs;
+  if (started && !audio.paused) {
+    tick++;
+    if (manualNav) {
+      // Advance local clock while waiting for audio seek so animations keep moving
+      fallbackTime += dtSec;
+    } else if (!(audioLoaded && !audioError && isFinite(audio.duration) && audio.duration > 0)) {
+      fallbackTime += dtSec;
+    }
+  } else if (!started) tick++;
+  sampleAudioEnergy(tick);
+  syncSceneWithAudio();
+  const curTime = getPlaybackTime();
+  const sc = activeScenes[currentScene];
+  const nextSc = activeScenes[currentScene + 1];
+  const span = nextSc ? Math.max(0.5, nextSc.start - sc.start) : 8;
+  const lineProgress = Math.max(0, Math.min(1, (curTime - sc.start) / span));
+  updateHud();
+  ctx.clearRect(0, 0, W, H);
+  sc.render(tick, lineProgress);
+  if (audio.ended) { ctx.fillStyle = "rgba(0,0,0,1)"; ctx.fillRect(0, 0, W, H); }
+  requestAnimationFrame(loop);
+}
+
+audio.addEventListener("canplay", () => { audioLoaded = true; audioError = false; });
+audio.addEventListener("error", () => {
+  audioError = true;
+  document.getElementById("captionText").innerHTML =
+    `<span class="scene-num">AUDIO ERROR:</span> Could not load "<strong>${AUDIO_SRC}</strong>". Place the MP3 beside this HTML file.`;
+});
+audio.addEventListener("play", syncPlayPauseButton);
+audio.addEventListener("pause", syncPlayPauseButton);
+audio.addEventListener("ended", syncPlayPauseButton);
+
+document.getElementById("startBtn").onclick = startExperience;
+document.getElementById("playPauseBtn").onclick = togglePlayPause;
+canvas.addEventListener("click", () => { if (started) togglePlayPause(); });
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Space" || e.key === " ") {
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
+    if (tag === "TEXTAREA" || tag === "INPUT" || tag === "SELECT") return;
+    e.preventDefault(); togglePlayPause();
+  }
+});
+document.getElementById("prevBtn").onclick = (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  // Wrap: first scene → last scene
+  jumpToScene(currentScene <= 0 ? activeScenes.length - 1 : currentScene - 1);
+};
+document.getElementById("nextBtn").onclick = (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  jumpToScene(currentScene + 1);
+};
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowLeft") {
+    e.preventDefault();
+    jumpToScene(currentScene <= 0 ? activeScenes.length - 1 : currentScene - 1);
+  }
+  if (e.key === "ArrowRight") { e.preventDefault(); jumpToScene(currentScene + 1); }
+});
+audio.addEventListener("seeked", () => {
+  if (manualNav && Math.abs((audio.currentTime || 0) - manualTargetSec) < 0.5) {
+    fallbackTime = audio.currentTime;
+    manualNav = false;
+  }
+});
+document.getElementById("restartBtn").onclick = () => {
+  fallbackTime = 0; lastFrameMs = performance.now();
+  try { audio.currentTime = 0; } catch (e) {}
+  sceneEnterTime = 0; setScene(0); started = true;
+  document.getElementById("startOverlay").classList.add("hidden");
+  audio.play().catch(() => {}); syncPlayPauseButton();
+};
+document.getElementById("muteBtn").onclick = (e) => {
+  audio.muted = !audio.muted;
+  e.target.textContent = audio.muted ? "🔇 Muted" : "🔊 Audio";
+  e.target.classList.toggle("active-toggle", audio.muted);
+};
+document.getElementById("timerTrack").onclick = (e) => {
+  const dur = getEffectiveDuration(); if (dur <= 0) return;
+  const rect = e.currentTarget.getBoundingClientRect();
+  const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  const nextSec = ratio * dur;
+  fallbackTime = nextSec;
+  try { audio.currentTime = nextSec; } catch (err) {}
+  syncSceneWithAudio();
+};
+
+setScene(0);
+requestAnimationFrame(loop);
+</script>
+
+<script>
+(function () {
+  /* ========== CONFIG ========== */
+  const FADE_MS     = 1400;   // how long the fade-to-black takes
+  const HOLD_BLACK  = true;   // keep the screen black after the fade
+  const PROGRESS_THRESHOLD = 0.93; // when last-scene progress is this high, trigger
+
+  /* ========== BLACK OVERLAY ========== */
+  function getOverlay() {
+    let el = document.getElementById('fullBlackOut');
+    if (el) return el;
+
+    el = document.createElement('div');
+    el.id = 'fullBlackOut';
+    Object.assign(el.style, {
+      position: 'fixed',
+      inset: '0',
+      background: '#000',
+      zIndex: '999999',
+      opacity: '0',
+      pointerEvents: 'none',
+      transition: `opacity ${FADE_MS}ms ease`
+    });
+    document.body.appendChild(el);
+    return el;
+  }
+
+  let alreadyTriggered = false;
+  function goBlack() {
+    if (alreadyTriggered) return;
+    alreadyTriggered = true;
+
+    const overlay = getOverlay();
+    // force reflow so the CSS transition actually runs
+    void overlay.offsetWidth;
+    overlay.style.opacity = '1';
+    overlay.style.pointerEvents = 'auto';
+
+    if (!HOLD_BLACK) {
+      setTimeout(() => {
+        overlay.style.opacity = '0';
+        setTimeout(() => overlay.remove(), FADE_MS + 60);
+      }, FADE_MS + 900);
+    }
+  }
+
+  /* ========== FIND AUDIO ========== */
+  const audio = document.getElementById('bgm');
+  if (!audio) {
+    console.warn('[universal-blackout] #bgm audio element not found');
+    return;
+  }
+
+  /* ========== PRIMARY TRIGGER: audio ended ========== */
+  audio.addEventListener('ended', () => {
+    console.log('[universal-blackout] audio ended → black');
+    goBlack();
+  }, { once: true });
+
+  /* ========== FALLBACK: last-scene progress ========== */
+  function findSceneArray() {
+    if (typeof activeScenes !== 'undefined' && Array.isArray(activeScenes)) return activeScenes;
+    if (typeof VIGNETTES    !== 'undefined' && Array.isArray(VIGNETTES))    return VIGNETTES;
+    if (typeof SCENES       !== 'undefined' && Array.isArray(SCENES))       return SCENES;
+    return null;
+  }
+
+  function getCurrentTime() {
+    if (typeof getPlaybackTime === 'function') {
+      try { return getPlaybackTime(); } catch (_) {}
+    }
+    if (audio && isFinite(audio.currentTime)) return audio.currentTime;
+    if (typeof fallbackTime === 'number') return fallbackTime;
+    if (typeof simTime === 'number') return simTime;
+    return 0;
+  }
+
+  let watchingLast = false;
+
+  function pollLastScene() {
+    if (alreadyTriggered) return;
+
+    const scenes = findSceneArray();
+    if (!scenes || typeof currentScene !== 'number') return;
+
+    const lastIdx = scenes.length - 1;
+    if (currentScene !== lastIdx) {
+      watchingLast = false;
+      return;
+    }
+
+    // We are on the last scene
+    if (!watchingLast) {
+      watchingLast = true;
+      console.log('[universal-blackout] entered last scene – watching progress');
+    }
+
+    const sc = scenes[currentScene];
+    const next = scenes[currentScene + 1];
+    const cur = getCurrentTime();
+    const span = next ? Math.max(0.5, next.start - sc.start) : 14;
+    const p = Math.max(0, Math.min(1, (cur - (sc.start || 0)) / span));
+
+    if (p >= PROGRESS_THRESHOLD || audio.ended) {
+      console.log('[universal-blackout] last scene finished → black');
+      goBlack();
+    }
+  }
+
+  // Lightweight polling (only runs while the page is open)
+  setInterval(pollLastScene, 400);
+
+  console.log('[universal-blackout] installed – will black the whole window when the story ends');
+})();
+</script>
+</body>
+</html>

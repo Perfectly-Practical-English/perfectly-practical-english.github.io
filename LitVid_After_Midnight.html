@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>After Midnight — Musical Pixel Storybook</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0e0e18;color:#f5eedf;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:10px 10px 28px;gap:10px}
+.stage-wrapper{position:relative;width:100%;max-width:720px;aspect-ratio:1;border:3px solid #6e567a;border-radius:12px;overflow:hidden;box-shadow:0 16px 40px #000c;background:#161626}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;cursor:pointer;touch-action:manipulation}
+.start-overlay{position:absolute;inset:0;background:linear-gradient(180deg,#12121ee6 0%,#1a1529eb 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;z-index:10}
+.start-overlay.hidden{display:none}
+.start-overlay h1{font-size:clamp(20px,4vw,28px);letter-spacing:1.2px;color:#f7cb7c;text-shadow:0 2px #261830}
+.start-overlay p{font-size:14px;color:#e4d9ee;max-width:440px;line-height:1.5}
+.start-btn{background:#935782;border:2px solid #ecc0df;color:white;font-size:17px;font-weight:800;padding:13px 28px;border-radius:8px;cursor:pointer;min-width:220px;transition:transform .12s ease,background .15s ease}
+.start-btn:hover{background:#a66494;transform:translateY(-1px)}
+.caption-box{position:absolute;left:10px;right:10px;bottom:8px;height:calc(3 * 1.42em + 19px);min-height:calc(3 * 1.42em + 19px);background:rgba(31,27,43,0.9);border:2px solid #6e567a;border-radius:10px;padding:10px 12px 9px;font-size:15px;line-height:1.42;color:#f7f0e2;box-shadow:0 8px 20px #0007;pointer-events:none;z-index:5;overflow:hidden}
+#captionText{height:calc(3 * 1.42em);min-height:calc(3 * 1.42em);white-space:normal;word-wrap:break-word;overflow-wrap:break-word}
+.scene-num{color:#eabbe0;font-weight:800;margin-right:6px}
+.lyric-highlight{color:#ffe4ab;font-weight:750}
+.timer-box{width:100%;max-width:720px;background:#1f1b2b;border:2px solid #6e567a;border-radius:10px;padding:8px 14px;box-shadow:0 8px 20px #0007}
+.timer-track{width:100%;height:8px;background:#f3eadf24;border-radius:999px;overflow:hidden;cursor:pointer}
+.timer-fill{height:100%;width:0%;background:linear-gradient(90deg,#e9a863,#f7cf7b);transition:width .06s linear}
+.controls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:720px;width:100%}
+button{background:#282337;color:#f3ead8;border:2px solid #6e567a;padding:10px 6px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;min-height:46px;width:100%;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.2;touch-action:manipulation;transition:background .15s ease,border-color .15s ease}
+button:hover{background:#3b314b;border-color:#b796b8}
+button.primary{background:#6a527e;border-color:#cfa9ce}
+button.active-toggle{background:#944e2b;border-color:#e9b06d}
+@media(max-width:540px){.controls{gap:5px}button{font-size:12.5px;padding:9px 4px;min-height:44px}}
+@media(max-width:480px){body{padding:6px 6px 20px}.stage-wrapper{border-radius:8px;border-width:2px}.caption-box{font-size:12.5px;line-height:1.38;padding:8px 10px;height:calc(3 * 1.38em + 16px);min-height:calc(3 * 1.38em + 16px);border-radius:8px;left:6px;right:6px;bottom:6px}#captionText{height:calc(3 * 1.38em);min-height:calc(3 * 1.38em)}}
+</style>
+</head>
+<body>
+<div class="stage-wrapper">
+ <canvas id="stage" width="320" height="320"></canvas>
+ <div class="caption-box" id="captionBox">
+  <div id="captionText"></div>
+ </div>
+ <div class="start-overlay" id="startOverlay">
+  <h1>AFTER MIDNIGHT</h1>
+  <p>A midnight kitchen raid in animated pixel art, synced to the soundtrack.</p>
+  <button class="start-btn" id="startBtn">▶ START MUSIC &amp; VIDEO</button>
+ </div>
+</div>
+<div class="timer-box">
+ <div class="timer-track" id="timerTrack" title="Click anywhere on bar to seek"><div class="timer-fill" id="timerFill"></div></div>
+</div>
+<div class="controls">
+ <button id="prevBtn">◀ Prev</button><button id="restartBtn">↺ Restart</button>
+ <button id="playPauseBtn" class="primary">▶ Start</button><button id="muteBtn">Audio</button><button id="nextBtn">Next ▶</button>
+</div>
+<audio id="bgm" preload="auto" src="After_Midnight.mp3"></audio>
+<script>
+const AUDIO_SRC="After_Midnight.mp3";
+const audio=document.getElementById("bgm");
+const canvas=document.getElementById("stage"),ctx=canvas.getContext("2d");
+ctx.imageSmoothingEnabled=false;
+const W=320,H=320;
+
+const C={
+  night:"#141526",
+  night2:"#222139",
+  wall:"#3b3148",
+  wallHi:"#4b3e5b",
+  wallLo:"#2b2337",
+  floor:"#564354",
+  tile:"#755e74",
+  grout:"#3c2f3e",
+  out:"#2d2038",
+  outWarm:"#46292d",
+  outCool:"#2a384c",
+  outWood:"#472822",
+  pink:"#e298c4",
+  pinkHi:"#f5b9dc",
+  pinkShade:"#b86c9a",
+  pjBlue:"#5ca4e6",
+  pjBlueHi:"#8ac4f8",
+  pjBlueShade:"#3c79b5",
+  pjWhite:"#f7fbff",
+  pjWhiteShade:"#d5e3f2",
+  skin:"#f5c5a4",
+  skinHi:"#fbd7be",
+  skinShade:"#d49976",
+  blush:"#ef959b",
+  hair:"#593754",
+  hair2:"#784c70",
+  hairHi:"#94628b",
+  white:"#fff4e4",
+  gold:"#f7cb74",
+  goldHi:"#ffe5a6",
+  goldShade:"#c99642",
+  fridge:"#cedddd",
+  fridgeHi:"#e8f3f2",
+  fridgeShade:"#8da5ab",
+  fridgeDeep:"#667e85",
+  red:"#cf5e55",
+  redHi:"#eb8278",
+  green:"#7fb36e",
+  greenHi:"#a6d994",
+  blue:"#78a1cc",
+  blueHi:"#9ec3e8",
+  brown:"#9c5f38",
+  brownHi:"#c47d4d",
+  cream:"#fff1d6",
+  silver:"#c9d6df",
+  silverHi:"#eef5fa",
+  silverShade:"#8ea2b3"
+};
+
+function pxRound(x,y,w,h,c,r=1){
+  const rx=Math.round(x), ry=Math.round(y), rw=Math.max(0,Math.round(w)), rh=Math.max(0,Math.round(h));
+  if(rw<=0||rh<=0)return;
+  const cr=Math.max(0,Math.min(r, Math.floor(rw/2), Math.floor(rh/2)));
+  ctx.fillStyle=c;
+  if(cr===0){ ctx.fillRect(rx,ry,rw,rh); return; }
+  ctx.fillRect(rx+cr, ry, Math.max(0,rw-cr*2), rh);
+  ctx.fillRect(rx, ry+cr, rw, Math.max(0,rh-cr*2));
+  for(let dy=0;dy<cr;dy++){
+    for(let dx=0;dx<cr;dx++){
+      if(Math.hypot(cr-0.5-dx, cr-0.5-dy) <= cr){
+        ctx.fillRect(rx+dx, ry+dy, 1, 1);
+        ctx.fillRect(rx+rw-1-dx, ry+dy, 1, 1);
+        ctx.fillRect(rx+dx, ry+rh-1-dy, 1, 1);
+        ctx.fillRect(rx+rw-1-dx, ry+rh-1-dy, 1, 1);
+      }
+    }
+  }
+}
+function pxTriangle(x0,y0,x1,y1,x2,y2,c){
+  ctx.fillStyle=c;
+  ctx.beginPath();
+  ctx.moveTo(Math.round(x0)+0.5, Math.round(y0)+0.5);
+  ctx.lineTo(Math.round(x1)+0.5, Math.round(y1)+0.5);
+  ctx.lineTo(Math.round(x2)+0.5, Math.round(y2)+0.5);
+  ctx.closePath();
+  ctx.fill();
+}
+function px(x,y,w,h,c){
+  const rx=Math.round(x), ry=Math.round(y), rw=Math.max(0,Math.round(w)), rh=Math.max(0,Math.round(h));
+  if(rw<=0||rh<=0)return;
+  ctx.fillStyle=c;
+  ctx.fillRect(rx,ry,rw,rh);
+}
+function pxAlpha(x,y,w,h,rgba){
+  const rx=Math.round(x), ry=Math.round(y), rw=Math.max(0,Math.round(w)), rh=Math.max(0,Math.round(h));
+  if(rw<=0||rh<=0)return;
+  ctx.fillStyle=rgba;
+  ctx.fillRect(rx,ry,rw,rh);
+}
+function pxLine(x0,y0,x1,y1,c,w=1){
+  ctx.save();
+  ctx.strokeStyle=c;
+  ctx.lineWidth=w;
+  ctx.lineCap="square";
+  ctx.beginPath();
+  ctx.moveTo(Math.round(x0)+0.5,Math.round(y0)+0.5);
+  ctx.lineTo(Math.round(x1)+0.5,Math.round(y1)+0.5);
+  ctx.stroke();
+  ctx.restore();
+}
+function text(s,x,y,size=9,color=C.white,align="left"){
+  ctx.fillStyle=color;
+  ctx.font=`bold ${size}px monospace`;
+  ctx.textAlign=align;
+  ctx.fillText(s,Math.round(x),Math.round(y));
+  ctx.textAlign="left";
+}
+function clamp01(v){return Math.max(0,Math.min(1,v))}
+function lerp(a,b,t){return a+(b-a)*t}
+
+const CLOCK_POS={cx:92, cy:48, r:17};
+const FRIDGE_X=124;
+const FRIDGE_Y=45;
+const FRIDGE_W=72;
+const FRIDGE_H=135;
+// Fridge bottom is FRIDGE_Y + FRIDGE_H = 45 + 135 = 180; feet sit at ~by+21, so gy=159 aligns to bottom of fridge
+const GIRL_FLOOR_Y=159;
+
+function background(t, open){
+  px(0,0,320,320,C.night);
+  px(0,0,320,180,C.wall);
+  px(0,178,320,3,C.wallLo);
+
+  for(let row=0;row<6;row++){
+    const fy=181+row*24;
+    const fh=24;
+    const rowTint=row%2===0?C.floor:"#503e4f";
+    px(0,fy,320,fh,rowTint);
+    px(0,fy,320,1,C.grout);
+    for(let col=0;col<10;col++){
+      const fx=col*32+((row%2)*8);
+      px(fx,fy,1,fh,C.grout);
+      if((row+col)%2===0){
+        pxAlpha(fx+1,fy+1,30,fh-2,"rgba(255,235,215,0.035)");
+      } else {
+        pxAlpha(fx+1,fy+1,30,fh-2,"rgba(15,10,22,0.06)");
+      }
+    }
+  }
+
+  px(11,22,48,56,C.out);
+  px(12,23,46,54,"#2a2b46");
+  px(15,26,40,48,"#121b30");
+  pxAlpha(15,26,40,16,"rgba(48,72,124,0.28)");
+  px(34,26,2,48,"#433b59");
+  px(15,49,40,2,"#433b59");
+  px(10,77,50,4,"#785f77");
+  px(10,81,50,2,C.out);
+  px(21,31,7,7,C.gold);
+  px(24,28,7,7,"#121b30");
+  for(let i=0;i<6;i++){
+    const sx=17+((i*10)%34);
+    const sy=29+((i*9)%36);
+    if(sx>=33&&sx<=37||sy>=47&&sy<=52)continue;
+    if(Math.sin(t*0.05+i*1.9)>-0.35) px(sx,sy,2,2,C.goldHi);
+  }
+
+  px(67,86,50,34,C.out);
+  px(68,87,48,32,"#55445c");
+  px(71,90,42,26,"#6e556c");
+  px(91,100,2,7,"#deb2b3");
+
+  px(230,86,79,34,C.out);
+  px(231,87,77,32,"#55445c");
+  px(234,90,34,26,"#6e556c");
+  px(272,90,33,26,"#6e556c");
+  px(265,100,2,7,"#deb2b3");
+  px(274,100,2,7,"#deb2b3");
+
+  // Countertop spanning all the way across the kitchen wall
+  pxAlpha(0,120,320,10,"rgba(45,32,56,0.38)");
+  pxAlpha(0,121,320,8,"rgba(156,126,158,0.24)");
+  pxAlpha(0,121,320,2,"rgba(245,225,240,0.18)");
+  for(let cx=12;cx<316;cx+=28){
+    pxAlpha(cx,122,1,7,"rgba(45,32,56,0.18)");
+  }
+
+  if(open){
+    const pulse=0.16+0.015*Math.sin(t*0.06);
+    pxAlpha(108,36,116,148,`rgba(255,244,205,${pulse.toFixed(3)})`);
+    pxAlpha(85,130,150,70,"rgba(255,236,185,0.07)");
+  }
+}
+
+function traditionalClock(cx=CLOCK_POS.cx, cy=CLOCK_POS.cy, r=CLOCK_POS.r, t=0, progressRatio=0){
+  pxAlpha(cx-r+2, cy-r+4, r*2, r*2, "rgba(12,8,20,0.42)");
+
+  for(let dy=-r-2; dy<=r+2; dy++){
+    for(let dx=-r-2; dx<=r+2; dx++){
+      const d=Math.hypot(dx,dy);
+      if(d<=r+2 && d>r){
+        px(cx+dx, cy+dy, 1, 1, C.outWood);
+      } else if(d<=r && d>r-2){
+        px(cx+dx, cy+dy, 1, 1, C.goldShade);
+      } else if(d<=r-2){
+        px(cx+dx, cy+dy, 1, 1, (dx+dy<-4)?C.cream:C.white);
+      }
+    }
+  }
+
+  for(let h=0; h<12; h++){
+    const ang=(h/12)*Math.PI*2 - Math.PI/2;
+    const tx=cx + Math.cos(ang)*(r-4);
+    const ty=cy + Math.sin(ang)*(r-4);
+    px(tx, ty, 2, 2, (h%3===0)?C.outWood:C.grout);
+  }
+
+  const clampedProg = clamp01(progressRatio);
+  const minVal = 5 + clampedProg * 10;
+  const hourVal = 12 + (minVal / 60);
+  const secVal = ((t * 0.25) % 60);
+
+  const hourAng = (hourVal / 12) * Math.PI * 2 - Math.PI / 2;
+  const minAng  = (minVal / 60) * Math.PI * 2 - Math.PI / 2;
+  const secAng  = (secVal / 60) * Math.PI * 2 - Math.PI / 2;
+
+  const hx = cx + Math.cos(hourAng) * (r * 0.48);
+  const hy = cy + Math.sin(hourAng) * (r * 0.48);
+  const mx = cx + Math.cos(minAng)  * (r * 0.74);
+  const my = cy + Math.sin(minAng)  * (r * 0.74);
+  const sx = cx + Math.cos(secAng)  * (r * 0.82);
+  const sy = cy + Math.sin(secAng)  * (r * 0.82);
+
+  pxLine(cx, cy, hx, hy, C.outWood, 2);
+  pxLine(cx, cy, mx, my, C.outCool, 1.5);
+  pxLine(cx, cy, sx, sy, C.red, 1);
+  px(cx-1, cy-1, 3, 3, C.out);
+  px(cx, cy, 1, 1, C.goldHi);
+}
+
+function fridge(open=true){
+  const fx=FRIDGE_X, fy=FRIDGE_Y, fw=FRIDGE_W, fh=FRIDGE_H;
+  // Fridge shadow removed
+  px(fx-1,fy-1,fw+2,fh+2,C.outCool);
+  px(fx,fy,fw,fh,C.fridgeShade);
+  px(fx+2,fy,fw-4,fh-2,C.fridge);
+  px(fx+2,fy,fw-4,2,C.fridgeHi);
+
+  if(!open){
+    const doorW = fw + 18;
+    px(fx-1,fy-1,doorW+2,fh+2,C.outCool);
+    px(fx,fy,doorW,fh,"#e3efed");
+    px(fx,fy,doorW,2,C.fridgeHi);
+    px(fx,fy+2,doorW,2,C.fridgeShade);
+    px(fx,fy+40,doorW,3,C.fridgeShade);
+    px(fx,fy+43,doorW,1,C.fridgeHi);
+    px(fx,fy+fh-4,doorW,2,C.fridgeShade);
+    px(fx,fy+fh-2,doorW,2,C.outCool);
+    px(fx+9,fy+13,4,19,C.outCool);
+    px(fx+10,fy+14,2,17,C.fridgeDeep);
+    px(fx+9,fy+51,4,25,C.outCool);
+    px(fx+10,fy+52,2,23,C.fridgeDeep);
+    return;
+  }
+
+  px(fx+2,fy+2,fw-4,fh-4,"#e6f2ec");
+  px(fx,fy,fw,2,C.fridgeHi);
+  px(fx,fy+2,fw,2,C.fridgeShade);
+
+  px(fx+5,fy+7,fw-10,30,"#d7ebe8");
+  px(fx+2,fy+37,fw-4,3,C.fridgeShade);
+  px(fx+7,fy+21,15,15,C.outWarm); px(fx+8,fy+22,13,13,C.pink); px(fx+8,fy+20,13,3,C.white);
+  px(fx+24,fy+19,15,17,C.outCool); px(fx+25,fy+20,13,15,C.blue); px(fx+25,fy+18,13,3,C.goldHi);
+  px(fx+41,fy+23,21,13,C.outWood); px(fx+42,fy+24,19,11,C.gold); px(fx+44,fy+27,15,5,C.red);
+
+  px(fx+5,fy+66,fw-10,2,"#96aeb2");
+  px(fx+7,fy+45,12,19,C.outCool); px(fx+8,fy+46,10,17,C.white); px(fx+8,fy+51,10,6,C.blue);
+  px(fx+21,fy+54,20,10,C.outWood); px(fx+22,fy+55,18,8,C.brownHi);
+  px(fx+43,fy+52,20,12,C.outWood); px(fx+44,fy+53,18,10,C.gold);
+
+  px(fx+5,fy+95,fw-10,2,"#96aeb2");
+  px(fx,fy+fh-4,fw,2,C.fridgeShade);
+  px(fx,fy+fh-2,fw,2,C.outCool);
+  px(fx+7,fy+75,14,18,C.outCool); px(fx+8,fy+76,12,16,C.green);
+  px(fx+23,fy+76,14,17,C.outWood); px(fx+24,fy+77,12,15,C.brownHi);
+  px(fx+39,fy+74,11,19,C.outWood); px(fx+40,fy+75,9,17,C.goldHi);
+  px(fx+52,fy+80,13,13,C.outWarm); px(fx+53,fy+81,11,11,C.pinkHi);
+
+  px(fx+7,fy+100,13,28,C.outCool); px(fx+8,fy+102,11,24,C.blue);
+  px(fx+22,fy+102,20,24,C.outCool); px(fx+23,fy+103,18,22,"#b8ded4");
+  px(fx+44,fy+102,20,24,C.outCool); px(fx+45,fy+103,18,22,"#b8ded4");
+
+  const dx=fx+fw;
+  const doorH=fh-7;
+  px(dx,fy+3,24,doorH,C.outCool);
+  px(dx+1,fy+4,22,doorH-2,"#dceae7");
+  px(dx+1,fy+4,3,doorH-2,C.fridgeHi);
+  px(dx+20,fy+4,3,doorH-2,C.fridgeShade);
+  px(dx+1,fy+37,22,3,C.fridgeShade);
+  px(dx+4,fy+13,14,20,C.outCool); px(dx+5,fy+14,12,18,C.white); px(dx+5,fy+19,12,6,C.red);
+  px(dx+4,fy+45,14,17,C.outWood); px(dx+5,fy+46,12,15,C.goldHi);
+  px(dx+4,fy+68,14,18,C.outCool); px(dx+5,fy+69,12,16,C.blueHi);
+  px(dx+4,fy+92,14,22,C.outWood); px(dx+5,fy+93,12,20,C.brownHi);
+  px(dx+17,fy+48,3,21,C.outCool);
+  px(dx+18,fy+49,1,19,C.silverHi);
+}
+
+function drawFoodFace(x,y,mood="happy"){
+  px(x,y,3,3,C.out); px(x+1,y+1,1,1,C.white);
+  px(x+6,y,3,3,C.out); px(x+7,y+1,1,1,C.white);
+  px(x-1,y+3,2,1,C.blush); px(x+8,y+3,2,1,C.blush);
+  if(mood==="surprised"){
+    px(x+3,y+3,3,3,C.out); px(x+4,y+4,1,1,C.redHi);
+  } else if(mood==="smirk"){
+    px(x+3,y+4,4,1,C.out); px(x+6,y+3,1,1,C.out);
+  } else {
+    px(x+2,y+3,5,1,C.out); px(x+3,y+4,3,1,C.redHi);
+  }
+}
+
+// Large foreground pizza slice with crust, melted cheese, pepperoni, and herbs (no face)
+function drawPizzaSlice(x,y,s=2.5,face=false,mood="happy",variant="out",t=0){
+  ctx.save();
+  ctx.translate(Math.round(x),Math.round(y));
+  ctx.scale(s,s);
+  if(variant==="in"){
+    ctx.restore();
+    return;
+  } else {
+    for(let r=0;r<20;r++){
+      const yy=3+r;
+      if(r<3){
+        const cw=24-r;
+        const cx=Math.floor(14 - cw/2);
+        pxRound(cx-1,yy,cw+2,1,C.outWood,1);
+        pxRound(cx,yy,cw,1,r===0?"#e5a264":"#c97b42",1);
+      } else {
+        const tRatio=(r-3)/16;
+        const cheeseW=Math.max(2,Math.round(21*(1-tRatio)));
+        const lx=Math.floor(14 - cheeseW/2);
+        pxRound(lx-1,yy,cheeseW+2,1,C.outWood,1);
+        const col=(r%3===0)?C.goldHi:"#f5ca64";
+        pxRound(lx,yy,cheeseW,1,col,0);
+      }
+    }
+    pxRound(10,6,4,3,C.red,1); px(11,7,2,1,C.redHi);
+    pxRound(16,7,3,3,C.red,1); px(17,8,1,1,C.redHi);
+    pxRound(12,11,4,3,C.red,1); px(13,12,2,1,C.redHi);
+    pxRound(13,16,3,2,C.red,1);
+    px(11,10,1,1,C.green); px(15,13,1,1,C.green); px(13,19,1,1,C.green);
+  }
+  ctx.restore();
+}
+
+function drawChickenLeg(x,y,s=2.5,face=false,mood="happy",variant="out"){
+  ctx.save();
+  ctx.translate(Math.round(x),Math.round(y));
+  ctx.scale(s,s);
+  if(variant==="in"){
+    ctx.restore();
+    return;
+    } else {
+    pxRound(16,8,10,6,C.out,2);
+    pxRound(17,9,8,4,C.white,1);
+    pxRound(24,6,5,5,C.out,2); px(25,7,3,3,C.white);
+    pxRound(24,11,5,5,C.out,2); px(25,12,3,3,C.white);
+    pxRound(2,3,17,15,C.outWood,4);
+    pxRound(3,4,15,13,"#be743e",3);
+    pxRound(4,5,13,4,"#e8a86b",2);
+    pxRound(5,9,11,3,"#d48b50",1);
+    pxRound(4,13,13,3,"#965224",2);
+    px(6,6,2,1,C.goldHi); px(11,7,2,1,C.goldHi); px(8,12,2,1,C.outWood); px(13,11,2,1,C.outWood);
+    if(face) drawFoodFace(7, 7, mood);
+  }
+  ctx.restore();
+}
+
+function drawPretzel(x,y,s=2.5,face=false,mood="happy",variant="out"){
+  ctx.save();
+  ctx.translate(Math.round(x),Math.round(y));
+  ctx.scale(s,s);
+  if(variant==="in"){
+    pxRound(4,1,20,3,C.outWood,1);
+    px(5,2,18,1,C.goldHi);
+    pxRound(4,4,20,20,C.outWood,3);
+    pxRound(5,5,18,18,"#c97b36",2);
+    px(5,6,3,16,"#e0985c");
+    px(20,6,3,16,"#9e5828");
+    pxRound(7,10,14,10,C.cream,2);
+    pxRound(8,11,12,8,"#fff8eb",2);
+    pxRound(10,12,8,6,C.outWood,2);
+    pxRound(11,13,6,4,"#ba6e38",2);
+    pxRound(4,24,20,3,C.outWood,1);
+    px(5,25,18,1,C.goldHi);  } else {
+    pxRound(2,4,24,18,C.outWood,8);
+    pxRound(3,5,22,16,"#ba6e38",7);
+    pxRound(4,6,20,4,"#e39e62",3);
+    pxRound(4,17,20,3,"#965224",2);
+    pxRound(7,8,14,10,C.outWood,4);
+    pxRound(8,9,12,8,"#503e4f",3);
+    pxLine(5, 6, 23, 20, C.outWood, 4);
+    pxLine(23, 6, 5, 20, C.outWood, 4);
+    pxLine(6, 7, 22, 19, "#c97b3e", 2);
+    pxLine(22, 7, 6, 19, "#e39e62", 2);
+    px(4,8,2,2,C.white); px(13,6,2,2,C.white); px(22,9,2,2,C.white);
+    px(6,18,2,2,C.white); px(14,19,2,2,C.white); px(21,17,2,2,C.white);
+  }
+  ctx.restore();
+}
+
+function drawChipsBag(x,y,s=2.5,face=false,mood="happy",variant="out"){
+  ctx.save();
+  ctx.translate(Math.round(x),Math.round(y));
+  ctx.scale(s,s);
+  if(variant==="out"){
+    // Single crunchy potato chip (no face)
+    pxRound(5,7,18,13,C.outWood,6);
+    pxRound(6,8,16,11,"#f5ca64",5);
+    pxRound(8,9,12,4,C.goldHi,2);
+    pxRound(7,15,14,3,"#d99b43",2);
+    px(9,11,2,1,C.white); px(16,12,2,1,C.white);
+} else {
+    // Yellow potato chip bag showing only the potato chip product on the bag (no face)
+    pxRound(4,1,20,3,C.outWood,1);
+    px(5,2,18,1,C.goldHi);
+    pxRound(4,4,20,20,C.outWood,3);
+    pxRound(5,5,18,18,"#f2c45a",2);
+    px(5,6,3,16,C.goldHi);
+    px(20,6,3,16,"#c99332");
+    pxRound(7,8,14,11,C.cream,2);
+    // Chip product printed on the bag
+    pxRound(9,10,10,7,C.outWood,3);
+    pxRound(10,11,8,5,"#f5ca64",2);
+    px(11,12,5,2,C.goldHi);
+    pxRound(4,24,20,3,C.outWood,1);
+    px(5,25,18,1,C.goldHi);
+  }
+ctx.restore();
+}
+
+function drawMarshmallow(x,y,squish=0,s=2.5,face=false,mood="happy",t=0){
+  ctx.save();
+  ctx.translate(Math.round(x),Math.round(y));
+  ctx.scale(s,s);
+  // Bag body
+  pxRound(4,6,20,21,C.outCool,3);
+  pxRound(5,7,18,19,"#d9ebff",2);
+  px(5,7,3,19,"#f4f9ff");
+  px(20,7,3,19,"#9cb8d9");
+  pxRound(7,12,14,10,C.white,2);
+  // Marshmallows jumping vertically out of the bag and falling back in
+  const jumpers=[
+    { phase: 0.00, bx: 8,  lift: 11 },
+    { phase: 0.33, bx: 12, lift: 13 },
+    { phase: 0.66, bx: 16, lift: 10 }
+  ];
+  for(const jm of jumpers){
+    const cyc=((t*0.052)+jm.phase)%1;
+    const arc=Math.sin(cyc*Math.PI);
+    const jy=Math.round(4 - arc*jm.lift);
+    pxRound(jm.bx, jy, 5, 5, C.out, 2);
+    pxRound(jm.bx+1, jy+1, 3, 3, "#fbf7ff", 1);
+    px(jm.bx+1, jy+1, 2, 1, "#ffffff");
+  }
+  if(face) drawFoodFace(9, 14, mood);
+  ctx.restore();
+}
+
+function drawCookieDough(x,y,s=2.5,face=false,mood="happy",variant="out"){
+  ctx.save();
+  ctx.translate(Math.round(x),Math.round(y));
+  ctx.scale(s,s);
+  if(variant==="out"){
+    pxRound(6,4,16,14,C.outWood,6);
+    pxRound(7,5,14,12,"#e8bf89",5);
+    pxRound(9,7,3,3,C.outWood,1);
+    pxRound(15,8,3,3,C.outWood,1);
+    px(12,6,2,2,C.outWood);
+    px(10,12,2,2,C.outWood);
+    if(face) drawFoodFace(9, 8, mood);
+  } else {
+    pxRound(4,3,20,24,C.outCool,3);
+    pxRound(5,4,18,22,"#6ca1d9",2);
+    px(5,4,18,4,C.goldHi);
+    pxRound(7,10,14,13,C.white,2);
+    pxRound(8,12,12,9,"#e8bf89",3);
+    px(10,14,2,2,C.outWood); px(15,15,2,2,C.outWood); px(12,18,2,2,C.outWood);
+    if(face) drawFoodFace(9, 13, mood);
+  }
+  ctx.restore();
+}
+
+// Single cookie dough ice cream tub with creamy swirl and cookie dough chunks
+function drawIceCreamTub(x,y,s=2.5,face=false,mood="happy",variant="in"){
+  ctx.save();
+  ctx.translate(Math.round(x),Math.round(y));
+  ctx.scale(s,s);
+  if(variant==="out"){
+    // Cookie dough ice cream scoop with dough chunks and chocolate chips
+    pxRound(5,5,18,14,C.outWood,6);
+    pxRound(6,6,16,12,"#f5e4c3",5);
+    pxRound(8,7,9,4,C.cream,2);
+    pxRound(9,8,4,3,C.outWood,1); px(10,9,2,1,"#e8bf89");
+    pxRound(15,9,4,3,C.outWood,1); px(16,10,2,1,"#e8bf89");
+    px(13,7,2,2,C.outWood); px(8,13,2,2,C.outWood); px(18,12,2,2,C.outWood);
+    if(face) drawFoodFace(9, 9, mood);
+  } else {
+    pxRound(4,10,20,17,C.outWood,3);
+    pxRound(5,11,18,15,"#e8bf89",2);
+    px(5,11,18,3,C.cream);
+    pxRound(7,16,14,7,"#f5e4c3",1);
+    px(9,17,2,2,C.outWood); px(16,18,2,2,C.outWood); px(13,20,2,2,C.outWood);
+
+    // Cookie dough ice cream mound with dough bites & swirl on top
+    pxRound(11,0,6,4,C.outWood,2);
+    pxRound(12,1,4,2,C.cream,1);
+    pxRound(8,3,12,4,C.outWood,2);
+    pxRound(9,4,10,2,"#f5e4c3",1);
+    pxRound(6,6,16,5,C.outWood,2);
+    pxRound(7,7,14,3,"#f5e4c3",2);
+    pxRound(8,7,3,2,C.outWood,1); px(9,8,1,1,"#e8bf89");
+    pxRound(16,7,3,2,C.outWood,1); px(17,8,1,1,"#e8bf89");
+    px(13,8,2,2,C.outWood);
+
+    if(face) drawFoodFace(9, 16, mood);
+  }
+  ctx.restore();
+}
+
+function drawGherkinJar(x,y,s=2.5,face=false,mood="happy",t=0,variant="in"){
+  ctx.save();
+  ctx.translate(Math.round(x),Math.round(y));
+  ctx.scale(s,s);
+  if(variant==="out"){
+    pxRound(4,8,20,11,C.outCool,5);
+    pxRound(5,9,18,9,C.green,4);
+    pxRound(6,10,16,3,C.greenHi,2);
+    px(8,12,1,1,C.out); px(12,14,1,1,C.out); px(16,11,1,1,C.out); px(19,14,1,1,C.out);
+    if(face) drawFoodFace(9, 10, mood);
+  } else {
+    const lidHop=Math.round(Math.abs(Math.sin(t*0.26))*3.5);
+    const lidTilt=Math.sin(t*0.22)*1.2;
+    pxRound(4,5,20,22,C.outCool,4);
+    pxRound(5,6,18,20,"#bfe8d8",3);
+    pxRound(6,7,2,18,"#e7faf2",1);
+    pxRound(7,9,6,15,C.green,2); px(8,10,2,11,C.greenHi);
+    pxRound(14,9,6,15,C.green,2); px(15,10,2,11,C.greenHi);
+    pxRound(8,13,11,6,C.goldHi,1);
+    // Bouncing lid above jar
+    pxRound(7+lidTilt, 1-lidHop, 14, 5, C.outCool, 2);
+    pxRound(8+lidTilt, 2-lidHop, 12, 3, C.greenHi, 1);
+    if(face) drawFoodFace(9, 14, mood);
+  }
+  ctx.restore();
+}
+
+function drawPeanutButterJar(x,y,s=2.5,face=false,mood="happy",t=0,variant="in"){
+  ctx.save();
+  ctx.translate(Math.round(x),Math.round(y));
+  ctx.scale(s,s);
+  if(variant==="out"){
+    pxRound(6,6,16,13,C.outWood,5);
+    pxRound(7,7,14,11,"#c9803e",4);
+    pxRound(9,8,10,4,"#e3a262",2);
+    if(face) drawFoodFace(9, 9, mood);
+  } else {
+    const lidHop=Math.round(Math.abs(Math.sin(t*0.24+1.1))*3.5);
+    const lidTilt=Math.cos(t*0.2)*1.2;
+    pxRound(4,5,20,22,C.outWood,4);
+    pxRound(5,6,18,20,"#c9803e",3);
+    pxRound(6,7,2,18,"#e3a262",1);
+    pxRound(6,11,16,8,C.cream,2);
+    pxRound(8,13,12,4,C.brown,1);
+    // Bouncing lid above jar
+    pxRound(7+lidTilt, 1-lidHop, 14, 5, C.outWood, 2);
+    pxRound(8+lidTilt, 2-lidHop, 12, 3, "#eba967", 1);
+    if(face) drawFoodFace(9, 13, mood);
+  }
+  ctx.restore();
+}
+
+function drawCookies(x,y,s=2.5,face=false,mood="happy",variant="out",t=0){
+  ctx.save();
+  ctx.translate(Math.round(x),Math.round(y));
+  ctx.scale(s,s);
+  if(variant==="in"){
+    pxRound(4,2,20,25,C.outWood,3);
+    pxRound(5,3,18,23,"#d9829e",2);
+    px(5,4,18,3,C.goldHi);
+    pxRound(7,10,14,12,C.cream,2);
+    pxRound(9,12,4,4,"#c98247",2); pxRound(14,15,5,5,"#b87038",2);
+    px(10,13,1,1,C.outWood); px(16,17,1,1,C.outWood);
+    if(face) drawFoodFace(9, 13, mood);
+  } else {
+    // Single larger individual cookie only (no clumps or extra mini cookies)
+    pxRound(3,3,22,22,C.outWood,10);
+    pxRound(4,4,20,20,"#e3a266",9);
+    pxRound(6,5,14,4,"#f2b97e",3);
+    pxRound(8,7,3,3,C.outWood,1);
+    pxRound(16,8,3,3,C.outWood,1);
+    pxRound(12,15,3,3,C.outWood,1);
+    pxRound(7,17,2,2,C.outWood,1);
+    pxRound(18,16,2,2,C.outWood,1);
+    }
+  ctx.restore();
+}
+
+function drawCerealBox(x,y,s=2.5,face=false,mood="happy",variant="in",t=0){
+  ctx.save();
+  ctx.translate(Math.round(x),Math.round(y));
+  ctx.scale(s,s);
+  if(variant==="out"){
+    // Bouncing cereal pieces cluster when held/outside the box
+    const pieces=[
+      { phase: 0.00, baseX: 7,  ampX: 2.0, lift: 5, col: C.goldHi,  out: C.outWood },
+      { phase: 0.25, baseX: 12, ampX: -1.8, lift: 7, col: C.redHi,   out: C.outWarm },
+      { phase: 0.50, baseX: 16, ampX: 1.6, lift: 5, col: C.goldHi,  out: C.outWood },
+      { phase: 0.75, baseX: 11, ampX: -1.5, lift: 6, col: C.cream,   out: C.outCool }
+    ];
+    for(const pc of pieces){
+      const cyc=((t*0.055)+pc.phase)%1;
+      const arc=Math.sin(cyc*Math.PI);
+      const cx=Math.round(pc.baseX + Math.sin(t*0.14 + pc.phase*6)*pc.ampX);
+      const cy=Math.round(13 - arc*pc.lift);
+      pxRound(cx, cy, 5, 5, pc.out, 1);
+      px(cx+1, cy+1, 3, 3, pc.col);
+    }
+    if(face) drawFoodFace(9, 9, mood);
+  } else {
+    pxRound(5,2,18,25,C.outCool,3);
+    pxRound(6,3,16,23,"#5b92cc",2);
+    px(6,3,16,3,C.goldHi);
+    pxRound(7,8,14,4,C.cream,1);
+    px(8,9,12,2,C.red);
+    pxRound(7,14,14,9,C.white,2);
+    if(face) drawFoodFace(10, 15, mood);
+
+    // Multiple cereal pieces bouncing up above the box and falling back in
+    const pieces=[
+      { phase: 0.00, baseX: 8,  ampX: 2.2, lift: 10, col: C.goldHi,  out: C.outWood },
+      { phase: 0.25, baseX: 12, ampX: -2.0, lift: 12, col: C.redHi,   out: C.outWarm },
+      { phase: 0.50, baseX: 16, ampX: 1.8, lift: 9,  col: C.goldHi,  out: C.outWood },
+      { phase: 0.75, baseX: 14, ampX: -1.6, lift: 11, col: C.cream,   out: C.outCool }
+    ];
+    for(const pc of pieces){
+      const cyc=((t*0.048)+pc.phase)%1;
+      const arc=Math.sin(cyc*Math.PI);
+      const cx=Math.round(pc.baseX + Math.sin(t*0.13 + pc.phase*6)*pc.ampX);
+      const cy=Math.round(2 - arc*pc.lift);
+      pxRound(cx, cy, 4, 4, pc.out, 1);
+      px(cx+1, cy+1, 2, 2, pc.col);
+    }
+  }
+  ctx.restore();
+}
+
+function drawCheezWhiz(x,y,spray=true,s=2.5,face=false,mood="happy"){
+  ctx.save();
+  ctx.translate(Math.round(x),Math.round(y));
+  ctx.scale(s,s);
+  pxRound(7,6,14,21,C.outWood,3);
+  pxRound(8,7,12,19,C.goldHi,2);
+  px(8,8,2,17,"#fff2c6");
+  // Cheese emblem on the can instead of a face
+  pxRound(9,12,10,8,C.red,1);
+  pxRound(10,13,8,6,C.gold,1);
+  px(11,14,5,3,C.goldHi);
+  px(12,15,2,1,C.red);
+  pxRound(9,3,10,4,C.outCool,2);
+  pxRound(10,4,8,2,C.silverHi,1);
+  // Stem squirter colored yellow like the can, pointing left toward her mouth
+  pxRound(11,0,6,4,C.outWood,1);
+  px(12,1,4,2,C.goldHi);
+  pxRound(6,1,5,2,C.outWood,1);
+  px(7,1,4,1,C.goldHi);
+  ctx.restore();
+}
+
+function drawSodaBottle(x,y,t=0,s=2.55,face=false,mood="happy"){
+  ctx.save();
+  ctx.translate(Math.round(x),Math.round(y));
+  ctx.scale(s,s);
+  // Classic contour Coke bottle silhouette: narrow cap/neck, tapered shoulder, curvy waist & flared base
+  // Cap
+  pxRound(11,1,6,3,C.outWood,1);
+  px(12,2,4,1,C.redHi);
+  // Narrow tapered neck
+  pxRound(11,4,6,4,C.outWood,1);
+  px(12,4,4,4,C.brown);
+  px(12,4,1,4,C.brownHi);
+  // Gradual tapered upper shoulder (row-by-row contour)
+  pxRound(9,8,10,3,C.outWood,1);
+  px(10,8,8,3,C.brown);
+  px(10,8,2,3,C.brownHi);
+  // Upper hip flare
+  pxRound(7,11,14,4,C.outWood,2);
+  px(8,11,12,4,C.brown);
+  px(9,11,2,4,C.brownHi);
+  // Classic pinched Coke waist with red label band
+  pxRound(8,15,12,5,C.outWood,1);
+  px(9,15,10,5,C.red);
+  px(10,17,8,2,C.white);
+  // Lower contoured base flare & fluted foot
+  pxRound(7,20,14,6,C.outWood,2);
+  px(8,20,12,5,C.brown);
+  px(9,20,2,5,C.brownHi);
+  px(11,22,1,3,C.outWood);
+  px(14,22,1,3,C.outWood);
+  px(17,22,1,3,C.outWood);
+  pxRound(8,25,12,2,C.outWood,1);
+  if(face) drawFoodFace(10, 15, mood);
+  ctx.restore();
+}
+
+function drawSpoon(x,y,angle=0){
+  const bob=Math.round(Math.sin(angle)*2);
+  pxRound(x+2,y+3+bob,8,7,C.outCool,3);
+  pxRound(x+3,y+4+bob,6,5,C.silverHi,2);
+  px(x+4,y+5+bob,4,2,C.goldHi);
+  pxRound(x+10,y+5+bob,10,3,C.outCool,1);
+  px(x+11,y+6+bob,8,1,C.silver);
+}
+
+function drawFoodById(id, x, y, t=0, scale=2.5, face=false, mood="happy", variant="out"){
+  switch(id){
+    case "pizza": drawPizzaSlice(x,y,scale,face,mood,variant,t); break;
+    case "chicken": drawChickenLeg(x,y,scale,face,mood,variant); break;
+    case "pretzels": drawPretzel(x,y,scale,face,mood,variant); break;
+    case "chips": drawChipsBag(x,y,scale,face,mood,variant); break;
+    case "marshmallow": drawMarshmallow(x,y,Math.round(Math.abs(Math.sin(t*0.35))*2),scale,face,mood,t); break;
+    case "dough": drawCookieDough(x,y,scale,face,mood,variant); break;
+    case "icecream": drawIceCreamTub(x,y,scale,face,mood,variant); break;
+    case "gherkins": drawGherkinJar(x,y,scale,face,mood,t,variant); break;
+    case "pb": drawPeanutButterJar(x,y,scale,face,mood,t,variant); break;
+    case "cookies": drawCookies(x,y,scale,face,mood,variant,t); break;
+    case "cereal": drawCerealBox(x,y,scale,face,mood,variant,t); break;
+    case "cheez": drawCheezWhiz(x,y,true,scale,face,mood); break;
+    case "soda": drawSodaBottle(x,y,t,scale+0.05,face,mood); break;
+  }
+}
+
+function usesSpoon(foodId){
+  return ["icecream","pb","dough"].includes(foodId);
+}
+
+// No container in right hand when eating pizza slice or chicken leg
+function hasContainerForRightHand(foodId){
+  return ["pretzels","chips","dough","icecream","gherkins","pb","cookies","cereal"].includes(foodId);
+}
+
+function drawSingleBow(cx, cy, faceDir=1){
+  pxTriangle(cx - 1, cy + 2, cx - 7, cy - 2, cx - 7, cy + 6, C.outCool);
+  pxTriangle(cx - 1, cy + 2, cx - 6, cy - 1, cx - 6, cy + 5, faceDir >= 0 ? C.pjBlueHi : C.pjBlue);
+  pxTriangle(cx + 1, cy + 2, cx + 7, cy - 2, cx + 7, cy + 6, C.outCool);
+  pxTriangle(cx + 1, cy + 2, cx + 6, cy - 1, cx + 6, cy + 5, faceDir >= 0 ? C.pjBlue : C.pjBlueHi);
+  pxRound(cx - 1, cy, 3, 5, C.outCool, 1);
+  pxRound(cx, cy + 1, 1, 3, C.pjBlueHi, 0);
+}
+
+function drawHairBows(bx, by, tailWhip){
+  drawSingleBow(bx - 13, by - 43 - Math.abs(tailWhip), -1);
+  drawSingleBow(bx + 13, by - 43 + tailWhip, 1);
+}
+
+function girl(x=96, y=GIRL_FLOOR_Y, pose="frantic", t=0, heldFood=null){
+  const speed=pose==="startled"?0.32:0.22;
+  const phase=t*speed;
+  const franticJitter=pose==="startled"
+    ? Math.sin(t*0.38)*1.6
+    : Math.sin(t*0.24)*0.8;
+  const bob=pose==="startled"
+    ? -Math.abs(Math.sin(t*0.28))*3.2
+    : pose==="eat"
+      ? Math.sin(t*0.25)*1.4
+      : Math.sin(phase)*1.4;
+
+  const bx=Math.round(x+franticJitter);
+  const by=Math.round(y+bob);
+
+  pxAlpha(bx-15,by+19,32,5,"rgba(14,10,22,0.48)");
+
+  const isEating=(pose==="eat" || Boolean(heldFood));
+  const chewWave=Math.sin(t*0.34);
+  const cheekPuff=isEating ? Math.round((chewWave + 1) * 1.1) : 0;
+  const jawDrop=isEating ? (chewWave > -0.25 ? 1 : 0) : 0;
+
+  pxRound(bx-10-cheekPuff, by-42, 22+cheekPuff*2, 19+jawDrop, C.outWarm, 4);
+  pxRound(bx-9-cheekPuff,  by-41, 20+cheekPuff*2, 17+jawDrop, C.skin, 3);
+  pxRound(bx-8,            by-40, 18, 3, C.skinHi, 1);
+  pxRound(bx-11-cheekPuff, by-38, 3, 7, C.outWarm, 1); px(bx-10-cheekPuff, by-37, 2, 5, C.skin);
+  pxRound(bx+9+cheekPuff,  by-38, 3, 7, C.outWarm, 1); px(bx+10+cheekPuff,  by-37, 2, 5, C.skin);
+
+  if(pose==="startled"){
+    px(bx-8,by-37,6,6,C.out); px(bx-7,by-36,4,4,C.white); px(bx-5,by-35,2,2,C.out);
+    px(bx+3,by-37,6,6,C.out); px(bx+4,by-36,4,4,C.white); px(bx+6,by-35,2,2,C.out);
+  } else {
+    px(bx-7,by-36,5,5,C.out); px(bx-6,by-35,3,3,C.white); px(bx-5,by-34,2,2,C.out); px(bx-6,by-35,1,1,C.white);
+    px(bx+3,by-36,5,5,C.out); px(bx+4,by-35,3,3,C.white); px(bx+5,by-34,2,2,C.out); px(bx+4,by-35,1,1,C.white);
+  }
+
+  const blushW=4+cheekPuff;
+  const blushH=2+(cheekPuff>0?1:0);
+  px(bx-8-cheekPuff,by-31,blushW,blushH,C.blush);
+  px(bx+6,by-31,blushW,blushH,C.blush);
+
+  if(pose==="startled"){
+    px(bx-3,by-30,8,6,C.outWarm);
+    px(bx-2,by-29,6,4,C.redHi);
+  } else if(isEating){
+    const mouthH=5+jawDrop;
+    px(bx-3,by-31,8,mouthH,C.outWarm);
+    px(bx-2,by-30,6,mouthH-2,C.redHi);
+    px(bx-1,by-30,4,1,C.white);
+    px(bx-1,by-28+jawDrop,4,2,C.pinkHi);
+  } else {
+    px(bx-3,by-30,8,5,C.outWarm);
+    px(bx-2,by-29,6,3,C.redHi);
+    px(bx-1,by-29,4,1,C.white);
+  }
+
+  const tailWhip=Math.round(Math.sin(phase-0.5)*2.0);
+  pxRound(bx-14, by-52, 31, 16, C.out, 6);
+  pxRound(bx-13, by-51, 29, 14, C.hair, 5);
+  pxRound(bx-11, by-50, 17, 4, C.hairHi, 2);
+  pxRound(bx-14, by-42, 5, 16, C.out, 2);
+  pxRound(bx-13, by-41, 4, 14, C.hair, 2);
+  pxRound(bx+12, by-42, 5, 16, C.out, 2);
+  pxRound(bx+13, by-41, 4, 14, C.hair, 2);
+  pxRound(bx-10, by-41, 21, 5, C.hair, 2);
+  px(bx-8, by-37, 4, 2, C.hair);
+  px(bx-2, by-37, 4, 2, C.hair);
+  px(bx+4, by-37, 4, 2, C.hair);
+  pxRound(bx-17, by-44-Math.abs(tailWhip), 8, 20, C.out, 3);
+  pxRound(bx-16, by-43-Math.abs(tailWhip), 7, 18, C.hair2, 3);
+  pxRound(bx+14, by-43+tailWhip, 8, 19, C.out, 3);
+  pxRound(bx+15, by-42+tailWhip, 6, 17, C.hair2, 3);
+  drawHairBows(bx, by, tailWhip);
+
+  pxRound(bx-14,by-24,30,25,C.outCool,3);
+  const stripes=[-13,-10,-7,-4,-1,2,5,8,11];
+  stripes.forEach((sx,idx)=>{
+    const sw=(idx===stripes.length-1)?4:3;
+    const col=(idx%2===0)?C.pjBlue:C.pjWhite;
+    px(bx+sx,by-23,sw,23,col);
+  });
+  px(bx-5,by-23,4,4,C.pjWhite);
+  px(bx+2,by-23,4,4,C.pjWhite);
+  px(bx-1,by-23,3,23,C.outCool);
+  px(bx,by-23,2,23,C.pjWhite);
+  px(bx,by-19,2,2,C.pjBlueShade);
+  px(bx,by-13,2,2,C.pjBlueShade);
+  px(bx,by-7,2,2,C.pjBlueShade);
+
+  const stepL=Math.round(Math.sin(phase)*1.6);
+  const stepR=Math.round(-Math.sin(phase)*1.6);
+
+  pxRound(bx-12,by,12,18,C.outCool,2);
+  px(bx-11,by,3,17,C.pjBlue);
+  px(bx-8,by,3,17,C.pjWhite);
+  px(bx-5,by,4,17,C.pjBlue);
+  px(bx-11,by+14,10,3,C.pjWhite);
+
+  pxRound(bx+2,by,12,18,C.outCool,2);
+  px(bx+3,by,3,17,C.pjWhite);
+  px(bx+6,by,3,17,C.pjBlue);
+  px(bx+9,by,4,17,C.pjWhite);
+  px(bx+3,by+14,10,3,C.pjWhite);
+
+  pxRound(bx-14,by+15+stepL,14,6,C.outWood,2);
+  pxRound(bx-13,by+16+stepL,12,4,C.gold,2);
+  px(bx-12,by+16+stepL,6,1,C.goldHi);
+
+  pxRound(bx+1,by+15+stepR,14,6,C.outWood,2);
+  pxRound(bx+2,by+16+stepR,12,4,C.gold,2);
+  px(bx+3,by+16+stepR,6,1,C.goldHi);
+
+  const armFlap=Math.round(Math.sin(t*0.32)*1.5);
+
+  if(pose==="grab"){
+    // Longer reaching arm toward fridge/food, extended by two extra pajama stripes
+    pxRound(bx+13,by-21,24,6,C.outCool,2);
+    px(bx+14,by-20,4,4,C.pjBlue);
+    px(bx+18,by-20,4,4,C.pjWhite);
+    px(bx+22,by-20,4,4,C.pjBlue);
+    px(bx+26,by-20,4,4,C.pjWhite);
+    px(bx+30,by-20,3,4,C.pjBlue);
+    px(bx+33,by-20,3,4,C.pjWhite);
+    pxRound(bx+36,by-22,7,7,C.outWarm,2);
+    pxRound(bx+37,by-21,5,5,C.skin,2);
+
+    // Longer relaxed arm on the left extended by two extra pajama stripes
+    pxRound(bx-19,by-22+armFlap,6,16,C.outCool,2);
+    px(bx-18,by-21+armFlap,4,3,C.pjBlue);
+    px(bx-18,by-18+armFlap,4,3,C.pjWhite);
+    px(bx-18,by-15+armFlap,4,3,C.pjBlue);
+    px(bx-18,by-12+armFlap,4,3,C.pjWhite);
+    px(bx-18,by-9+armFlap,4,2,C.pjBlue);
+    pxRound(bx-20,by-7+armFlap,7,6,C.outWarm,2);
+    pxRound(bx-19,by-6+armFlap,5,4,C.skin,2);
+  } else if(pose==="eat"||heldFood){
+    const actionCycle=Math.sin(t*0.18);
+    const lift=Math.round(-Math.abs(actionCycle)*2.5);
+    const swing=Math.round(actionCycle*1.2);
+    const bobHand=Math.round(actionCycle*1.0);
+
+    const lx=bx+4+swing;
+    const ly=by-38+lift;
+    const mouthX=bx+1;
+    const mouthY=by-29;
+
+    if(heldFood==="soda"){
+      // Soda bottle rotated toward her mouth
+      const bX = bx + 13 + swing;
+      const bY = by - 25 + lift;
+      const bAng = -1.28;
+      ctx.save();
+      ctx.translate(bX, bY);
+      ctx.rotate(bAng);
+      drawSodaBottle(-14, -14, t, 1.52, false, "happy");
+      ctx.restore();
+
+      const tipLocalX = -2.0 * 1.52, tipLocalY = -11.5 * 1.52;
+      const cosA = Math.cos(bAng), sinA = Math.sin(bAng);
+      const tipX = bX + tipLocalX * cosA - tipLocalY * sinA;
+      const tipY = bY + tipLocalX * sinA + tipLocalY * cosA;
+      for(let s=0; s<6; s++){
+        const u = ((s + (t*0.22)%1) / 6);
+        const sx = lerp(tipX, mouthX, u);
+        const sy = lerp(tipY, mouthY, u) + Math.sin(u*Math.PI)*2.0;
+        pxRound(sx-1, sy-1, 2, 2, C.brownHi, 1);
+        px(sx, sy, 1, 1, C.white);
+      }
+
+      // Hand slightly lower on the brown bottle
+      const gripLocalX = 0.0 * 1.52, gripLocalY = 10.5 * 1.52;
+      const gripX = Math.round(bX + gripLocalX * cosA - gripLocalY * sinA);
+      const gripY = Math.round(bY + gripLocalX * sinA + gripLocalY * cosA) + 2;
+      pxRound(gripX-3, gripY-3, 7, 7, C.outWarm, 2);
+      pxRound(gripX-2, gripY-2, 5, 5, C.skin, 2);
+    } else if(heldFood==="cheez"){
+      // Cheez Whiz can held up near her mouth (no spray)
+      const cX = bx + 15 + swing;
+      const cY = by - 22 + lift;
+      const cAng = -0.32;
+      ctx.save();
+      ctx.translate(cX, cY);
+      ctx.rotate(cAng);
+      drawCheezWhiz(-14, -14, false, 1.52, false, "happy");
+      ctx.restore();
+
+const cosC = Math.cos(cAng), sinC = Math.sin(cAng);
+      // Hand placed realistically on the right side of the Cheez Whiz can (+10px right)
+      const gripLocalX = 6.2 * 1.52, gripLocalY = 3.2 * 1.52;
+      const gripX = Math.round(cX + gripLocalX * cosC - gripLocalY * sinC) + 10;
+      const gripY = Math.round(cY + gripLocalX * sinC + gripLocalY * cosC);
+      // Main palm/knuckles gripping the right side of the can
+      pxRound(gripX-3, gripY-3, 7, 8, C.outWarm, 2);
+      pxRound(gripX-2, gripY-2, 5, 6, C.skin, 2);
+      // Curved fingers wrapping onto the right edge of the can
+      px(gripX-3, gripY-2, 2, 1, C.outWarm);
+      px(gripX-3, gripY+0, 2, 1, C.outWarm);
+      px(gripX-3, gripY+2, 2, 1, C.outWarm);
+      // Thumb resting naturally higher on the inner-right rim
+      pxRound(gripX-4, gripY-5, 3, 4, C.outWarm, 1);
+      px(gripX-3, gripY-4, 2, 2, C.skinHi);
+    } else if(heldFood==="pizza"){
+      // Pizza slice pointing left toward mouth; hand positioned closely right on the pizza crust
+      const pCenterX = lx + 12;
+      const pCenterY = ly + 10;
+      ctx.save();
+      ctx.translate(pCenterX, pCenterY);
+      ctx.rotate(Math.PI / 2);
+      drawPizzaSlice(-14, -14, 1.32, false, "happy", "out", t);
+      ctx.restore();
+      const brX = Math.round(pCenterX + 9);
+      const brY = Math.round(pCenterY + 1);
+      pxRound(brX, brY, 7, 7, C.outWarm, 2);
+      pxRound(brX+1, brY+1, 5, 5, C.skin, 2);
+    } else if(usesSpoon(heldFood)){
+      const fx = lx - 6;
+      const fy = ly + 6;
+      drawSpoon(fx, fy, t*0.18);
+      // Left hand gripping the spoon handle right at its end
+      const brX = Math.round(fx + 17);
+      const brY = Math.round(fy + 5);
+      pxRound(brX, brY, 7, 7, C.outWarm, 2);
+      pxRound(brX+1, brY+1, 5, 5, C.skin, 2);
+} else if(heldFood==="chicken"){
+      // Hand positioned on the horizontal white chicken bone so the bone is partially covered from the bottom
+      const fx = lx - 4;
+      const fy = ly;
+      const sScale = 1.32;
+      const brX = Math.round(fx + 20 * sScale);
+      const brY = Math.round(fy + 10.5 * sScale);
+      drawFoodById(heldFood, fx, fy, t, sScale, false, "happy", "out");
+      pxRound(brX, brY, 7, 7, C.outWarm, 2);
+      pxRound(brX+1, brY+1, 5, 5, C.skin, 2);
+    } else {
+      const fx = lx - 4;
+      const fy = ly;
+      const sScale = 1.32;
+      drawFoodById(heldFood, fx, fy, t, sScale, false, "happy", "out");
+      // Place left hand right on the lower-right rim/edge of each specific food sprite
+      let brX = Math.round(fx + 19 * sScale);
+      let brY = Math.round(fy + 15 * sScale);
+      if(heldFood==="cookies"){
+        brX = Math.round(fx + 21 * sScale);
+        brY = Math.round(fy + 16 * sScale);
+      } else if(heldFood==="chips"){
+        brX = Math.round(fx + 19 * sScale);
+        brY = Math.round(fy + 14 * sScale);
+      } else if(heldFood==="pretzels"){
+        brX = Math.round(fx + 21 * sScale);
+        brY = Math.round(fy + 15 * sScale);
+      } else if(heldFood==="marshmallow"){
+        brX = Math.round(fx + 19 * sScale);
+        brY = Math.round(fy + 16 * sScale);
+      } else if(heldFood==="gherkins"){
+        brX = Math.round(fx + 19 * sScale);
+        brY = Math.round(fy + 14 * sScale);
+      } else if(heldFood==="cereal"){
+        brX = Math.round(fx + 17 * sScale);
+        brY = Math.round(fy + 14 * sScale);
+      }
+      pxRound(brX, brY, 7, 7, C.outWarm, 2);
+      pxRound(brX+1, brY+1, 5, 5, C.skin, 2);
+    }
+
+    const rArmY = by - 22 + bobHand;
+    if(hasContainerForRightHand(heldFood)){
+      const cBoxX = bx - 36;
+      const cBoxY = by - 31 + bobHand;
+      drawFoodById(heldFood, cBoxX, cBoxY, t, 1.32, false, "happy", "in");
+      // She is left-handed, so her right hand holds the opposite (left) side of the package
+      const contHandX = Math.round(cBoxX + 3 * 1.32 - 3);
+      const contHandY = Math.round(cBoxY + 13 * 1.32);
+      pxRound(contHandX, contHandY, 7, 7, C.outWarm, 2);
+      pxRound(contHandX+1, contHandY+1, 5, 5, C.skin, 2);
+    } else {
+      // Right arm extended by two extra pajama stripes (blue + white = +6px)
+      pxRound(bx-18, rArmY, 6, 16, C.outCool, 2);
+      px(bx-17, rArmY+1, 4, 3, C.pjBlue);
+      px(bx-17, rArmY+4, 4, 3, C.pjWhite);
+      px(bx-17, rArmY+7, 4, 3, C.pjBlue);
+      px(bx-17, rArmY+10, 4, 3, C.pjWhite);
+      pxRound(bx-18, rArmY+14, 7, 7, C.outWarm, 2);
+      pxRound(bx-17, rArmY+15, 5, 5, C.skin, 2);
+    }
+  } else {
+    // Longer arms in Scene 1 startled pose matching the extended pajama stripe length
+    pxRound(bx-19,by-22+armFlap,6,16,C.outCool,2);
+    px(bx-18,by-21+armFlap,4,3,C.pjBlue);
+    px(bx-18,by-18+armFlap,4,3,C.pjWhite);
+    px(bx-18,by-15+armFlap,4,3,C.pjBlue);
+    px(bx-18,by-12+armFlap,4,3,C.pjWhite);
+    px(bx-18,by-9+armFlap,4,2,C.pjBlue);
+    pxRound(bx-20,by-7+armFlap,7,6,C.outWarm,2);
+    pxRound(bx-19,by-6+armFlap,5,4,C.skin,2);
+
+    pxRound(bx+14,by-22-armFlap,6,16,C.outCool,2);
+    px(bx+15,by-21-armFlap,4,3,C.pjWhite);
+    px(bx+15,by-18-armFlap,4,3,C.pjBlue);
+    px(bx+15,by-15-armFlap,4,3,C.pjWhite);
+    px(bx+15,by-12-armFlap,4,3,C.pjBlue);
+    px(bx+15,by-9-armFlap,4,2,C.pjWhite);
+    pxRound(bx+14,by-7-armFlap,7,6,C.outWarm,2);
+    pxRound(bx+15,by-6-armFlap,5,4,C.skin,2);
+  }
+}
+
+// Ordered list of foods in exact appearance & left-to-right stacking sequence
+const STACKED_FOOD_DEFS=[
+  { id: "pizza",       face: false, mood: "smirk",     variant: "out" },
+  { id: "chicken",     face: false, mood: "happy",     variant: "out" },
+  { id: "pretzels",    face: false, mood: "happy",     variant: "in"  },
+  { id: "chips",       face: false, mood: "surprised", variant: "in"  },
+  { id: "marshmallow", face: true,  mood: "happy",     variant: "in"  },
+  { id: "icecream",    face: false, mood: "smirk",     variant: "in"  }, // Single cookie dough ice cream
+  { id: "gherkins",    face: true,  mood: "smirk",     variant: "in"  },
+  { id: "pb",          face: true,  mood: "happy",     variant: "in"  },
+  { id: "cookies",     face: false, mood: "happy",     variant: "out" },
+  { id: "cereal",      face: true,  mood: "surprised", variant: "in"  },
+  { id: "cheez",       face: false, mood: "smirk",     variant: "in"  },
+  { id: "soda",        face: true,  mood: "surprised", variant: "in"  }
+];
+
+// Medley of the best foods she had eaten in the closing scene
+const BEST_MEDLEY_IDS=["pizza","chicken","icecream","cookies","soda","cheez"];
+
+function getLeftToRightSlot(stackIndex, totalGroupCount, scale=1.42){
+  // Line up from the left side, spacing/layout calculated for the full group count
+  const cols=6;
+  const col=stackIndex % cols;
+  const row=Math.floor(stackIndex / cols);
+  const fw=Math.round(28 * scale);
+  const fh=Math.round(27 * scale);
+  const groupCols=Math.min(cols, Math.max(1, totalGroupCount));
+  const leftMargin=8;
+  const maxRight=W - 8;
+  const totalSpan=Math.max(0, maxRight - leftMargin - fw);
+  const stepX = groupCols > 1 ? Math.min(fw + 8, Math.floor(totalSpan / (groupCols - 1))) : 0;
+  const x = leftMargin + col * stepX;
+  const y = 186 + row * (fh + 10);
+  return {
+    x: Math.max(2, Math.min(W - fw - 2, x)),
+    y: Math.max(184, Math.min(H - fh - 2, y)),
+    w: fw,
+    h: fh,
+    scale
+  };
+}
+
+function getRandomLittleHop(stackIdx, t){
+  // Subtle pseudo-random little hops so each large food jumps gently
+  const seed = stackIdx * 13.37 + 2.71;
+  const phase = (t * (0.042 + (stackIdx % 5) * 0.006) + seed) % 1;
+  const gate = Math.sin((t * 0.035 + seed * 1.9) * Math.PI * 2);
+  if(gate < 0.15) return 0;
+  const hopArc = Math.sin(phase * Math.PI);
+  const maxHop = 4.5 + (stackIdx % 3) * 1.5;
+  return -Math.round(hopArc * maxHop);
+}
+
+function getFoodsForSceneDisplay(sceneIdx){
+  if(sceneIdx === VIGNETTES.length - 1){
+    const eatenSoFar = [];
+    for(let k=0; k<sceneIdx && k<VIGNETTES.length; k++){
+      const fid = VIGNETTES[k].foodId;
+      if(fid && !eatenSoFar.includes(fid)) eatenSoFar.push(fid);
+    }
+    const medley = BEST_MEDLEY_IDS.filter(id => eatenSoFar.includes(id));
+    return medley.length ? medley : BEST_MEDLEY_IDS;
+  }
+  const seen=[];
+  for(let k=0; k<=sceneIdx && k<VIGNETTES.length; k++){
+    const fid=VIGNETTES[k].foodId;
+    if(fid && !seen.includes(fid)){
+      seen.push(fid);
+    }
+  }
+  return seen;
+}
+
+function drawScene(i,t,p,totalProgressRatio=0,secInScene=0,sceneSpan=5.5){
+  const isLastScene = (i === VIGNETTES.length - 1);
+  const effectiveSpan = isLastScene ? Math.max(4.5, sceneSpan || 5.5) : Math.max(4.0, sceneSpan || 5.5);
+  const closeWindowStart = 0.0;
+  const doorCloseMoment = 1.2;
+  const closingPhase = isLastScene;
+  const doorSlammedShut = (isLastScene && secInScene >= doorCloseMoment);
+  const fridgeIsOpen = (i >= 2) && !doorSlammedShut;
+
+  background(t, fridgeIsOpen);
+  traditionalClock(CLOCK_POS.cx, CLOCK_POS.cy, CLOCK_POS.r, t, totalProgressRatio);
+
+  let gx=92;
+  const gy=GIRL_FLOOR_Y;
+  if(i===0){
+    gx=48;
+  } else if(i===1){
+    gx=lerp(48,92,clamp01(p));
+  } else if(closingPhase){
+    const closeReach = clamp01((secInScene - closeWindowStart) / Math.max(0.25, doorCloseMoment - closeWindowStart));
+    gx=lerp(92, FRIDGE_X - 24, closeReach);
+  } else {
+    gx=92 + Math.sin(t*0.14)*3.5;
+  }
+
+  // Render large tile foods lined up from the left, calculated for the full group (no shadows underneath)
+  const displayIds = getFoodsForSceneDisplay(i);
+  const stackScale = 1.42;
+  const totalCount = displayIds.length;
+  displayIds.forEach((foodId, stackIdx) => {
+    const def = STACKED_FOOD_DEFS.find(d => d.id === foodId) || { id: foodId, face: false, mood: "happy", variant: "out" };
+    const slot = getLeftToRightSlot(stackIdx, totalCount, stackScale);
+    const isNewestInScene = (!isLastScene && VIGNETTES[i] && VIGNETTES[i].foodId === foodId);
+    const slideIn = isNewestInScene ? (1 - Math.pow(1 - clamp01(p * 2.4), 2)) : 1;
+    const settleOffsetX = Math.round((1 - slideIn) * 18);
+    const hopOffsetY = getRandomLittleHop(stackIdx, t);
+    const fx = Math.max(2, Math.min(W - slot.w - 2, slot.x + settleOffsetX));
+    const fy = Math.max(184, Math.min(H - slot.h - 2, slot.y + hopOffsetY));
+
+    drawFoodById(def.id, fx, fy, t, slot.scale, Boolean(def.face), def.mood || "happy", def.variant || "out");
+  });
+
+  fridge(fridgeIsOpen);
+
+  if(doorSlammedShut){
+    const slamAge = clamp01((secInScene - doorCloseMoment) / 1.4);
+    if(slamAge < 0.85){
+      const puffR = Math.round(6 + slamAge * 10);
+      pxAlpha(FRIDGE_X - puffR, FRIDGE_Y + FRIDGE_H*0.5 - puffR*0.5, puffR*2, puffR, "rgba(255,244,228,0.28)");
+    }
+  }
+
+  let activeFood = null;
+  if(!isLastScene && i >= 2){
+    const sc = VIGNETTES[i];
+    if(sc && sc.mergeAll && displayIds.length > 0){
+      const cycleIdx = Math.floor(p * displayIds.length) % displayIds.length;
+      activeFood = displayIds[cycleIdx];
+    } else if(sc && sc.foodId){
+      activeFood = sc.foodId;
+    } else if(displayIds.length > 0){
+      activeFood = displayIds[displayIds.length - 1];
+    }
+  }
+
+  let pose="frantic";
+  if(i===0){
+    pose="startled";
+  } else if(i===1){
+    pose=p>0.65 ? "grab" : "frantic";
+  } else if(closingPhase){
+    pose = doorSlammedShut ? "frantic" : "grab";
+  } else if(i>=2 && activeFood){
+    pose="eat";
+  }
+
+  const heldFood=(pose==="eat")?activeFood:null;
+  girl(gx,gy,pose,t,heldFood);
+
+  if(i===0){
+    const floatY=Math.round(Math.sin(t*0.12)*2);
+    text("AFTER MIDNIGHT",160,18+floatY,15,C.gold,"center");
+  }
+
+  if(isLastScene && secInScene >= doorCloseMoment){
+    const dimDuration = 3.8;
+    const rawFade = clamp01((secInScene - doorCloseMoment) / dimDuration);
+    const lightsOut = Math.min(1.0, rawFade * rawFade * (3 - 2 * rawFade));
+    ctx.save();
+    ctx.globalAlpha = lightsOut;
+    ctx.fillStyle = "#000000";
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
+}
+
+const VIGNETTES = [
+  { num: 1, time: "0:00:00", foodId: null, lyrics: "After Midnight!", render: (tick, progress, totalProg, secInScene, sceneSpan) => drawScene(0, tick, progress, totalProg, secInScene, sceneSpan) },
+
+  { num: 2, time: "0:00:05", foodId: null, lyrics: "After midnight! After a nightmare! Where can I find comfort? Settle this unease inside! Straight to the kitchen!", render: (tick, progress, totalProg, secInScene, sceneSpan) => drawScene(1, tick, progress, totalProg, secInScene, sceneSpan) },
+
+  { num: 3, time: "0:00:20", foodId: "pizza", lyrics: "Straight to the fridge! Leftover pizza!", render: (tick, progress, totalProg, secInScene, sceneSpan) => drawScene(2, tick, progress, totalProg, secInScene, sceneSpan) },
+
+  { num: 4, time: "0:00:23", foodId: "chicken", lyrics: "Cold fried chicken! Cold! Cold! Cold! Cold! Greasy! Straight from the fridge!", render: (tick, progress, totalProg, secInScene, sceneSpan) => drawScene(3, tick, progress, totalProg, secInScene, sceneSpan) },
+
+  { num: 5, time: "0:00:33", foodId: "pretzels", lyrics: "Pretzels!", render: (tick, progress, totalProg, secInScene, sceneSpan) => drawScene(4, tick, progress, totalProg, secInScene, sceneSpan) },
+
+  { num: 6, time: "0:00:37", foodId: "chips", lyrics: "And potato chips!", render: (tick, progress, totalProg, secInScene, sceneSpan) => drawScene(5, tick, progress, totalProg, secInScene, sceneSpan) },
+
+  { num: 7, time: "0:00:38", foodId: "marshmallow", lyrics: "Marshmallows! Squishy! Spongy! Bouncing 'cross the floor! Straight from the bag and onto the floor!", render: (tick, progress, totalProg, secInScene, sceneSpan) => drawScene(6, tick, progress, totalProg, secInScene, sceneSpan) },
+
+  { num: 8, time: "0:00:54", foodId: "icecream", lyrics: "Smooth! Creamy! Cookie dough! Ice cream! Straight from the freezer! Straight from the tub!", render: (tick, progress, totalProg, secInScene, sceneSpan) => drawScene(7, tick, progress, totalProg, secInScene, sceneSpan) },
+
+  { num: 9, time: "0:01:01", foodId: "gherkins", lyrics: "Sweet gherkins! Crunchy!", render: (tick, progress, totalProg, secInScene, sceneSpan) => drawScene(8, tick, progress, totalProg, secInScene, sceneSpan) },
+
+  { num: 10, time: "0:01:03", foodId: "pb", lyrics: "Peanut butter! Crunchy peanut butter! Eat with a spoon! Open the jar! Straight from the jar!", render: (tick, progress, totalProg, secInScene, sceneSpan) => drawScene(9, tick, progress, totalProg, secInScene, sceneSpan) },
+
+  { num: 11, time: "0:01:13", foodId: "cookies", lyrics: "Chocolate chip cookies!", render: (tick, progress, totalProg, secInScene, sceneSpan) => drawScene(10, tick, progress, totalProg, secInScene, sceneSpan) },
+
+  { num: 12, time: "0:01:15", foodId: "cereal", lyrics: "And breakfast cereal! Dry breakfast cereal! By the fistful! Open the box! Straight from the box!", render: (tick, progress, totalProg, secInScene, sceneSpan) => drawScene(11, tick, progress, totalProg, secInScene, sceneSpan) },
+
+  { num: 13, time: "0:01:26", foodId: "cheez", lyrics: "Cheez Whiz! Into my mouth! Straight from the can! Straight from the can! Into my mouth! Into my mouth! You can't stop me!", render: (tick, progress, totalProg, secInScene, sceneSpan) => drawScene(12, tick, progress, totalProg, secInScene, sceneSpan) },
+
+  { num: 14, time: "0:01:40", foodId: "soda", lyrics: "Wash it all down! Wash it all down! Wash it all down! Two-liter bottle! Fizzy! Fizzy! Fizzy! Cold! Cold! Cold! Burp! Burp! Straight from the bottle!", render: (tick, progress, totalProg, secInScene, sceneSpan) => drawScene(13, tick, progress, totalProg, secInScene, sceneSpan) },
+
+  { num: 15, time: "0:02:00", foodId: null, mergeAll: true, lyrics: "Straight from the fridge! Straight from the fridge! Straight from the fridge!", render: (tick, progress, totalProg, secInScene, sceneSpan) => drawScene(14, tick, progress, totalProg, secInScene, sceneSpan) },
+
+  { num: 16, time: "0:02:26", foodId: null, lyrics: "", render: (tick, progress, totalProg, secInScene, sceneSpan) => drawScene(15, tick, progress, totalProg, secInScene, sceneSpan) }
+];
+
+function timeToSeconds(s){const m=/^(\d{1,2}):(\d{2}):(\d{2})$/.exec(String(s).trim());if(!m)throw new Error("Invalid scene time "+s);const h=+m[1],mi=+m[2],se=+m[3];if(mi>59||se>59)throw new Error("Invalid scene time "+s);return h*3600+mi*60+se}
+VIGNETTES.forEach(s=>s.start=timeToSeconds(s.time));
+let currentScene=0,tick=0,started=false,audioLoaded=false,audioError=false,fallbackTime=0,lastFrameMs=performance.now(),manualNav=false,manualTargetSec=0,finaleElapsed=0;
+function getPlaybackTime(){if(manualNav)return fallbackTime;if(audio.ended&&currentScene===VIGNETTES.length-1)return VIGNETTES[currentScene].start+finaleElapsed;if(audioLoaded&&!audioError&&isFinite(audio.duration)&&audio.duration>0)return audio.currentTime||0;return fallbackTime}
+function getEffectiveDuration(){const lastStart=VIGNETTES[VIGNETTES.length-1].start+5.5;const base=isFinite(audio.duration)&&audio.duration>0?Math.max(lastStart,audio.duration):lastStart;return Math.max(base,getPlaybackTime())}
+function setScene(idx){const prevScene=currentScene;currentScene=(idx%VIGNETTES.length+VIGNETTES.length)%VIGNETTES.length;if(currentScene===VIGNETTES.length-1&&prevScene!==VIGNETTES.length-1)finaleElapsed=0;const s=VIGNETTES[currentScene];document.getElementById("captionText").innerHTML=`<span class="scene-num">Scene: ${s.num}</span> <span class="lyric-highlight">${s.lyrics}</span>`}
+function jumpToScene(idx){const target=(idx%VIGNETTES.length+VIGNETTES.length)%VIGNETTES.length;if(target!==15)autoClickedAfter15=false;const sec=VIGNETTES[target].start;manualNav=true;manualTargetSec=sec;fallbackTime=sec;finaleElapsed=0;setScene(target);try{audio.currentTime=sec}catch(e){}}
+function clearManualNavIfCaughtUp(){if(manualNav&&!audio.ended&&audioLoaded&&!audioError&&isFinite(audio.currentTime)&&Math.abs(audio.currentTime-manualTargetSec)<.35){fallbackTime=audio.currentTime;manualNav=false}}
+let autoClickedAfter15=false;
+function triggerAutoNextAfter15(){
+  if(autoClickedAfter15)return;
+  autoClickedAfter15=true;
+  const nb=document.getElementById("nextBtn");
+  if(nb)nb.click();
+  else jumpToScene(VIGNETTES.length-1);
+}
+function syncSceneWithAudio(){
+  clearManualNavIfCaughtUp();
+  if(manualNav||!started||audio.paused)return;
+  const cur=getPlaybackTime();
+  let matched=0;
+  for(let i=0;i<VIGNETTES.length;i++)if(cur>=VIGNETTES[i].start)matched=i;
+  if(currentScene===14 && matched===15){
+    triggerAutoNextAfter15();
+    return;
+  }
+  if(currentScene!==14 && matched!==15)autoClickedAfter15=false;
+  if(matched!==currentScene)setScene(matched);
+}
+function updateHud(){const cur=getPlaybackTime(),d=getEffectiveDuration();document.getElementById("timerFill").style.width=`${d>0?Math.min(100,cur/d*100):0}%`}
+function syncPlayPauseButton(){const b=document.getElementById("playPauseBtn");if(!started)b.textContent="▶ Start";else if(audio.ended&&finaleElapsed>=5.5)b.textContent="↺ Replay";else if(audio.paused)b.textContent="▶ Resume";else b.textContent="❚❚ Pause"}
+function startExperience(){autoClickedAfter15=false;started=true;fallbackTime=0;finaleElapsed=0;lastFrameMs=performance.now();document.getElementById("startOverlay").classList.add("hidden");audio.volume=1;audio.muted=false;setScene(0);try{audio.currentTime=0}catch(e){}audio.play().catch(()=>{});syncPlayPauseButton()}
+function togglePlayPause(){if(!started){startExperience();return}if(audio.ended&&currentScene===VIGNETTES.length-1&&finaleElapsed>=5.5){fallbackTime=0;finaleElapsed=0;audio.currentTime=0;setScene(0);audio.play().catch(()=>{});return}if(audio.paused){lastFrameMs=performance.now();audio.play().catch(()=>{})}else audio.pause();syncPlayPauseButton()}
+function loop(now=performance.now()){const dt=Math.min(.25,Math.max(0,(now-lastFrameMs)/1000));lastFrameMs=now;const onLastScene=started&&(currentScene===VIGNETTES.length-1);const inFinaleAfterAudioEnd=started&&audio.ended&&(onLastScene||finaleElapsed>0);if(started&&(!audio.paused||inFinaleAfterAudioEnd||onLastScene)){tick++;if(onLastScene||audio.ended){if(audio.ended&&currentScene!==VIGNETTES.length-1&&finaleElapsed===0){setScene(VIGNETTES.length-1)}finaleElapsed=Math.min(5.5,finaleElapsed+dt)}if(manualNav||audio.ended)fallbackTime+=dt;else if(!(audioLoaded&&!audioError&&isFinite(audio.duration)&&audio.duration>0))fallbackTime+=dt}else if(!started)tick++;clearManualNavIfCaughtUp();syncSceneWithAudio();const cur=getPlaybackTime(),d=getEffectiveDuration(),totalProg=d>0?Math.max(0,Math.min(1,cur/d)):0,sc=VIGNETTES[currentScene],next=VIGNETTES[currentScene+1],span=next?Math.max(.5,next.start-sc.start):5.5,secInScene=(currentScene===VIGNETTES.length-1)?Math.max(finaleElapsed,Math.max(0,cur-sc.start)):Math.max(0,cur-sc.start),p=Math.max(0,Math.min(1,secInScene/span));updateHud();ctx.clearRect(0,0,W,H);sc.render(tick,p,totalProg,secInScene,span);syncPlayPauseButton();requestAnimationFrame(loop)}
+audio.addEventListener("canplay",()=>{audioLoaded=true;audioError=false});
+audio.addEventListener("error",()=>{audioError=true;document.getElementById("captionText").innerHTML=`<span class="scene-num">AUDIO ERROR:</span> Could not load <strong>${AUDIO_SRC}</strong>. Place the MP3 beside this HTML file.`});
+audio.addEventListener("play",syncPlayPauseButton);audio.addEventListener("pause",syncPlayPauseButton);audio.addEventListener("ended",()=>{
+  if(started && currentScene===14 && !autoClickedAfter15){
+    triggerAutoNextAfter15();
+  }
+  syncPlayPauseButton();
+});
+document.getElementById("startBtn").onclick=startExperience;document.getElementById("playPauseBtn").onclick=togglePlayPause;canvas.addEventListener("click",()=>{if(started)togglePlayPause()});
+document.addEventListener("keydown",e=>{if(e.code==="Space"||e.key===" "){const tag=e.target?.tagName?.toUpperCase()||"";if(["TEXTAREA","INPUT","SELECT"].includes(tag))return;e.preventDefault();togglePlayPause()}});
+document.getElementById("prevBtn").onclick=e=>{e.preventDefault();e.stopPropagation();jumpToScene(currentScene<=0?VIGNETTES.length-1:currentScene-1)};
+document.getElementById("nextBtn").onclick=e=>{e.preventDefault();e.stopPropagation();jumpToScene(currentScene+1)};
+document.addEventListener("keydown",e=>{if(e.key==="ArrowLeft")jumpToScene(currentScene<=0?VIGNETTES.length-1:currentScene-1);if(e.key==="ArrowRight")jumpToScene(currentScene+1)});
+audio.addEventListener("seeked",()=>{if(manualNav&&Math.abs((audio.currentTime||0)-manualTargetSec)<.5){fallbackTime=audio.currentTime;manualNav=false}});
+document.getElementById("restartBtn").onclick=()=>{autoClickedAfter15=false;fallbackTime=0;lastFrameMs=performance.now();audio.currentTime=0;setScene(0);started=true;document.getElementById("startOverlay").classList.add("hidden");audio.play().catch(()=>{});syncPlayPauseButton()};
+document.getElementById("muteBtn").onclick=e=>{audio.muted=!audio.muted;e.target.textContent=audio.muted?"Muted":"Audio";e.target.classList.toggle("active-toggle",audio.muted)};
+document.getElementById("timerTrack").onclick=e=>{const d=getEffectiveDuration(),r=e.currentTarget.getBoundingClientRect(),ratio=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),sec=ratio*d;fallbackTime=sec;try{audio.currentTime=sec}catch(err){}let m=0;for(let i=0;i<VIGNETTES.length;i++)if(sec>=VIGNETTES[i].start)m=i;setScene(m)};
+setScene(0);requestAnimationFrame(loop);
+</script>
+
+<script>
+(function () {
+  /* ========== CONFIG ========== */
+  const FADE_MS     = 1400;   // how long the fade-to-black takes
+  const HOLD_BLACK  = true;   // keep the screen black after the fade
+  const PROGRESS_THRESHOLD = 0.93; // when last-scene progress is this high, trigger
+
+  /* ========== BLACK OVERLAY ========== */
+  function getOverlay() {
+    let el = document.getElementById('fullBlackOut');
+    if (el) return el;
+
+    el = document.createElement('div');
+    el.id = 'fullBlackOut';
+    Object.assign(el.style, {
+      position: 'fixed',
+      inset: '0',
+      background: '#000',
+      zIndex: '999999',
+      opacity: '0',
+      pointerEvents: 'none',
+      transition: `opacity ${FADE_MS}ms ease`
+    });
+    document.body.appendChild(el);
+    return el;
+  }
+
+  let alreadyTriggered = false;
+  function goBlack() {
+    if (alreadyTriggered) return;
+    alreadyTriggered = true;
+
+    const overlay = getOverlay();
+    // force reflow so the CSS transition actually runs
+    void overlay.offsetWidth;
+    overlay.style.opacity = '1';
+    overlay.style.pointerEvents = 'auto';
+
+    if (!HOLD_BLACK) {
+      setTimeout(() => {
+        overlay.style.opacity = '0';
+        setTimeout(() => overlay.remove(), FADE_MS + 60);
+      }, FADE_MS + 900);
+    }
+  }
+
+  /* ========== FIND AUDIO ========== */
+  const audio = document.getElementById('bgm');
+  if (!audio) {
+    console.warn('[universal-blackout] #bgm audio element not found');
+    return;
+  }
+
+  /* ========== PRIMARY TRIGGER: audio ended ========== */
+  audio.addEventListener('ended', () => {
+    console.log('[universal-blackout] audio ended → black');
+    goBlack();
+  }, { once: true });
+
+  /* ========== FALLBACK: last-scene progress ========== */
+  function findSceneArray() {
+    if (typeof activeScenes !== 'undefined' && Array.isArray(activeScenes)) return activeScenes;
+    if (typeof VIGNETTES    !== 'undefined' && Array.isArray(VIGNETTES))    return VIGNETTES;
+    if (typeof SCENES       !== 'undefined' && Array.isArray(SCENES))       return SCENES;
+    return null;
+  }
+
+  function getCurrentTime() {
+    if (typeof getPlaybackTime === 'function') {
+      try { return getPlaybackTime(); } catch (_) {}
+    }
+    if (audio && isFinite(audio.currentTime)) return audio.currentTime;
+    if (typeof fallbackTime === 'number') return fallbackTime;
+    if (typeof simTime === 'number') return simTime;
+    return 0;
+  }
+
+  let watchingLast = false;
+
+  function pollLastScene() {
+    if (alreadyTriggered) return;
+
+    const scenes = findSceneArray();
+    if (!scenes || typeof currentScene !== 'number') return;
+
+    const lastIdx = scenes.length - 1;
+    if (currentScene !== lastIdx) {
+      watchingLast = false;
+      return;
+    }
+
+    // We are on the last scene
+    if (!watchingLast) {
+      watchingLast = true;
+      console.log('[universal-blackout] entered last scene – watching progress');
+    }
+
+    const sc = scenes[currentScene];
+    const next = scenes[currentScene + 1];
+    const cur = getCurrentTime();
+    const span = next ? Math.max(0.5, next.start - sc.start) : 14;
+    const p = Math.max(0, Math.min(1, (cur - (sc.start || 0)) / span));
+
+    if (p >= PROGRESS_THRESHOLD || audio.ended) {
+      console.log('[universal-blackout] last scene finished → black');
+      goBlack();
+    }
+  }
+
+  // Lightweight polling (only runs while the page is open)
+  setInterval(pollLastScene, 400);
+
+  console.log('[universal-blackout] installed – will black the whole window when the story ends');
+})();
+</script>
+</body></html>

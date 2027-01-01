@@ -1,0 +1,2093 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Boy and the North Wind — Musical Pixel Storybook</title>
+<style>
+  /* Reset and dark slate-purple storybook layout */
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background: #0e0e18;
+    color: #f5eedf;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 100vh;
+    padding: 10px 10px 28px 10px;
+    gap: 10px;
+  }
+
+  /* 1:1 Square stage container with crisp pixelated canvas */
+  .stage-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 720px;
+    aspect-ratio: 1;
+    border: 3px solid #6e567a;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.78);
+    background: #161626;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  /* Start overlay shown before playback begins */
+  .start-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(18, 18, 30, 0.9) 0%, rgba(26, 21, 41, 0.92) 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 20px;
+    text-align: center;
+    z-index: 10;
+  }
+
+  .start-overlay.hidden {
+    display: none;
+  }
+
+  .start-overlay h1 {
+    font-size: clamp(20px, 4vw, 28px);
+    letter-spacing: 1.2px;
+    color: #f7cb7c;
+    text-shadow: 0 2px 0 #261830;
+  }
+
+  .start-overlay p {
+    font-size: 14px;
+    color: #e4d9ee;
+    max-width: 440px;
+    line-height: 1.5;
+  }
+
+  .start-btn {
+    background: #935782;
+    border: 2px solid #ecc0df;
+    color: #ffffff;
+    font-size: 17px;
+    font-weight: 800;
+    padding: 13px 28px;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+    width: auto;
+    min-width: 220px;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+
+  .start-btn:hover {
+    background: #a66494;
+    transform: translateY(-1px);
+  }
+
+  /* Three-line caption box inside the bottom of .stage-wrapper */
+  .caption-box {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 8px;
+    height: calc(3 * 1.42em + 19px);
+    min-height: calc(3 * 1.42em + 19px);
+    background: rgba(31, 27, 43, 0.9);
+    border: 2px solid #6e567a;
+    border-radius: 10px;
+    padding: 10px 12px 9px 12px;
+    font-size: 15px;
+    line-height: 1.42;
+    color: #f7f0e2;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+    pointer-events: none;
+    z-index: 5;
+    overflow: hidden;
+  }
+
+  #captionText {
+    height: calc(3 * 1.42em);
+    min-height: calc(3 * 1.42em);
+    white-space: normal;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+  }
+
+  .scene-num {
+    color: #eabbe0;
+    font-weight: 800;
+    margin-right: 6px;
+  }
+
+  .lyric-highlight {
+    color: #ffe4ab;
+    font-weight: 750;
+  }
+
+  /* Timeline scrubber box directly below .stage-wrapper */
+  .timer-box {
+    width: 100%;
+    max-width: 720px;
+    background: #1f1b2b;
+    border: 2px solid #6e567a;
+    border-radius: 10px;
+    padding: 8px 14px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+  }
+
+  .timer-track {
+    width: 100%;
+    height: 8px;
+    background: rgba(243, 234, 223, 0.16);
+    border-radius: 999px;
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  .timer-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #e9a863, #f7cf7b);
+    transition: width 0.06s linear;
+  }
+
+  /* 5-button playback controls row */
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+    max-width: 720px;
+    width: 100%;
+  }
+
+  button {
+    background: #282337;
+    color: #f3ead8;
+    border: 2px solid #6e567a;
+    padding: 10px 6px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    min-height: 46px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.2;
+    touch-action: manipulation;
+  }
+
+  button:hover {
+    background: #3b314b;
+    border-color: #b796b8;
+  }
+
+  button.primary {
+    background: #6a527e;
+    border-color: #cfa9ce;
+    color: #fbf6ec;
+  }
+
+  button.primary:hover {
+    background: #7d6294;
+  }
+
+  button.active-toggle {
+    background: #944e2b;
+    border-color: #e9b06d;
+    color: #fff6eb;
+  }
+
+  @media (max-width: 540px) {
+    .controls {
+      gap: 5px;
+    }
+    button {
+      font-size: 12.5px;
+      padding: 9px 4px;
+      min-height: 44px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    body {
+      padding: 6px 6px 20px 6px;
+    }
+    .stage-wrapper {
+      border-radius: 8px;
+      border-width: 2px;
+    }
+    .caption-box {
+      font-size: 12.5px;
+      line-height: 1.38;
+      padding: 8px 10px;
+      height: calc(3 * 1.38em + 16px);
+      min-height: calc(3 * 1.38em + 16px);
+      border-radius: 8px;
+      left: 6px;
+      right: 6px;
+      bottom: 6px;
+    }
+    #captionText {
+      height: calc(3 * 1.38em);
+      min-height: calc(3 * 1.38em);
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage-wrapper">
+  <canvas id="stage" width="320" height="320"></canvas>
+
+  <div class="caption-box" id="captionBox">
+    <div id="captionText"></div>
+  </div>
+
+  <div class="start-overlay" id="startOverlay">
+    <h1>THE BOY AND THE NORTH WIND</h1>
+    <p>A Norse folk-tale pixel storybook of roaring gusts, a magic cloth, a golden goat, and a justice-dealing stick.</p>
+    <button class="start-btn" id="startBtn">▶ START MUSIC &amp; VIDEO</button>
+  </div>
+</div>
+
+<div class="timer-box">
+  <div class="timer-track" id="timerTrack" title="Click anywhere on bar to seek">
+    <div class="timer-fill" id="timerFill"></div>
+  </div>
+</div>
+
+<div class="controls">
+  <button id="prevBtn">◀ Prev</button>
+  <button id="restartBtn">↺ Restart</button>
+  <button id="playPauseBtn" class="primary">▶ Start</button>
+  <button id="muteBtn">Audio</button>
+  <button id="nextBtn">Next ▶</button>
+</div>
+
+<audio id="bgm" preload="auto"></audio>
+
+<script>
+// Exact audio filename: "The_Boy_and_The_North_Wind_Give_Me_Justice.mp3"
+const AUDIO_SRC = "The_Boy_and_The_North_Wind_Give_Me_Justice.mp3";
+const audio = document.getElementById("bgm");
+audio.src = AUDIO_SRC;
+let audioLoaded = false;
+let audioError = false;
+try { audio.load(); } catch (e) {}
+
+const canvas = document.getElementById("stage");
+const ctx = canvas.getContext("2d");
+ctx.imageSmoothingEnabled = false;
+
+const W = 320;
+const H = 320;
+const GROUND_Y = 200;
+// Unified baseline for standing human characters and the goat
+const STAND_BASE_Y = GROUND_Y + 8;
+
+// Storybook color palette (no shadows under characters or props)
+const C = {
+  night: "#141526",
+  night2: "#222139",
+  wall: "#3b3148",
+  wallLo: "#2b2337",
+  out: "#2d2038",
+  outWarm: "#46292d",
+  outCool: "#2a384c",
+  outWood: "#472822",
+  skin: "#f5c5a4",
+  skinHi: "#fbd7be",
+  skinShade: "#d49976",
+  blush: "#ef959b",
+  blonde: "#f5cb6c",
+  blondeHi: "#ffe69e",
+  blondeShade: "#c79438",
+  tanFur: "#d8ad78",
+  tanFurHi: "#ecc696",
+  tanFurShade: "#b38754",
+  greyFur: "#8c93a3",
+  greyFurHi: "#b4bac9",
+  greyFurShade: "#686e7d",
+  greyFurDark: "#535866",
+  brown: "#9c5f38",
+  brownHi: "#c47d4d",
+  brownDark: "#6e3f22",
+  red: "#cf5e55",
+  redHi: "#eb8278",
+  white: "#fff4e4",
+  cream: "#fff1d6",
+  gold: "#f7cb74",
+  goldHi: "#ffe5a6",
+  goldShade: "#c99642",
+  silver: "#c9d6df",
+  silverHi: "#eef5fa",
+  silverShade: "#8ea2b3",
+  snowHi: "#f2f7ff",
+  snowMid: "#c8d7ec",
+  riverDeep: "#263d5e",
+  riverMid: "#436c9c",
+  riverHi: "#7da8d6",
+  windCore: "#ffffff",
+  windHi: "#d4ecff",
+  windMid: "#8abbe8",
+  windShade: "#4f7eb3",
+  mouthBlueDeep: "#244785",
+  mouthBlueMid: "#3969b8",
+  tongueBlue: "#5ea4f2",
+  goatWhite: "#fbf6ee",
+  goatCream: "#ead7bc",
+  goatShade: "#c4ab8e",
+  stone: "#68627a",
+  stoneHi: "#8c84a3",
+  stoneMid: "#575166",
+  stoneDark: "#454054",
+  windowGlow: "#ffe28a",
+  windowCore: "#fff5c2",
+  hearthFire: "#ff9e44",
+  hearthFireHi: "#ffc66d",
+  hearthCore: "#fff3a8"
+};
+
+/* ---------- PIXEL DRAWING HELPERS ---------- */
+function px(x, y, w, h, c) {
+  const rx = Math.round(x), ry = Math.round(y), rw = Math.max(0, Math.round(w)), rh = Math.max(0, Math.round(h));
+  if (rw <= 0 || rh <= 0) return;
+  ctx.fillStyle = c;
+  ctx.fillRect(rx, ry, rw, rh);
+}
+
+function pxAlpha(x, y, w, h, rgba) {
+  const rx = Math.round(x), ry = Math.round(y), rw = Math.max(0, Math.round(w)), rh = Math.max(0, Math.round(h));
+  if (rw <= 0 || rh <= 0) return;
+  ctx.fillStyle = rgba;
+  ctx.fillRect(rx, ry, rw, rh);
+}
+
+function pxRound(x, y, w, h, c, r = 1) {
+  const rx = Math.round(x), ry = Math.round(y), rw = Math.max(0, Math.round(w)), rh = Math.max(0, Math.round(h));
+  if (rw <= 0 || rh <= 0) return;
+  const cr = Math.max(0, Math.min(r, Math.floor(rw / 2), Math.floor(rh / 2)));
+  ctx.fillStyle = c;
+  if (cr === 0) {
+    ctx.fillRect(rx, ry, rw, rh);
+    return;
+  }
+  ctx.fillRect(rx + cr, ry, Math.max(0, rw - cr * 2), rh);
+  ctx.fillRect(rx, ry + cr, rw, Math.max(0, rh - cr * 2));
+  for (let dy = 0; dy < cr; dy++) {
+    for (let dx = 0; dx < cr; dx++) {
+      if (Math.hypot(cr - 0.5 - dx, cr - 0.5 - dy) <= cr) {
+        ctx.fillRect(rx + dx, ry + dy, 1, 1);
+        ctx.fillRect(rx + rw - 1 - dx, ry + dy, 1, 1);
+        ctx.fillRect(rx + dx, ry + rh - 1 - dy, 1, 1);
+        ctx.fillRect(rx + rw - 1 - dx, ry + rh - 1 - dy, 1, 1);
+      }
+    }
+  }
+}
+
+function pxTriangle(x0, y0, x1, y1, x2, y2, c) {
+  ctx.fillStyle = c;
+  ctx.beginPath();
+  ctx.moveTo(Math.round(x0) + 0.5, Math.round(y0) + 0.5);
+  ctx.lineTo(Math.round(x1) + 0.5, Math.round(y1) + 0.5);
+  ctx.lineTo(Math.round(x2) + 0.5, Math.round(y2) + 0.5);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function pxLine(x0, y0, x1, y1, c, w = 1) {
+  ctx.save();
+  ctx.strokeStyle = c;
+  ctx.lineWidth = w;
+  ctx.lineCap = "square";
+  ctx.beginPath();
+  ctx.moveTo(Math.round(x0) + 0.5, Math.round(y0) + 0.5);
+  ctx.lineTo(Math.round(x1) + 0.5, Math.round(y1) + 0.5);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function pxCircleOutline(cx, cy, r, rgba) {
+  ctx.save();
+  ctx.strokeStyle = rgba;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(Math.round(cx) + 0.5, Math.round(cy) + 0.5, Math.max(1, r), 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function text(s, x, y, size = 10, color = C.white, align = "left") {
+  ctx.fillStyle = color;
+  ctx.font = `bold ${size}px monospace`;
+  ctx.textAlign = align;
+  ctx.fillText(s, Math.round(x), Math.round(y));
+  ctx.textAlign = "left";
+}
+
+function clamp01(v) {
+  return Math.max(0, Math.min(1, v));
+}
+
+function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
+
+/* ---------- PLAIN SNOWY MOUNTAINS, RIVER, WHITE STARRY SKY & WIND-DRIVEN SNOW ---------- */
+function drawPlainSnowyLandscape(t, groundY = GROUND_Y, withRiver = true) {
+  // Single dark starry sky (no second band)
+  px(0, 0, W, groundY, C.night);
+
+  const stars = [
+    [14, 12], [42, 22], [74, 11], [106, 25], [138, 13], [172, 21], [206, 12], [242, 22], [278, 13], [304, 24],
+    [26, 40], [58, 50], [92, 38], [124, 52], [156, 39], [190, 50], [224, 38], [258, 48], [292, 40],
+    [48, 66], [114, 64], [180, 62], [246, 66]
+  ];
+  for (let i = 0; i < stars.length; i++) {
+    const [sx, sy] = stars[i];
+    const tw = Math.sin(t * 0.08 + i * 1.35);
+    if (tw > -0.35) {
+      const sz = tw > 0.55 ? 2 : 1;
+      px(sx, sy, sz, sz, "#ffffff");
+    }
+  }
+
+  for (let x = 0; x < W; x += 2) {
+    const peakH = Math.round(80 + Math.sin(x * 0.015 + 0.35) * 24 + Math.cos(x * 0.036) * 7);
+    const topY = groundY - peakH;
+    px(x, topY, 2, peakH, "#4c4d6b");
+    px(x, topY, 2, 18, C.snowHi);
+    px(x, topY + 18, 2, 6, C.snowMid);
+  }
+
+  if (withRiver) {
+    for (let x = 0; x < W; x += 2) {
+      const riverCenter = groundY - 12 + Math.round(Math.sin(x * 0.025 + t * 0.02) * 3);
+      px(x, riverCenter - 7, 2, 2, C.snowHi);
+      px(x, riverCenter - 5, 2, 9, C.riverDeep);
+      px(x, riverCenter - 2, 2, 4, C.riverMid);
+      px(x, riverCenter + 4, 2, 2, C.snowMid);
+      if (Math.sin(x * 0.14 + t * 0.16) > 0.45) {
+        px(x, riverCenter - 1, 2, 1, C.riverHi);
+      }
+    }
+  }
+}
+
+function drawSnowGround(groundY, t, style = "mountain") {
+  const gy = Math.round(groundY);
+  for (let x = 0; x < W; x += 2) {
+    const topY = gy + Math.round(Math.sin(x * 0.018 + 0.7) * 2);
+    px(x, topY, 2, H - topY, "#645d78");
+    px(x, topY, 2, 11, C.snowHi);
+    px(x, topY + 11, 2, 4, C.snowMid);
+  }
+
+  if (style === "road") {
+    for (let x = 0; x < W; x += 2) {
+      const rTop = gy + 11 + Math.round(Math.sin(x * 0.022 - t * 0.014) * 2);
+      const rBot = rTop + 26;
+      px(x, rTop, 2, rBot - rTop, C.stone);
+      px(x, rTop, 2, 2, C.snowHi);
+      px(x, rBot - 2, 2, 2, C.stoneDark);
+      if (x % 16 === 0) {
+        px(x, rTop + 2, 1, rBot - rTop - 4, C.stoneDark);
+      }
+    }
+  }
+}
+
+function drawBoyMountainRidge(xCenter, baselineY) {
+  // Triangle mountain (diagonal slopes only) + restored jagged snow cap
+  const cx = Math.round(xCenter);
+  const base = Math.round(baselineY);
+  const peakY = base - 58;
+  const halfW = 62;
+
+  // Rock body: pure triangle from peak down to baseline (and a little below)
+  for (let y = peakY; y <= base + 18; y += 1) {
+    const t = (y - peakY) / Math.max(1, (base + 18 - peakY));
+    const half = Math.max(1, Math.round(t * halfW));
+    px(cx - half, y, half * 2 + 1, 1, "#595470");
+    if (t > 0.08 && t < 0.85) {
+      px(cx - half + 1, y, Math.max(1, half * 2 - 1), 1, "#6a6578");
+    }
+  }
+
+  // Snow cap: pointed top with three jagged edges + soft band
+  pxTriangle(cx - 6, peakY + 16, cx, peakY - 4, cx + 6, peakY + 16, C.snowHi);
+  pxTriangle(cx - 18, peakY + 24, cx - 10, peakY + 8, cx - 4, peakY + 20, C.snowHi);
+  pxTriangle(cx + 4, peakY + 20, cx + 10, peakY + 8, cx + 18, peakY + 24, C.snowHi);
+  for (let dx = -24; dx <= 24; dx += 2) {
+    const norm = Math.abs(dx) / 24;
+    const snowY = Math.round(peakY + 16 + norm * 12);
+    px(cx + dx, snowY, 2, 5, C.snowHi);
+    px(cx + dx, snowY + 5, 2, 3, C.snowMid);
+  }
+  // Third jagged downward snow edge under the boy's feet
+  pxTriangle(cx - 16, base - 42, cx - 6, base - 28, cx - 2, base - 40, C.snowHi);
+  pxTriangle(cx - 4, base - 40, cx + 4, base - 26, cx + 12, base - 40, C.snowHi);
+  pxTriangle(cx + 2, base - 40, cx + 10, base - 28, cx + 18, base - 42, C.snowHi);
+  for (let dx = -14; dx <= 14; dx += 2) {
+    const norm = Math.abs(dx) / 14;
+    const snowY = Math.round(base - 38 + norm * 6);
+    px(cx + dx, snowY, 2, 4, C.snowHi);
+  }
+}
+
+function getWindVelocity(windStrength = 1.0, windDir = -1) {
+  const vx = windDir * (2.6 + 1.8 * windStrength);
+  const vy = 0.85 + 0.2 * windStrength;
+  return { vx, vy };
+}
+
+function drawWindDrivenSnow(t, windStrength = 1.0, windDir = -1) {
+  const count = Math.round(54 * Math.max(0.5, windStrength));
+  const { vx, vy } = getWindVelocity(windStrength, windDir);
+  for (let i = 0; i < count; i++) {
+    const speedMult = 0.8 + (i % 4) * 0.14;
+    const x = ((i * 39 + t * vx * speedMult + Math.sin(t * 0.09 + i) * 4) % W + W) % W;
+    const y = ((i * 25 + t * vy * speedMult + Math.cos(t * 0.08 + i * 1.6) * 2) % (H - 8) + (H - 8)) % (H - 8);
+    const sz = (i % 4 === 0) ? 2 : 1;
+    px(x, y, sz, sz, i % 3 === 0 ? "#ffffff" : C.windHi);
+  }
+}
+
+/* ---------- ENLARGED FIREPLACE & FIRE ASSEMBLY, LARGE WINDOW & FLIPPED CROSSED AXES ---------- */
+function drawHearthFlame(cx, baseY, h, colorOuter, colorInner) {
+  const x0 = Math.round(cx);
+  const yBase = Math.round(baseY);
+  const flameH = Math.max(8, Math.round(h));
+  const halfMaxW = Math.max(4, Math.round(flameH * 0.34));
+
+  for (let dy = 0; dy < flameH; dy++) {
+    const ratio = dy / flameH;
+    const curve = Math.pow(Math.sin(ratio * Math.PI * 0.74), 0.74);
+    const hw = Math.max(1, Math.round(curve * halfMaxW));
+    const y = yBase - flameH + dy;
+    px(x0 - hw, y, hw * 2 + 1, 1, colorOuter);
+    if (dy > flameH * 0.24 && hw > 1) {
+      const ihw = Math.max(1, hw - 1);
+      px(x0 - ihw, y, ihw * 2 + 1, 1, colorInner);
+    }
+    if (dy > flameH * 0.48 && hw > 1) {
+      const ch = Math.max(1, Math.floor((hw - 1) * 0.55));
+      px(x0 - ch, y, ch * 2 + 1, 1, C.hearthCore);
+    }
+  }
+}
+
+// Crossed battle axes (larger): axe heads at top, handles at bottom, blades facing outward
+function drawCrossedBattleAxes(cx, cy, dim = false) {
+  const x0 = Math.round(cx);
+  const y0 = Math.round(cy);
+  const shaft = dim ? "#5a3c28" : "#9c5f38";
+  const shaftHi = dim ? "#734e35" : "#c98556";
+  const shaftOut = "#241926";
+  const blade = dim ? "#7b8594" : "#d0dce6";
+  const bladeHi = dim ? "#9ba5b3" : "#f4f9ff";
+  const bladeShade = dim ? "#5c6473" : "#8fa2b3";
+
+  for (const dir of [-1, 1]) {
+    ctx.save();
+    ctx.translate(x0, y0);
+    ctx.rotate(dir * (Math.PI / 4));
+    ctx.scale(1.35, 1.35);
+
+    // Wooden haft (longer)
+    px(-3, -34, 6, 68, shaftOut);
+    px(-2, -33, 4, 66, shaft);
+    px(-2, -33, 2, 66, shaftHi);
+
+    // Lower handle pommel & collar
+    px(-4, 28, 8, 5, shaftOut);
+    px(-3, 29, 6, 3, bladeShade);
+    px(-4, -16, 8, 4, shaftOut);
+    px(-3, -15, 6, 2, bladeShade);
+
+    // Larger axe head at the top, blade edge facing outward
+    const outwardSide = dir === -1 ? -1 : 1;
+    ctx.save();
+    ctx.scale(outwardSide, 1);
+    px(2, -30, 11, 16, shaftOut);
+    px(3, -29, 7, 14, bladeShade);
+    px(8, -33, 7, 22, shaftOut);
+    px(8, -32, 5, 20, blade);
+    px(12, -34, 4, 24, shaftOut);
+    px(12, -33, 3, 22, bladeHi);
+    ctx.restore();
+
+    ctx.restore();
+  }
+}
+
+function drawStoneworkHearthInterior(t, dim = false) {
+  const wallBase = dim ? "#282438" : "#51465a";
+  const mortar = dim ? "#191a2a" : "#29283a";
+  const stones = dim
+    ? ["#494255", "#555064", "#625a70", "#403b50", "#70677a"]
+    : ["#766b80", "#887b8d", "#99899a", "#685f78", "#a0929e", "#7d788d"];
+  const hi = dim ? "#83788b" : "#c0afae";
+  const lo = dim ? "#302c40" : "#494255";
+  const pick = (n) => stones[((n % stones.length) + stones.length) % stones.length];
+
+  // Full stone wall covering the entire background up to the top of the scene
+  px(0, 0, W, GROUND_Y, wallBase);
+
+  const courses = [
+    { y: 0, h: 24, xs: [-10, 40, 98, 156, 216, 276], ws: [50, 56, 56, 58, 58, 54] },
+    { y: 26, h: 24, xs: [-16, 38, 96, 154, 214, 272], ws: [52, 56, 56, 58, 56, 58] },
+    { y: 52, h: 24, xs: [-8, 46, 104, 162, 222, 280], ws: [52, 56, 56, 58, 56, 50] },
+    { y: 78, h: 24, xs: [-18, 36, 96, 154, 214, 272], ws: [52, 58, 56, 58, 56, 58] },
+    { y: 104, h: 24, xs: [-6, 48, 106, 164, 224, 282], ws: [52, 56, 56, 58, 56, 50] },
+    { y: 130, h: 24, xs: [-16, 38, 98, 156, 216, 274], ws: [52, 58, 56, 58, 56, 56] },
+    { y: 156, h: 24, xs: [-8, 46, 104, 162, 222, 280], ws: [52, 56, 56, 58, 56, 50] },
+    { y: 182, h: 16, xs: [-14, 40, 100, 160, 220, 278], ws: [52, 58, 58, 58, 56, 52] }
+  ];
+
+  px(0, 0, W, GROUND_Y, mortar);
+  courses.forEach((course, row) => {
+    course.xs.forEach((x, col) => {
+      const w = course.ws[col], y = course.y, h = course.h;
+      const tone = pick(row * 3 + col * 2 + ((row + col) % 2));
+      pxRound(x, y, w, h, lo, 2);
+      pxRound(x + 1, y + 1, w - 2, h - 2, tone, 2);
+      px(x + 3, y + 2, Math.max(2, w - 7), 2, hi);
+      px(x + 3, y + h - 4, Math.max(2, w - 7), 2, lo);
+      px(x + 5 + ((row * 7 + col * 11) % Math.max(8, w - 14)), y + 7, 5, 1, dim ? "#746b80" : "#b09eaa");
+      px(x + w - 8, y + 5, 2, 4, lo);
+      if ((row + col) % 3 === 0) px(x + 8, y + 12, 7, 1, dim ? "#62596f" : "#8f8296");
+    });
+  });
+
+  // Thin top edge trim only (wall goes all the way up)
+  px(0, 0, W, 2, dim ? "#211f31" : "#3a3448");
+  for (let x = 8; x < W; x += 32) {
+    px(x, 0, 18, 1, dim ? "#5c526d" : "#b3a0a7");
+  }
+
+  // Enlarged fireplace & fire assembly filling more of the hearth wall
+  px(16, 98, 48, 102, "#171827");
+  px(21, 106, 38, 94, "#080f1d");
+  // Heavy lintel & wide mantel shelf above firebox
+  pxRound(6, 90, 68, 8, "#282638", 2);
+  pxRound(7, 91, 66, 6, pick(2), 1);
+  px(8, 91, 64, 2, hi);
+  pxRound(4, 84, 72, 6, "#211f31", 2);
+  px(5, 85, 70, 3, hi);
+
+  // Archway voussoirs across the enlarged fireplace
+  const archBlocks = [
+    [6, 78, 15, 8], [20, 73, 15, 8], [34, 71, 15, 8],
+    [48, 73, 15, 8], [62, 78, 15, 8]
+  ];
+  archBlocks.forEach(([x, y, w, h], i) => {
+    pxRound(x, y, w, h, "#29283a", 1);
+    pxRound(x + 1, y + 1, w - 2, h - 2, pick(i + 2), 1);
+    px(x + 2, y + 1, w - 4, 1, hi);
+  });
+
+  // Wide stone side jambs down to the hearth slab
+  for (let y = 98; y < 197; y += 16) {
+    const n = Math.floor(y / 16);
+    pxRound(6, y, 14, 16, "#282638", 2);
+    px(7, y + 1, 12, 13, pick(n + 1));
+    px(8, y + 2, 9, 2, hi);
+    pxRound(60, y, 14, 16, "#282638", 2);
+    px(61, y + 1, 12, 13, pick(n + 3));
+    px(62, y + 2, 9, 2, hi);
+  }
+
+  // Hearth apron slab
+  pxRound(5, 196, 70, 5, "#171827", 1);
+  px(6, 197, 68, 3, pick(4));
+  px(7, 197, 66, 1, hi);
+
+  // Thick fire log & fuller multi-flame fire inside the enlarged hearth
+  pxRound(23, 185, 34, 9, C.outWood, 2);
+  pxRound(24, 186, 32, 7, C.brown, 2);
+  px(25, 186, 30, 2, C.brownHi);
+  px(25, 191, 30, 2, C.brownDark);
+  px(28, 188, 9, 1, C.brownHi);
+  px(42, 189, 9, 1, C.brownDark);
+  pxRound(26, 183, 28, 3, "#8a4b31", 1);
+  px(29, 184, 22, 1, "#e07b39");
+
+  const f1 = Math.round(Math.sin(t * 0.36) * 3.0);
+  const f2 = Math.round(Math.cos(t * 0.31) * 3.5);
+  const f3 = Math.round(Math.sin(t * 0.44 + 1.2) * 3.0);
+  const f4 = Math.round(Math.cos(t * 0.38 + 0.7) * 2.5);
+  drawHearthFlame(29, 184, 24 + f1, C.hearthFire, C.hearthFireHi);
+  drawHearthFlame(37, 184, 31 + f2, C.hearthFireHi, C.hearthCore);
+  drawHearthFlame(44, 184, 27 + f3, C.hearthFire, C.hearthFireHi);
+  drawHearthFlame(50, 184, 22 + f4, C.hearthFireHi, C.hearthCore);
+
+  // Bigger dark night window on the upper right wall
+  pxRound(236, 20, 72, 62, "#211f31", 3);
+  pxRound(239, 23, 66, 56, pick(2), 2);
+  px(242, 26, 60, 48, "#090b16");
+  px(249, 32, 1, 1, "#9fb4d8");
+  px(278, 35, 2, 2, "#dce8ff");
+  px(255, 58, 1, 1, "#899fc4");
+  px(288, 62, 1, 1, "#b8cdf2");
+  px(264, 42, 1, 1, "#ffffff");
+  px(270, 27, 4, 46, "#51465a");
+  px(243, 49, 58, 4, "#51465a");
+  px(238, 79, 68, 5, dim ? "#51485f" : "#b7a4aa");
+  px(242, 80, 60, 1, hi);
+
+  // Crossed battle axes with axe heads at top, handles at bottom, blades facing outward
+  drawCrossedBattleAxes(156, 68, dim);
+
+  // Very narrow grey band between wall and floor
+  px(0, GROUND_Y - 2, W, 2, dim ? "#2a2a38" : "#3e3a4c");
+
+  // Large flagstone floor covering the entire bottom
+  px(0, GROUND_Y, W, H - GROUND_Y, "#222536");
+  for (let row = 0; row < 5; row++) {
+    const fy = GROUND_Y + row * 26;
+    const offset = (row % 2) * 31;
+    for (let col = -1; col < 7; col++) {
+      const fx = col * 63 + offset;
+      const tone = pick(row + col + 9);
+      pxRound(fx, fy + 1, 61, 24, "#171d2c", 2);
+      pxRound(fx + 1, fy + 2, 59, 21, tone, 2);
+      px(fx + 4, fy + 4, 50, 2, hi);
+      px(fx + 4, fy + 20, 50, 2, lo);
+      px(fx + 54, fy + 7, 2, 10, lo);
+      if ((row + col) % 2 === 0) px(fx + 12, fy + 12, 8, 1, dim ? "#62596f" : "#9d8e9d");
+    }
+  }
+}
+
+/* ---------- CLEAN SILVER CRESCENT HORNS & HELMET WITH THIN, LOGICALLY ALIGNED OUTLINES ---------- */
+function drawMoonCrescentHalf(baseX, baseY, side) {
+  ctx.save();
+  ctx.translate(Math.round(baseX), Math.round(baseY));
+  ctx.scale(side, 1);
+
+  ctx.beginPath();
+  ctx.moveTo(10, -25);
+  ctx.quadraticCurveTo(16, -28, 18, -37);
+  ctx.quadraticCurveTo(21, -33, 19, -27);
+  ctx.quadraticCurveTo(17, -23, 11, -22);
+  ctx.closePath();
+
+  ctx.fillStyle = C.silver;
+  ctx.fill();
+
+  ctx.strokeStyle = "#25283a";
+  ctx.lineWidth = 1;
+  ctx.lineJoin = "round";
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawVikingHelmet(ox = 0, oy = 0) {
+  const baseX = Math.round(ox);
+  const baseY = Math.round(oy);
+
+  drawMoonCrescentHalf(baseX, baseY, -1);
+  drawMoonCrescentHalf(baseX, baseY, 1);
+
+  ctx.beginPath();
+  ctx.moveTo(baseX - 12, baseY - 21);
+  ctx.lineTo(baseX - 12, baseY - 23);
+  ctx.arc(baseX, baseY - 23, 12, Math.PI, 0, false);
+  ctx.lineTo(baseX + 12, baseY - 21);
+  ctx.closePath();
+  ctx.fillStyle = C.silver;
+  ctx.fill();
+  ctx.strokeStyle = "#292b40";
+  ctx.lineWidth = 1;
+  ctx.lineJoin = "round";
+  ctx.stroke();
+
+  px(baseX - 12, baseY - 23, 24, 3, C.silverHi);
+  px(baseX - 12, baseY - 23, 24, 1, "#292b40");
+  px(baseX - 12, baseY - 20, 24, 1, "#292b40");
+  px(baseX - 12, baseY - 23, 1, 4, "#292b40");
+  px(baseX + 11, baseY - 23, 1, 4, "#292b40");
+
+  px(baseX - 8, baseY - 22, 1, 1, C.silverShade);
+  px(baseX + 7, baseY - 22, 1, 1, C.silverShade);
+
+  px(baseX, baseY - 20, 1, 5, C.silverHi);
+  px(baseX - 1, baseY - 20, 1, 5, "#292b40");
+  px(baseX + 1, baseY - 20, 1, 5, "#292b40");
+  px(baseX, baseY - 15, 1, 1, "#292b40");
+}
+
+function drawBeltDagger(x, y) {
+  const dx = Math.round(x);
+  const dy = Math.round(y);
+  px(dx - 1, dy - 2, 3, 2, C.goldHi);
+  px(dx - 2, dy, 5, 1, C.outWood);
+  px(dx, dy + 1, 2, 4, C.silverHi);
+  px(dx - 1, dy + 1, 1, 4, C.silverShade);
+}
+
+/* ---------- BOY SPRITE (TAN FUR CLOTHES, TRIM FURRY BOOTS, SILVER-HORNED HELMET, BELT DAGGER, 45° STICK) ---------- */
+function drawBoySpriteCore(t, pose, sceneProgress, heldItem, isSleeping = false, watchGrain = false, angryFace = false) {
+  let bob = Math.round(Math.sin(t * 0.16) * 1.2);
+  let stride = 0;
+  let armAngle = -0.58;
+  let armBob = 0;
+  let stickAngle = -Math.PI / 4;
+
+  if (isSleeping) {
+    bob = 0;
+    stride = 0;
+    armAngle = 0;
+    armBob = 0;
+    stickAngle = -Math.PI / 4;
+  } else if (pose === "walk") {
+    bob = -Math.round(Math.abs(Math.sin(t * 0.26)) * 2.0);
+    stride = Math.round(Math.sin(t * 0.26) * 3);
+  } else if (pose === "defiant") {
+    bob = Math.round(Math.sin(t * 0.36) * 1.4);
+    armBob = Math.round(Math.sin(t * 0.65) * 2.0);
+    armAngle = -0.66 + Math.sin(t * 0.45) * 0.12;
+  } else if (pose === "stickTryOnce") {
+    const swingT = clamp01(sceneProgress * 1.35);
+    const onceArc = Math.sin(swingT * Math.PI);
+    bob = -Math.round(onceArc * 2.0);
+    stickAngle = -Math.PI / 4 - onceArc * 0.78;
+  } else if (pose === "strike") {
+    const chop = Math.sin(t * 0.48);
+    bob = -Math.round(Math.abs(chop) * 2.2);
+    stickAngle = -Math.PI / 4 + chop * 0.52;
+  }
+
+  ctx.save();
+  ctx.translate(0, bob);
+
+  // Legs & boots only slightly wider than the leg (bottom at y = +20 in local sprite space)
+  pxRound(-9 + stride, 5, 7, 5, C.outWood, 1);
+  px(-8 + stride, 5, 5, 4, C.brown);
+  px(-8 + stride, 5, 5, 1, C.brownHi);
+  pxRound(-9 + stride, 9, 7, 6, C.outWood, 2);
+  px(-8 + stride, 10, 5, 4, C.tanFurHi);
+  pxRound(-9 + stride, 14, 9, 6, C.outWood, 2);
+  pxRound(-8 + stride, 15, 7, 4, C.tanFurHi, 1);
+
+  pxRound(2 - stride, 5, 7, 5, C.outWood, 1);
+  px(3 - stride, 5, 5, 4, C.brown);
+  px(3 - stride, 5, 5, 1, C.brownHi);
+  pxRound(2 - stride, 9, 7, 6, C.outWood, 2);
+  px(3 - stride, 10, 5, 4, C.tanFurHi);
+  pxRound(2 - stride, 14, 9, 6, C.outWood, 2);
+  pxRound(3 - stride, 15, 7, 4, C.tanFurHi, 1);
+
+  // Longer proportional torso in warm tan fur clothes
+  pxRound(-11, -15, 22, 22, C.outWood, 4);
+  pxRound(-10, -14, 20, 20, C.tanFur, 3);
+  px(-9, -14, 18, 4, C.tanFurHi);
+  px(-9, -9, 18, 3, C.tanFurHi);
+  px(-9, -4, 18, 3, C.tanFurHi);
+  pxRound(-10, -4, 20, 3, C.brownDark, 1);
+  px(-1, -4, 3, 3, C.goldHi);
+  drawBeltDagger(6, -3);
+
+  // Blonde head & face
+  const isAngry = !isSleeping && (angryFace || pose === "defiant" || pose === "strike");
+  const shout = isAngry ? 1 : 0;
+  pxRound(-9, -30, 18, 15 + shout, C.outWarm, 5);
+  pxRound(-8, -29, 16, 13 + shout, C.skin, 4);
+  px(-8, -29, 3, 13, C.skinShade);
+
+  if (isSleeping) {
+    px(-5, -22, 3, 1, C.out);
+    px(2, -22, 3, 1, C.out);
+    px(-6, -20, 3, 1, C.blush);
+    px(3, -20, 3, 1, C.blush);
+    px(-1, -19, 3, 1, C.outWarm);
+  } else {
+    const pupilX = watchGrain ? -3 : -2;
+    const pupilY = watchGrain ? -23 : -24;
+
+    px(-6, -25, 4, 4, C.out);
+    px(-5, -24, 2, 2, "#ffffff");
+    px(pupilX - 2, pupilY, 1, 1, "#141526");
+
+    px(2, -25, 4, 4, C.out);
+    px(3, -24, 2, 2, "#ffffff");
+    px(pupilX + 6, pupilY, 1, 1, "#141526");
+
+    px(-7, -20, 2, 2, C.blush);
+    px(5, -20, 3, 2, C.blush);
+
+    if (isAngry) {
+      pxLine(-6, -27, -2, -25, C.out, 1.5);
+      pxLine(2, -25, 6, -27, C.out, 1.5);
+      // Mouth centered under the noseguard (x = 0)
+      px(-2, -19, 5, 4, C.outWarm);
+      px(-1, -18, 3, 2, C.redHi);
+    } else {
+      // Mouth centered under the noseguard (x = 0)
+      px(-1, -19, 3, 1, C.out);
+    }
+  }
+
+  // Blonde hair locks + silver-horned helmet
+  pxRound(-11, -29, 4, 8, C.outWarm, 2);
+  px(-10, -28, 2, 6, C.blonde);
+  pxRound(8, -29, 4, 8, C.outWarm, 2);
+  px(9, -28, 2, 6, C.blonde);
+  drawVikingHelmet(0, -5);
+
+  // Arms & hands
+  if (isSleeping) {
+    pxRound(9, -11, 7, 5, C.outWood, 2);
+    px(10, -10, 5, 3, C.tanFurHi);
+    pxRound(15, -12, 5, 5, C.outWarm, 2);
+    pxRound(16, -11, 3, 3, C.skinHi, 1);
+
+    pxRound(-15, -11, 7, 5, C.outWood, 2);
+    px(-14, -10, 5, 3, C.tanFur);
+    pxRound(-19, -12, 5, 5, C.outWarm, 2);
+    pxRound(-18, -11, 3, 3, C.skin, 1);
+  } else if (pose === "stickTryOnce" || pose === "strike" || pose === "stick") {
+    pxRound(9, -12, 7, 10, C.outWood, 2);
+    px(10, -11, 5, 8, C.tanFurHi);
+    pxRound(11, -3, 6, 5, C.outWarm, 2);
+    pxRound(12, -2, 4, 3, C.skinHi, 2);
+
+    drawGnarlyLogStick(17, -1, t, 0.94, stickAngle);
+
+    pxRound(-15, -12, 6, 11, C.outWood, 2);
+    pxRound(-14, -11, 4, 9, C.tanFur, 1);
+    pxRound(-16, -2, 6, 5, C.outWarm, 2);
+    pxRound(-15, -1, 4, 3, C.skin, 1);
+  } else if (pose === "defiant" || heldItem === "cloth") {
+    pxRound(-15, -11, 6, 11, C.outWood, 2);
+    pxRound(-14, -10, 4, 9, C.tanFur, 1);
+    pxRound(-16, -1, 6, 5, C.outWarm, 2);
+    pxRound(-15, 0, 4, 3, C.skin, 1);
+
+    ctx.save();
+    ctx.translate(10, -11 + armBob);
+    ctx.rotate(armAngle);
+    pxRound(0, -2, 11, 5, C.outWood, 2);
+    px(1, -1, 9, 3, C.tanFurHi);
+    pxRound(10, -3, 5, 6, C.outWarm, 2);
+    pxRound(11, -2, 3, 4, C.skinHi, 1);
+    if (heldItem === "cloth") {
+      drawCheckeredPicnicCloth(18, -2, t, false, true, 0.74);
+    }
+    ctx.restore();
+  } else {
+    const armSwing = Math.round(Math.sin(t * 0.24) * 1.6);
+
+    pxRound(9, -12 + armSwing, 6, 11, C.outWood, 2);
+    px(10, -11 + armSwing, 4, 9, C.tanFurHi);
+    pxRound(10, -2 + armSwing, 6, 5, C.outWarm, 2);
+    pxRound(11, -1 + armSwing, 4, 3, C.skinHi, 1);
+
+    pxRound(-14, -12 - armSwing, 6, 11, C.outWood, 2);
+    px(-13, -11 - armSwing, 4, 9, C.tanFur);
+    pxRound(-15, -2 - armSwing, 6, 5, C.outWarm, 2);
+    pxRound(-14, -1 - armSwing, 4, 3, C.skin, 1);
+
+    if (heldItem === "goat") {
+      drawPointyGoat(27, 4 + armSwing, t, false, 0.78);
+    }
+  }
+
+  ctx.restore();
+}
+
+function drawConanBoy(x, baselineY, t, pose = "stand", facing = 1, scale = 1.5, heldItem = null, sceneProgress = 0, watchGrain = false, angryFace = false) {
+  ctx.save();
+  const footOffset = 20 * scale;
+  ctx.translate(Math.round(x), Math.round(baselineY - footOffset));
+
+  if (pose === "sleep") {
+    ctx.save();
+    ctx.translate(0, footOffset - 6);
+    ctx.scale(scale, scale);
+    ctx.rotate(-Math.PI / 2);
+    drawBoySpriteCore(t, "sleep", sceneProgress, null, true, false, false);
+    ctx.restore();
+
+    ctx.restore();
+    return;
+  }
+
+  ctx.scale(facing * scale, scale);
+  drawBoySpriteCore(t, pose, sceneProgress, heldItem, false, watchGrain, angryFace);
+  ctx.restore();
+}
+
+/* ---------- NORTH WIND ---------- */
+function drawAngryNorthWind(cx, cy, t, scale = 1.82) {
+  ctx.save();
+  ctx.translate(Math.round(cx), Math.round(cy));
+  const hoverY = Math.round(Math.sin(t * 0.16) * 3.5);
+  const hoverX = Math.round(Math.cos(t * 0.12) * 2);
+  ctx.translate(hoverX, hoverY);
+  ctx.scale(scale, scale);
+
+  pxRound(-16, 18, 32, 16, C.windShade, 7);
+  pxRound(-22, 26, 26, 14, C.windMid, 6);
+  pxRound(-8, 30, 24, 12, C.windHi, 5);
+  pxRound(-14, 36, 18, 9, C.windCore, 4);
+
+  pxRound(-23, -28, 46, 48, C.outCool, 16);
+  pxRound(-22, -27, 44, 46, C.windMid, 15);
+  pxRound(-18, -24, 36, 38, C.windHi, 12);
+  pxRound(-14, -21, 28, 28, C.windCore, 10);
+
+  pxLine(-15, -22, -3, -16, C.outCool, 2.5);
+  pxLine(-14, -21, -4, -16, C.windCore, 1.5);
+  pxLine(3, -16, 15, -22, C.outCool, 2.5);
+  pxLine(4, -16, 14, -21, C.windCore, 1.5);
+
+  pxRound(-13, -15, 9, 7, C.red, 2);
+  px(-12, -14, 7, 5, "#ffffff");
+  px(-10, -13, 3, 3, "#141526");
+
+  pxRound(4, -15, 9, 7, C.red, 2);
+  px(5, -14, 7, 5, "#ffffff");
+  px(7, -13, 3, 3, "#141526");
+
+  pxRound(-3, -13, 6, 8, C.outCool, 2);
+  pxRound(-2, -12, 4, 6, C.windHi, 1);
+  px(-2, -7, 2, 1, C.out);
+  px(1, -7, 2, 1, C.out);
+
+  pxRound(-12, -6, 24, 18, C.outCool, 5);
+  pxRound(-11, -5, 22, 16, C.windHi, 4);
+  pxRound(-9, -4, 18, 12, C.windCore, 3);
+
+  const chinTufts = [
+    [-10, 9, 4, 5], [-6, 10, 4, 7], [-2, 11, 5, 8], [3, 10, 4, 7], [7, 9, 4, 5],
+    [-4, 14, 3, 5], [1, 15, 3, 5]
+  ];
+  for (let i = 0; i < chinTufts.length; i++) {
+    const [tx, ty, tw, th] = chinTufts[i];
+    const jitter = Math.round(Math.sin(t * 0.25 + i * 1.7) * 1);
+    px(tx, ty + jitter, tw, th, C.outCool);
+    px(tx + 1, ty + jitter, Math.max(1, tw - 2), Math.max(1, th - 2), i % 2 === 0 ? C.windCore : C.windHi);
+  }
+
+  const mh = 8 + Math.round(Math.abs(Math.sin(t * 0.42)) * 2);
+  pxRound(-7, -2, 14, mh, C.outCool, 3);
+  pxRound(-6, -1, 12, mh - 2, C.mouthBlueDeep, 2);
+  pxRound(-4, 0, 8, Math.max(3, mh - 4), C.mouthBlueMid, 1);
+
+  px(-4, -1, 3, 2, "#ffffff");
+  px(1, -1, 3, 2, "#ffffff");
+  px(-3, -1 + mh - 3, 2, 2, "#ffffff");
+  px(1, -1 + mh - 3, 2, 2, "#ffffff");
+
+  pxRound(-3, -1 + mh - 4, 6, 2, C.tongueBlue, 1);
+
+  ctx.restore();
+}
+
+/* ---------- VIKING INNKEEPER ---------- */
+function drawVikingInnkeeper(x, baselineY, t, mode = "bigEyes", facing = -1, scale = 1.48) {
+  ctx.save();
+  const footOffset = 20 * scale;
+  ctx.translate(Math.round(x), Math.round(baselineY - footOffset));
+  ctx.scale(facing * scale, scale);
+
+  // Body only moves a little; head bobs harder when being struck
+  const bodyBob = mode === "sneak"
+    ? -Math.round(Math.abs(Math.sin(t * 0.36)) * 2.5)
+    : mode === "hit"
+      ? Math.round(Math.sin(t * 0.65) * 1.0)
+      : Math.round(Math.sin(t * 0.16) * 0.8);
+  const headBob = mode === "hit"
+    ? Math.round(Math.sin(t * 0.65) * 4.5)
+    : 0;
+  const stride = mode === "sneak" ? Math.round(Math.sin(t * 0.36) * 3.5) : 0;
+
+  ctx.translate(0, bodyBob);
+
+  pxRound(-9 + stride, 1, 7, 15, C.outCool, 2);
+  px(-8 + stride, 1, 5, 4, C.greyFurDark);
+  px(-8 + stride, 5, 5, 10, C.greyFurHi);
+  pxRound(-10 + stride, 15, 9, 5, C.outCool, 2);
+  pxRound(-9 + stride, 16, 7, 3, C.greyFur, 1);
+
+  pxRound(2 - stride, 1, 7, 15, C.outCool, 2);
+  px(3 - stride, 1, 5, 4, C.greyFurDark);
+  px(3 - stride, 5, 5, 10, C.greyFurHi);
+  pxRound(2 - stride, 15, 9, 5, C.outCool, 2);
+  pxRound(3 - stride, 16, 7, 3, C.greyFur, 1);
+
+  pxRound(-14, -24, 29, 25, C.outCool, 3);
+  pxRound(-13, -23, 27, 23, C.greyFur, 2);
+  px(-13, -23, 27, 3, C.greyFurHi);
+
+  pxRound(-14, -7, 29, 4, C.outWood, 1);
+  px(-13, -6, 27, 2, C.brown);
+  px(-2, -7, 4, 4, C.goldHi);
+  drawBeltDagger(7, -6);
+
+  // Head group (bobs up/down with stick strikes)
+  ctx.save();
+  ctx.translate(0, headBob);
+
+  pxRound(-11, -44, 23, 20, C.outWarm, 4);
+  pxRound(-10, -43, 21, 18, C.skin, 3);
+  pxRound(-9, -42, 19, 3, C.skinHi, 1);
+
+  pxRound(-12, -33, 25, 13, C.outCool, 4);
+  pxRound(-11, -32, 23, 11, C.greyFurHi, 3);
+  pxRound(-9, -23, 19, 4, C.greyFur, 2);
+
+  drawVikingHelmet(0, -19);
+
+  if (mode === "bigEyes" || mode === "hit") {
+    const pop = Math.round(Math.abs(Math.sin(t * 0.28)) * 1.5);
+    const sz = 6 + Math.round(pop);
+    pxRound(-8 - pop, -39 - pop, sz, sz, C.out, 2);
+    pxRound(-7 - pop, -38 - pop, sz - 2, sz - 2, C.white, 2);
+    px(-5, -36, 2, 2, C.out);
+
+    pxRound(2, -39 - pop, sz, sz, C.out, 2);
+    pxRound(3, -38 - pop, sz - 2, sz - 2, C.white, 2);
+    px(5, -36, 2, 2, C.out);
+
+    pxRound(-1, -28, 6, 4, C.outWarm, 2);
+    px(0, -27, 4, 2, C.redHi);
+  } else {
+    // No red cheeks on innkeeper
+    px(-7, -36, 5, 2, C.out);
+    px(-6, -35, 3, 1, C.white);
+    px(3, -36, 5, 2, C.out);
+    px(4, -35, 3, 1, C.white);
+    pxRound(-1, -28, 7, 3, C.outWarm, 1);
+    px(0, -27, 5, 1, C.redHi);
+  }
+  ctx.restore();
+
+  const armWiggle = Math.round(Math.sin(t * 0.32) * 2);
+  pxRound(14, -22 + armWiggle, 6, 12, C.outCool, 2);
+  px(15, -21 + armWiggle, 4, 10, C.greyFur);
+  pxRound(14, -10 + armWiggle, 6, 5, C.outWarm, 2);
+  pxRound(15, -9 + armWiggle, 4, 3, C.skin, 1);
+
+  pxRound(-19, -22 - armWiggle, 6, 12, C.outCool, 2);
+  px(-18, -21 - armWiggle, 4, 10, C.greyFur);
+  pxRound(-19, -10 - armWiggle, 6, 5, C.outWarm, 2);
+  pxRound(-18, -9 - armWiggle, 4, 3, C.skin, 1);
+
+  ctx.restore();
+}
+
+/* ---------- PROPS & GOAT ---------- */
+function drawGrainSack(x, y, t, emptied = false, scale = 1.4) {
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  ctx.scale(scale, scale);
+  const tilt = emptied ? Math.round(Math.sin(t * 0.28) * 2.5) : 0;
+
+  pxRound(-9, -14 + tilt, 18, 3, C.outWood, 1);
+  px(-8, -13 + tilt, 16, 1, C.tanFurHi);
+
+  pxRound(-9, 7 + tilt, 18, 3, C.outWood, 1);
+  px(-8, 8 + tilt, 16, 1, C.tanFurShade);
+
+  pxRound(-10, -11 + tilt, 20, 19, C.outWood, 3);
+  pxRound(-9, -10 + tilt, 18, 17, C.tanFur, 2);
+  px(-8, -9 + tilt, 3, 15, C.tanFurHi);
+  px(6, -9 + tilt, 2, 15, C.tanFurShade);
+
+  pxRound(-6, -6 + tilt, 12, 9, C.cream, 2);
+  pxRound(-5, -5 + tilt, 10, 7, C.tanFurHi, 1);
+  px(-3, -3 + tilt, 6, 3, C.brown);
+
+  if (!emptied) {
+    px(-5, -13 + tilt, 10, 2, C.goldHi);
+  }
+  ctx.restore();
+}
+
+function drawCheckeredPicnicCloth(x, y, t, withFeast = false, folded = false, scale = 1.35) {
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  ctx.scale(scale, scale);
+  const wave = Math.round(Math.sin(t * 0.24) * 1.4);
+
+  if (folded) {
+    pxRound(-16, -6 + wave, 32, 14, C.outWarm, 2);
+    for (let cy = -5; cy < 7; cy += 3) {
+      for (let cx = -15; cx < 15; cx += 4) {
+        const isRed = (((cx + 15) / 4 + (cy + 5) / 3) % 2) === 0;
+        px(cx, cy + wave, 4, 3, isRed ? C.red : C.white);
+      }
+    }
+    ctx.restore();
+    return;
+  }
+
+  pxRound(-28, -4 + wave, 56, 20, C.outWarm, 3);
+  for (let cy = -3; cy < 15; cy += 4) {
+    for (let cx = -27; cx < 27; cx += 4) {
+      const cellX = Math.floor((cx + 27) / 4);
+      const cellY = Math.floor((cy + 3) / 4);
+      const isRed = ((cellX + cellY) % 2) === 0;
+      px(cx, cy + wave, 4, 4, isRed ? C.red : C.white);
+    }
+  }
+
+  if (withFeast) {
+    pxRound(-22, -13 + wave, 13, 10, C.outWood, 3);
+    pxRound(-21, -12 + wave, 11, 8, C.brownHi, 2);
+    px(-19, -11 + wave, 7, 2, C.goldHi);
+
+    pxRound(-6, -15 + wave, 14, 12, C.outWarm, 4);
+    pxRound(-5, -14 + wave, 12, 10, C.red, 3);
+    px(-4, -12 + wave, 7, 3, C.redHi);
+    pxRound(6, -12 + wave, 5, 4, C.out, 1);
+    px(7, -11 + wave, 3, 2, C.white);
+
+    pxRound(13, -17 + wave, 7, 14, C.outWood, 2);
+    px(14, -16 + wave, 5, 12, C.red);
+    px(15, -15 + wave, 2, 4, C.redHi);
+    px(14, -6 + wave, 5, 2, C.goldHi);
+  }
+
+  ctx.restore();
+}
+
+function drawGoldChunk(x, y, bright = true) {
+  // Smaller perfectly square gold pieces
+  px(x, y, 4, 4, C.outWood);
+  px(x + 1, y + 1, 2, 2, bright ? C.goldHi : C.gold);
+  px(x + 1, y + 1, 1, 1, C.white);
+}
+
+function drawPointyGoat(x, baselineY, t, vomitGold = false, scale = 1.45) {
+  ctx.save();
+  const hoofOffset = 13 * scale;
+  ctx.translate(Math.round(x), Math.round(baselineY - hoofOffset));
+
+  const vomitCycle = ((t * 0.011) % 1);
+  const isVomiting = vomitGold && vomitCycle < 0.36;
+  const hop = isVomiting
+    ? -Math.round(Math.sin((vomitCycle / 0.36) * Math.PI) * 2.5)
+    : Math.round(Math.sin(t * 0.16) * 1.1);
+
+  ctx.translate(0, hop);
+  ctx.scale(scale, scale);
+
+  const legSwing = Math.round(Math.sin(t * 0.28) * 1.5);
+  pxRound(-12 + legSwing, 2, 4, 11, C.outCool, 1);
+  px(-11 + legSwing, 2, 2, 9, C.goatShade);
+  px(-12 + legSwing, 11, 4, 2, C.outWood);
+
+  pxRound(-5 - legSwing, 2, 4, 11, C.outCool, 1);
+  px(-4 - legSwing, 2, 2, 9, C.goatWhite);
+  px(-5 - legSwing, 11, 4, 2, C.outWood);
+
+  pxRound(5 + legSwing, 2, 4, 11, C.outCool, 1);
+  px(6 + legSwing, 2, 2, 9, C.goatShade);
+  px(5 + legSwing, 11, 4, 2, C.outWood);
+
+  pxRound(11 - legSwing, 2, 4, 11, C.outCool, 1);
+  px(12 - legSwing, 2, 2, 9, C.goatWhite);
+  px(11 - legSwing, 11, 4, 2, C.outWood);
+
+  pxRound(-15, -12, 30, 15, C.outCool, 5);
+  pxRound(-14, -11, 28, 13, C.goatWhite, 4);
+  pxRound(-13, -10, 24, 4, C.white, 2);
+  pxRound(-13, -3, 26, 4, C.goatCream, 2);
+
+  const tailWag = Math.round(Math.sin(t * 0.35) * 2);
+  pxRound(-19, -12 + tailWag, 5, 5, C.outCool, 2);
+  px(-18, -11 + tailWag, 3, 3, C.goatWhite);
+
+  pxRound(10, -21, 16, 10, C.outCool, 5);
+  pxRound(11, -20, 14, 8, C.goatWhite, 4);
+  // Nose tip shortened; pink nose (like ears), slightly left above the white tip
+  pxTriangle(24, -19, 29, -15, 24, -12, C.outCool);
+  pxTriangle(24, -18, 28, -15, 24, -13, C.goatWhite);
+  px(27, -17, 2, 2, C.blush);
+
+  pxRound(9, -19, 4, 6, C.outCool, 2);
+  px(10, -18, 2, 4, C.blush);
+  pxRound(11, -26, 4, 6, C.outWood, 2);
+  px(12, -25, 2, 4, C.gold);
+  pxRound(14, -25, 4, 5, C.outWood, 2);
+  px(15, -24, 2, 3, C.goldHi);
+
+  px(15, -17, 3, 3, C.out);
+  px(16, -16, 1, 1, C.white);
+  px(21, -13, 4, 2, C.outWarm);
+  px(22, -12, 2, 1, C.redHi);
+
+  ctx.restore();
+
+  if (vomitGold) {
+    const mouthX = Math.round(x + 26 * scale);
+    const mouthY = Math.round(baselineY - 25 * scale);
+    for (let g = 0; g < 14; g++) {
+      const p = ((t * 0.011 + g * 0.13) % 1);
+      const spreadAngle = -0.35 + ((g % 5) - 2) * 0.18;
+      const dist = p * (42 + (g % 4) * 8);
+      const bounceWave = Math.abs(Math.sin(p * Math.PI * 2.5)) * (5 + (g % 2) * 2) * p;
+      const arcLift = Math.sin(p * Math.PI) * 8 + bounceWave;
+      const gx = mouthX + Math.cos(spreadAngle) * dist;
+      const gy = mouthY + Math.sin(spreadAngle) * dist * 0.35 + p * 14 - arcLift;
+      drawGoldChunk(gx, gy, g % 2 === 0);
+    }
+  }
+}
+
+function drawGnarlyLogStick(x, y, t, scale = 1.35, angle = -Math.PI / 4) {
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  ctx.scale(scale, scale);
+  ctx.rotate(angle);
+
+  const wiggle = Math.round(Math.sin(t * 0.28) * 0.8);
+  ctx.translate(0, wiggle);
+
+  pxRound(-8, -3, 48, 6, C.outWood, 2);
+  pxRound(-7, -2, 46, 4, C.brown, 2);
+  px(-6, -2, 44, 1, C.brownHi);
+  px(-6, 1, 44, 1, C.brownDark);
+
+  px(0, -1, 10, 1, C.brownHi);
+  px(18, 0, 12, 1, C.brownHi);
+  px(10, 1, 9, 1, C.brownDark);
+
+  pxRound(6, -6, 4, 3, C.outWood, 1);
+  px(7, -5, 2, 2, C.brownHi);
+
+  pxRound(24, 3, 4, 3, C.outWood, 1);
+  px(25, 3, 2, 2, C.brownDark);
+
+  ctx.restore();
+}
+
+function drawFivePointStar(cx, cy, r, color) {
+  // Pixel-friendly 5-point star
+  const pts = [];
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + i * (Math.PI * 2 / 5);
+    pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
+  }
+  // Draw by connecting every second vertex (pentagram fill via triangles to center)
+  for (let i = 0; i < 5; i++) {
+    const [x0, y0] = pts[i];
+    const [x1, y1] = pts[(i + 2) % 5];
+    pxLine(x0, y0, cx, cy, color, 1.5);
+    pxLine(x0, y0, x1, y1, color, 1.2);
+  }
+  px(cx - 1, cy - 1, 3, 3, color);
+}
+
+function drawStrikeStars(cx, cy, t) {
+  // ~10 candidate 5-point stars; only about 8 visible at once
+  const baseX = Math.round(cx);
+  const baseY = Math.round(cy);
+  const starOffsets = [
+    [0, -20], [16, -12], [-14, -10], [10, 8], [-18, 4],
+    [20, 2], [-8, -24], [6, -6], [12, -18], [-10, 10]
+  ];
+  let shown = 0;
+  for (let i = 0; i < starOffsets.length; i++) {
+    if (shown >= 8) break;
+    const [ox, oy] = starOffsets[i];
+    // Staggered on/off cycle so only ~8 appear at once
+    const phase = ((t * 0.09 + i * 0.31) % 1);
+    if (phase > 0.72) continue; // off part of cycle
+    shown++;
+    const sx = baseX + ox + Math.round(Math.sin(t * 0.28 + i) * 2);
+    const sy = baseY + oy + Math.round(Math.cos(t * 0.22 + i * 1.3) * 2);
+    const r = phase < 0.35 ? 5 : 4;
+    // All-white stars (no yellow center)
+    drawFivePointStar(sx, sy, r, "#ffffff");
+  }
+}
+
+/* ---------- REUSABLE SCENE 3 MOUNTAIN WIND CONFRONTATION RENDERER ---------- */
+function renderMountainWindConfrontation(t, p, heldItem = null, boyPose = "defiant") {
+  drawPlainSnowyLandscape(t, GROUND_Y, true);
+  drawSnowGround(GROUND_Y, t, "mountain");
+  drawBoyMountainRidge(84, STAND_BASE_Y);
+
+  drawConanBoy(84, STAND_BASE_Y - 38, t, boyPose, 1, 1.52, heldItem, p, false, true);
+  drawAngryNorthWind(236, 108, t, 1.82);
+  drawWindDrivenSnow(t, 1.5, -1);
+}
+
+/* ---------- ALL 14 TIMED VIGNETTES ---------- */
+const VIGNETTES = [
+  // 1. 00:00:00 — Title over snowy mountain & river backdrop
+  (t, p) => {
+    drawPlainSnowyLandscape(t, GROUND_Y, true);
+    drawSnowGround(GROUND_Y, t, "mountain");
+
+    pxRound(24, 14, 272, 34, C.out, 5);
+    pxRound(26, 16, 268, 30, "#292238", 4);
+    px(26, 16, 268, 3, C.goldHi);
+    px(26, 43, 268, 3, C.gold);
+    text("THE BOY AND THE NORTH WIND", W / 2, 35, 12, C.goldHi, "center");
+
+    drawConanBoy(216, STAND_BASE_Y, t, "stand", 1, 1.52, null, p, false, false);
+    drawGrainSack(174, STAND_BASE_Y - 14, t, false, 1.35);
+    drawWindDrivenSnow(t, 1.0, -1);
+  },
+
+  // 2. 00:00:08 — Boy on mountain watching grain blow left in a wind stream from sack; sack blows away late
+  (t, p) => {
+    drawPlainSnowyLandscape(t, GROUND_Y, true);
+    drawSnowGround(GROUND_Y, t, "mountain");
+
+    const windStrength = 1.45;
+    const windDir = -1;
+    const { vx, vy } = getWindVelocity(windStrength, windDir);
+    const prog = clamp01(p);
+    const sackBlowStart = 0.78;
+    const sackBlowFrac = clamp01((prog - sackBlowStart) / (1 - sackBlowStart));
+
+    drawConanBoy(234, STAND_BASE_Y, t, "stand", 1, 1.52, null, p, true, false);
+
+    const sackX = 188 + sackBlowFrac * vx * 28;
+    const sackY = STAND_BASE_Y - 14 + sackBlowFrac * vy * 14 - Math.abs(Math.sin(t * 0.2)) * 8 * sackBlowFrac;
+    const mouthX = sackX;
+    const mouthY = sackY - 18;
+
+    // Grain drawn FIRST (behind bag): ~3 grains wide stream, smooth curve, lifts on left exit
+    for (let g = 0; g < 72; g++) {
+      const seedA = ((g * 29 + 7) % 100) / 100;
+      const seedB = ((g * 53 + 13) % 100) / 100;
+      const cyc = ((t * 0.026 + seedA) % 1);
+      // Lane across stream width (~3 grain rows)
+      const lane = (g % 3) - 1; // -1, 0, 1
+
+      // Smooth leftward travel
+      const arcX = cyc * 36 + Math.pow(cyc, 1.2) * 220;
+
+      // Continuous multi-lobe height
+      const lobe1 = Math.sin(Math.min(1, cyc / 0.45) * Math.PI) * 32;
+      const lobe2 = Math.sin(Math.max(0, Math.min(1, (cyc - 0.18) / 0.4)) * Math.PI) * 12;
+      const settle = Math.pow(cyc, 1.15) * 28;
+      // Stronger upward curve as grain exits on the left
+      const exitLift = Math.sin(Math.max(0, (cyc - 0.62) / 0.38) * Math.PI * 0.5) * 16;
+      const archY = -(lobe1 + lobe2) + settle - exitLift;
+      const swirl = Math.sin(cyc * Math.PI * 2.4 + g * 0.4) * (2.0 * (1 - cyc * 0.5));
+      // Keep stream about 3 grains wide (tight lateral scatter + lane offset)
+      const gx = mouthX - arcX + lane * 5 + (seedB - 0.5) * 2;
+      const gy = mouthY + archY + swirl + (seedB - 0.5) * 1.5;
+
+      pxRound(gx, gy, 4, 3, C.outWood, 1);
+      pxRound(gx + 1, gy + 1, 2, 2, g % 2 === 0 ? C.goldHi : C.gold, 1);
+    }
+
+    // Sack on top of grain (higher z-index)
+    drawGrainSack(sackX, sackY, t, prog > 0.25, 1.3);
+
+    drawWindDrivenSnow(t, windStrength, windDir);
+  },
+
+  // 3. 00:00:18 — Angry boy stands on a mountain ridge facing North Wind with arm at an angle
+  (t, p) => renderMountainWindConfrontation(t, p, null, "defiant"),
+
+  // 4. 00:00:32 — Angry boy on mountain holds magic red-and-white checkered cloth at an angle toward North Wind
+  (t, p) => renderMountainWindConfrontation(t, p, "cloth", "stand"),
+
+  // 5. 00:00:46 — Stonework inn hearth: compact table with red-and-white checkered cloth & feast; boy further right
+  (t, p) => {
+    drawStoneworkHearthInterior(t, false);
+
+    // Compact feast table under the cloth
+    pxRound(102, 178, 114, 9, C.outCool, 2);
+    px(104, 180, 110, 5, C.stoneHi);
+    px(104, 180, 110, 2, C.silverHi);
+    pxRound(112, 187, 9, 14, C.outCool, 2);
+    px(114, 187, 5, 13, C.stone);
+    pxRound(197, 187, 9, 14, C.outCool, 2);
+    px(199, 187, 5, 13, C.stone);
+
+    drawCheckeredPicnicCloth(159, 168, t, true, false, 1.18);
+    drawConanBoy(84, STAND_BASE_Y, t, "stand", 1, 1.48, null, p, false, false);
+    drawVikingInnkeeper(264, STAND_BASE_Y, t, "bigEyes", -1, 1.48);
+  },
+
+  // 6. 00:00:57 — Boy sleeps on floor; innkeeper takes cloth in left hand across his body
+  (t, p) => {
+    drawStoneworkHearthInterior(t, true);
+
+    drawConanBoy(154, STAND_BASE_Y, t, "sleep", 1, 1.48, null, p, false, false);
+    const sneakX = lerp(192, 304, clamp01(p * 1.15));
+    drawVikingInnkeeper(sneakX, STAND_BASE_Y, t, "sneak", 1, 1.48);
+    if (p < 0.88) {
+      // Cloth tucked higher under the arm on the viewer's left (carrying under the arm)
+      drawCheckeredPicnicCloth(sneakX - 16, STAND_BASE_Y - 28, t, false, true, 1.05);
+    }
+  },
+
+  // 7. 00:01:07 — Recycled Scene 3 mountain confrontation before the boy gets the goat
+  (t, p) => renderMountainWindConfrontation(t, p, null, "defiant"),
+
+  // 8. 00:01:16 — Angry boy on mountain receives magic goat from North Wind (goat on same baseline)
+  (t, p) => {
+    drawPlainSnowyLandscape(t, GROUND_Y, true);
+    drawSnowGround(GROUND_Y, t, "mountain");
+    drawBoyMountainRidge(84, STAND_BASE_Y);
+
+    drawConanBoy(84, STAND_BASE_Y - 38, t, "stand", 1, 1.52, null, p, false, true);
+    drawPointyGoat(134, STAND_BASE_Y, t, false, 1.42);
+    drawAngryNorthWind(236, 108, t, 1.82);
+    drawWindDrivenSnow(t, 1.6, -1);
+  },
+
+  // 9. 00:01:25 — Stonework inn hearth: pointy goat vomits gold chunks all over floor; boy further right
+  (t, p) => {
+    drawStoneworkHearthInterior(t, false);
+
+    // More, smaller perfectly square gold pieces scattered on the floor
+    const goldScattered = [
+      [150, 204], [162, 210], [174, 206], [186, 214], [198, 208], [210, 216],
+      [222, 210], [234, 218], [246, 212], [258, 220], [270, 214], [282, 222],
+      [156, 226], [168, 232], [180, 228], [192, 236], [204, 230], [216, 238],
+      [228, 232], [240, 240], [252, 234], [264, 242], [276, 236], [288, 244],
+      [160, 248], [174, 254], [188, 250], [202, 258], [216, 252], [230, 260],
+      [244, 254], [258, 262], [272, 256], [286, 264]
+    ];
+    for (let i = 0; i < goldScattered.length; i++) {
+      const [gx, gy] = goldScattered[i];
+      const bHop = Math.round(Math.abs(Math.sin(t * 0.24 + i * 1.1)) * 2);
+      drawGoldChunk(gx, gy - bHop, i % 2 === 0);
+    }
+
+    drawConanBoy(84, STAND_BASE_Y, t, "stand", 1, 1.48, null, p, false, false);
+    drawPointyGoat(138, STAND_BASE_Y, t, true, 1.42);
+    drawVikingInnkeeper(264, STAND_BASE_Y, t, "bigEyes", -1, 1.48);
+  },
+
+  // 10. 00:01:40 — Boy sleeps on floor; innkeeper in grey tunic & belt takes goat (goat on baseline)
+  (t, p) => {
+    drawStoneworkHearthInterior(t, true);
+
+    drawConanBoy(154, STAND_BASE_Y, t, "sleep", 1, 1.48, null, p, false, false);
+    const walkX = lerp(192, 304, clamp01(p * 1.15));
+    drawVikingInnkeeper(walkX, STAND_BASE_Y, t, "sneak", 1, 1.48);
+    if (p < 0.88) {
+      drawPointyGoat(walkX + 26, STAND_BASE_Y, t, false, 1.38);
+    }
+  },
+
+  // 11. 00:01:50 — Recycled Scene 3 mountain confrontation before the boy gets the stick
+  (t, p) => renderMountainWindConfrontation(t, p, null, "defiant"),
+
+  // 12. 00:01:59 — Angry boy on mountain with gnarly stick facing North Wind
+  (t, p) => {
+    drawPlainSnowyLandscape(t, GROUND_Y, true);
+    drawSnowGround(GROUND_Y, t, "mountain");
+    drawBoyMountainRidge(84, STAND_BASE_Y);
+
+    drawConanBoy(84, STAND_BASE_Y - 38, t, "stickTryOnce", 1, 1.52, null, p, false, true);
+    drawAngryNorthWind(236, 108, t, 1.82);
+    drawWindDrivenSnow(t, 1.6, -1);
+  },
+
+  // 13. 00:02:09 — Stonework inn hearth: boy holds stick at 45 degrees; boy further right
+  (t, p) => {
+    drawStoneworkHearthInterior(t, false);
+
+    const bx = lerp(118, 152, clamp01(p * 0.85));
+    drawConanBoy(bx, STAND_BASE_Y, t, "stick", 1, 1.48, null, p, false, false);
+    drawVikingInnkeeper(256, STAND_BASE_Y, t, "bigEyes", -1, 1.48);
+  },
+
+  // 14. 00:02:20 — Boy strikes innkeeper; stars on impact; fades to black at the end
+  (t, p) => {
+    drawStoneworkHearthInterior(t, false);
+
+    const airLift = -6 - Math.round(Math.abs(Math.sin(t * 0.42)) * 5);
+    drawConanBoy(178, STAND_BASE_Y + airLift, t, "strike", 1, 1.5, null, p, false, true);
+    drawVikingInnkeeper(256, STAND_BASE_Y, t, "hit", -1, 1.5);
+
+    // 5-point impact stars (about 8 at once)
+    drawStrikeStars(246, STAND_BASE_Y - 82, t);
+
+    // Fade to black at the very end of the last scene
+    if (p > 0.72) {
+      const fade = Math.pow(clamp01((p - 0.72) / 0.28), 1.4);
+      ctx.fillStyle = `rgba(0, 0, 0, ${Math.min(1, fade).toFixed(3)})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+].map((renderFn, idx) => {
+const specs = [
+  { num: 1, time: "0:00:00", lyrics: "The Boy and the North Wind" },
+
+  { num: 2, time: "0:00:02", lyrics: "The poor boy loses his grain! The poor boy loses it all! It gets blown away! Away in the wind!" },
+
+  { num: 3, time: "0:00:25", lyrics: "On the mountain, a young man faces the wind, shakes his fist, and demands: I want justice! I want justice!" },
+
+  { num: 4, time: "0:00:39", lyrics: "The North Wind howls and laughs! Take this magic cloth and be gone!" },
+
+  { num: 5, time: "0:00:50", lyrics: "A long road home, stopping for the night. On the table, the cloth unfolds: Bread! Meat! Wine! Behold! A feast! The innkeeper's eyes get big." },
+
+  { num: 6, time: "0:01:05", lyrics: "And as the boy lies sleeping—he takes it! It's gone! Gone like the wind! Gone like the wind!" },
+
+  { num: 7, time: "0:01:22", lyrics: "On the mountain, a young man faces the wind, shakes his fist, and demands: I want justice! I want justice!" },
+
+  { num: 8, time: "0:01:34", lyrics: "The North Wind howls and laughs! Take this magic goat and be gone!" },
+
+  { num: 9, time: "0:01:44", lyrics: "A long road home, stopping for the night. The goat starts puking chunks of gold! All over the floor and everywhere! The innkeeper's eyes get big." },
+
+  { num: 10, time: "0:02:00", lyrics: "And as the boy lies sleeping—he takes it! It's gone! Gone like the wind! Gone like the wind!" },
+
+  { num: 11, time: "0:02:16", lyrics: "On the mountain, a young man faces the wind, shakes his fist, and demands: I want justice! I want justice!" },
+
+  { num: 12, time: "0:02:29", lyrics: "The North Wind howls and laughs! Take this gnarly stick and be gone!" },
+
+  { num: 13, time: "0:02:48", lyrics: "A long road home, stopping for the night. The innkeeper's eyes get big, 'cause the boy's got a big, gnarly stick!" },
+
+  { num: 14, time: "0:03:00", lyrics: "Stick, lay on! Wham! Wham! And on! And on! And give me justice!" }
+];
+  return {
+    num: specs[idx].num,
+    time: specs[idx].time,
+    lyrics: specs[idx].lyrics,
+    render: renderFn
+  };
+});
+
+/* ---------- PLAYBACK & SYNCHRONIZATION ENGINE ---------- */
+function timeToSeconds(s) {
+  const m = /^(\d{1,2}):(\d{2}):(\d{2})$/.exec(String(s).trim());
+  if (!m) throw new Error("Invalid scene time " + s);
+  const h = +m[1], mi = +m[2], se = +m[3];
+  if (mi > 59 || se > 59) throw new Error("Invalid scene time " + s);
+  return h * 3600 + mi * 60 + se;
+}
+
+VIGNETTES.forEach(s => { s.start = timeToSeconds(s.time); });
+
+let currentScene = 0;
+let tick = 0;
+let started = false;
+let fallbackTime = 0;
+let lastFrameMs = performance.now();
+let manualNav = false;
+let manualTargetSec = 0;
+
+function getPlaybackTime() {
+  if (manualNav) return fallbackTime;
+  if (audioLoaded && !audioError && isFinite(audio.duration) && audio.duration > 0) {
+    return audio.currentTime || 0;
+  }
+  return fallbackTime;
+}
+
+function getEffectiveDuration() {
+  const lastSceneEnd = VIGNETTES[VIGNETTES.length - 1].start + 12;
+  if (isFinite(audio.duration) && audio.duration > 0) {
+    return Math.max(lastSceneEnd, audio.duration);
+  }
+  return lastSceneEnd;
+}
+
+function setScene(idx) {
+  const next = ((idx % VIGNETTES.length) + VIGNETTES.length) % VIGNETTES.length;
+  currentScene = next;
+  const sc = VIGNETTES[currentScene];
+  document.getElementById("captionText").innerHTML =
+    `<span class="scene-num">Scene: ${sc.num}</span> <span class="lyric-highlight">${sc.lyrics}</span>`;
+}
+
+function jumpToScene(idx) {
+  const target = ((idx % VIGNETTES.length) + VIGNETTES.length) % VIGNETTES.length;
+  const targetSec = Math.max(0, Number(VIGNETTES[target].start) || 0);
+  manualNav = true;
+  manualTargetSec = targetSec;
+  fallbackTime = targetSec;
+  setScene(target);
+  try {
+    audio.currentTime = targetSec;
+  } catch (e) {}
+}
+
+function clearManualNavIfCaughtUp() {
+  if (!manualNav) return;
+  if (audioLoaded && !audioError && isFinite(audio.currentTime)) {
+    if (Math.abs(audio.currentTime - manualTargetSec) < 0.35) {
+      fallbackTime = audio.currentTime;
+      manualNav = false;
+    }
+  }
+}
+
+function syncSceneWithAudio() {
+  clearManualNavIfCaughtUp();
+  if (manualNav || !started || audio.paused) return;
+  const cur = getPlaybackTime();
+  let matched = 0;
+  for (let i = 0; i < VIGNETTES.length; i++) {
+    if (cur >= VIGNETTES[i].start) {
+      matched = i;
+    }
+  }
+  if (matched !== currentScene) {
+    setScene(matched);
+  }
+}
+
+function updateHud() {
+  const cur = getPlaybackTime();
+  const dur = getEffectiveDuration();
+  const pct = dur > 0 ? Math.min(100, Math.max(0, (cur / dur) * 100)) : 0;
+  document.getElementById("timerFill").style.width = `${pct}%`;
+}
+
+function syncPlayPauseButton() {
+  const btn = document.getElementById("playPauseBtn");
+  if (!started) {
+    btn.textContent = "▶ Start";
+  } else if (audio.ended) {
+    btn.textContent = "↺ Replay";
+  } else if (audio.paused) {
+    btn.textContent = "▶ Resume";
+  } else {
+    btn.textContent = "❚❚ Pause";
+  }
+}
+
+function startExperience() {
+  started = true;
+  manualNav = false;
+  fallbackTime = 0;
+  lastFrameMs = performance.now();
+  document.getElementById("startOverlay").classList.add("hidden");
+  audio.volume = 1.0;
+  audio.muted = false;
+  setScene(0);
+  syncPlayPauseButton();
+  if (!audio.src) {
+    audio.src = AUDIO_SRC;
+    try { audio.load(); } catch (e) {}
+  }
+  try { audio.currentTime = 0; } catch (e) {}
+  try {
+    const playPromise = audio.play();
+    if (playPromise && typeof playPromise.catch === "function") {
+      playPromise.catch(() => {});
+    }
+  } catch (e) {}
+}
+
+function togglePlayPause() {
+  if (!started) {
+    startExperience();
+    return;
+  }
+  if (audio.ended) {
+    fallbackTime = 0;
+    manualNav = false;
+    try {
+      audio.currentTime = 0;
+    } catch (e) {}
+    setScene(0);
+    try {
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {});
+      }
+    } catch (e) {}
+    syncPlayPauseButton();
+    return;
+  }
+  if (audio.paused) {
+    lastFrameMs = performance.now();
+    try {
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {});
+      }
+    } catch (e) {}
+  } else {
+    audio.pause();
+  }
+  syncPlayPauseButton();
+}
+
+function loop(nowMs = performance.now()) {
+  const dtSec = Math.min(0.25, Math.max(0, (nowMs - lastFrameMs) / 1000));
+  lastFrameMs = nowMs;
+
+  if (started && (!audio.paused || audioError || !audioLoaded)) {
+    tick++;
+    if (manualNav) {
+      fallbackTime += dtSec;
+    } else if (!(audioLoaded && !audioError && isFinite(audio.duration) && audio.duration > 0)) {
+      fallbackTime += dtSec;
+    }
+  } else if (!started) {
+    tick++;
+  }
+
+  syncSceneWithAudio();
+
+  const curTime = getPlaybackTime();
+  const sc = VIGNETTES[currentScene];
+  const nextSc = VIGNETTES[currentScene + 1];
+  const span = nextSc ? Math.max(0.5, nextSc.start - sc.start) : 10;
+  const lineProgress = Math.max(0, Math.min(1, (curTime - sc.start) / span));
+
+  updateHud();
+  ctx.clearRect(0, 0, W, H);
+  sc.render(tick, lineProgress);
+
+  requestAnimationFrame(loop);
+}
+
+/* ---------- EVENT LISTENERS ---------- */
+audio.addEventListener("canplay", () => {
+  audioLoaded = true;
+  audioError = false;
+});
+
+audio.addEventListener("loadedmetadata", () => {
+  if (isFinite(audio.duration) && audio.duration > 0) {
+    audioLoaded = true;
+    audioError = false;
+  }
+});
+
+audio.addEventListener("error", () => {
+  audioError = true;
+});
+
+audio.addEventListener("play", syncPlayPauseButton);
+audio.addEventListener("pause", syncPlayPauseButton);
+audio.addEventListener("ended", syncPlayPauseButton);
+
+audio.addEventListener("seeked", () => {
+  if (manualNav && Math.abs((audio.currentTime || 0) - manualTargetSec) < 0.5) {
+    fallbackTime = audio.currentTime;
+    manualNav = false;
+  }
+});
+
+document.getElementById("startBtn").addEventListener("click", startExperience);
+document.getElementById("playPauseBtn").addEventListener("click", togglePlayPause);
+
+canvas.addEventListener("click", () => {
+  if (started) {
+    togglePlayPause();
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : "";
+  if (tag === "TEXTAREA" || tag === "INPUT" || tag === "SELECT") return;
+
+  if (e.code === "Space" || e.key === " ") {
+    e.preventDefault();
+    togglePlayPause();
+  } else if (e.key === "ArrowLeft") {
+    e.preventDefault();
+    jumpToScene(currentScene <= 0 ? VIGNETTES.length - 1 : currentScene - 1);
+  } else if (e.key === "ArrowRight") {
+    e.preventDefault();
+    jumpToScene(currentScene + 1);
+  }
+});
+
+document.getElementById("prevBtn").addEventListener("click", (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  jumpToScene(currentScene <= 0 ? VIGNETTES.length - 1 : currentScene - 1);
+});
+
+document.getElementById("nextBtn").addEventListener("click", (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  jumpToScene(currentScene + 1);
+});
+
+document.getElementById("restartBtn").addEventListener("click", () => {
+  fallbackTime = 0;
+  manualNav = false;
+  lastFrameMs = performance.now();
+  try {
+    audio.currentTime = 0;
+  } catch (e) {}
+  setScene(0);
+  started = true;
+  document.getElementById("startOverlay").classList.add("hidden");
+  try {
+    const playPromise = audio.play();
+    if (playPromise && typeof playPromise.catch === "function") {
+      playPromise.catch(() => {});
+    }
+  } catch (e) {}
+  syncPlayPauseButton();
+});
+
+document.getElementById("muteBtn").addEventListener("click", (e) => {
+  audio.muted = !audio.muted;
+  e.currentTarget.textContent = audio.muted ? "Muted" : "Audio";
+  e.currentTarget.classList.toggle("active-toggle", audio.muted);
+});
+
+document.getElementById("timerTrack").addEventListener("click", (e) => {
+  const dur = getEffectiveDuration();
+  if (dur <= 0) return;
+  const rect = e.currentTarget.getBoundingClientRect();
+  const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  const nextSec = ratio * dur;
+  fallbackTime = nextSec;
+  try {
+    audio.currentTime = nextSec;
+  } catch (err) {}
+  syncSceneWithAudio();
+});
+
+// Initialize scene 1 caption and start animation loop
+setScene(0);
+requestAnimationFrame(loop);
+</script>
+
+<script>
+(function () {
+  /* ========== CONFIG ========== */
+  const FADE_MS     = 1400;   // how long the fade-to-black takes
+  const HOLD_BLACK  = true;   // keep the screen black after the fade
+  const PROGRESS_THRESHOLD = 0.93; // when last-scene progress is this high, trigger
+
+  /* ========== BLACK OVERLAY ========== */
+  function getOverlay() {
+    let el = document.getElementById('fullBlackOut');
+    if (el) return el;
+
+    el = document.createElement('div');
+    el.id = 'fullBlackOut';
+    Object.assign(el.style, {
+      position: 'fixed',
+      inset: '0',
+      background: '#000',
+      zIndex: '999999',
+      opacity: '0',
+      pointerEvents: 'none',
+      transition: `opacity ${FADE_MS}ms ease`
+    });
+    document.body.appendChild(el);
+    return el;
+  }
+
+  let alreadyTriggered = false;
+  function goBlack() {
+    if (alreadyTriggered) return;
+    alreadyTriggered = true;
+
+    const overlay = getOverlay();
+    // force reflow so the CSS transition actually runs
+    void overlay.offsetWidth;
+    overlay.style.opacity = '1';
+    overlay.style.pointerEvents = 'auto';
+
+    if (!HOLD_BLACK) {
+      setTimeout(() => {
+        overlay.style.opacity = '0';
+        setTimeout(() => overlay.remove(), FADE_MS + 60);
+      }, FADE_MS + 900);
+    }
+  }
+
+  /* ========== FIND AUDIO ========== */
+  const audio = document.getElementById('bgm');
+  if (!audio) {
+    console.warn('[universal-blackout] #bgm audio element not found');
+    return;
+  }
+
+  /* ========== PRIMARY TRIGGER: audio ended ========== */
+  audio.addEventListener('ended', () => {
+    console.log('[universal-blackout] audio ended → black');
+    goBlack();
+  }, { once: true });
+
+  /* ========== FALLBACK: last-scene progress ========== */
+  function findSceneArray() {
+    if (typeof activeScenes !== 'undefined' && Array.isArray(activeScenes)) return activeScenes;
+    if (typeof VIGNETTES    !== 'undefined' && Array.isArray(VIGNETTES))    return VIGNETTES;
+    if (typeof SCENES       !== 'undefined' && Array.isArray(SCENES))       return SCENES;
+    return null;
+  }
+
+  function getCurrentTime() {
+    if (typeof getPlaybackTime === 'function') {
+      try { return getPlaybackTime(); } catch (_) {}
+    }
+    if (audio && isFinite(audio.currentTime)) return audio.currentTime;
+    if (typeof fallbackTime === 'number') return fallbackTime;
+    if (typeof simTime === 'number') return simTime;
+    return 0;
+  }
+
+  let watchingLast = false;
+
+  function pollLastScene() {
+    if (alreadyTriggered) return;
+
+    const scenes = findSceneArray();
+    if (!scenes || typeof currentScene !== 'number') return;
+
+    const lastIdx = scenes.length - 1;
+    if (currentScene !== lastIdx) {
+      watchingLast = false;
+      return;
+    }
+
+    // We are on the last scene
+    if (!watchingLast) {
+      watchingLast = true;
+      console.log('[universal-blackout] entered last scene – watching progress');
+    }
+
+    const sc = scenes[currentScene];
+    const next = scenes[currentScene + 1];
+    const cur = getCurrentTime();
+    const span = next ? Math.max(0.5, next.start - sc.start) : 14;
+    const p = Math.max(0, Math.min(1, (cur - (sc.start || 0)) / span));
+
+    if (p >= PROGRESS_THRESHOLD || audio.ended) {
+      console.log('[universal-blackout] last scene finished → black');
+      goBlack();
+    }
+  }
+
+  // Lightweight polling (only runs while the page is open)
+  setInterval(pollLastScene, 400);
+
+  console.log('[universal-blackout] installed – will black the whole window when the story ends');
+})();
+</script>
+</body>
+</html>

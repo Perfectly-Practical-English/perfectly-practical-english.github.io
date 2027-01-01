@@ -1,0 +1,2376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The King of the Cats — Musical Pixel Storybook</title>
+<style>
+  /* Reset and dark slate-purple storybook layout */
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background: #0e0e18;
+    color: #f5eedf;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 100vh;
+    padding: 10px 10px 28px 10px;
+    gap: 10px;
+  }
+
+  /* 1:1 Square stage container with crisp pixelated canvas */
+  .stage-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 720px;
+    aspect-ratio: 1;
+    border: 3px solid #6e567a;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.78);
+    background: #161626;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  /* Start overlay shown before playback begins */
+  .start-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(18, 18, 30, 0.9) 0%, rgba(26, 21, 41, 0.92) 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 20px;
+    text-align: center;
+    z-index: 10;
+  }
+
+  .start-overlay.hidden {
+    display: none;
+  }
+
+  .start-overlay h1 {
+    font-size: clamp(20px, 4vw, 28px);
+    letter-spacing: 1.2px;
+    color: #f7cb7c;
+    text-shadow: 0 2px 0 #261830;
+  }
+
+  .start-overlay p {
+    font-size: 14px;
+    color: #e4d9ee;
+    max-width: 440px;
+    line-height: 1.5;
+  }
+
+  .start-btn {
+    background: #935782;
+    border: 2px solid #ecc0df;
+    color: #ffffff;
+    font-size: 17px;
+    font-weight: 800;
+    padding: 13px 28px;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+    width: auto;
+    min-width: 220px;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+
+  .start-btn:hover {
+    background: #a66494;
+    transform: translateY(-1px);
+  }
+
+  /* Three-line solid caption box inside the bottom of .stage-wrapper */
+  .caption-box {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 8px;
+    height: calc(3 * 1.42em + 19px);
+    min-height: calc(3 * 1.42em + 19px);
+    background-color: #1f1b2b;
+    opacity: 1;
+    border: 2px solid #6e567a;
+    border-radius: 10px;
+    padding: 10px 12px 9px 12px;
+    font-size: 15px;
+    line-height: 1.42;
+    color: #f7f0e2;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+    pointer-events: none;
+    z-index: 5;
+    overflow: hidden;
+  }
+
+  #captionText {
+    height: calc(3 * 1.42em);
+    min-height: calc(3 * 1.42em);
+    white-space: normal;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+  }
+
+  .scene-num {
+    color: #eabbe0;
+    font-weight: 800;
+    margin-right: 6px;
+  }
+
+  .lyric-highlight {
+    color: #ffe4ab;
+    font-weight: 750;
+  }
+
+  /* Timeline scrubber box directly below .stage-wrapper */
+  .timer-box {
+    width: 100%;
+    max-width: 720px;
+    background: #1f1b2b;
+    border: 2px solid #6e567a;
+    border-radius: 10px;
+    padding: 8px 14px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+  }
+
+  .timer-track {
+    width: 100%;
+    height: 8px;
+    background: rgba(243, 234, 223, 0.16);
+    border-radius: 999px;
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  .timer-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #e9a863, #f7cf7b);
+    transition: width 0.06s linear;
+  }
+
+  /* 5-button playback controls row */
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+    max-width: 720px;
+    width: 100%;
+  }
+
+  button {
+    background: #282337;
+    color: #f3ead8;
+    border: 2px solid #6e567a;
+    padding: 10px 6px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    min-height: 46px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.2;
+    touch-action: manipulation;
+  }
+
+  button:hover {
+    background: #3b314b;
+    border-color: #b796b8;
+  }
+
+  button.primary {
+    background: #6a527e;
+    border-color: #cfa9ce;
+    color: #fbf6ec;
+  }
+
+  button.primary:hover {
+    background: #7d6294;
+  }
+
+  button.active-toggle {
+    background: #944e2b;
+    border-color: #e9b06d;
+    color: #fff6eb;
+  }
+
+  @media (max-width: 540px) {
+    .controls {
+      gap: 5px;
+    }
+    button {
+      font-size: 12.5px;
+      padding: 9px 4px;
+      min-height: 44px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    body {
+      padding: 6px 6px 20px 6px;
+    }
+    .stage-wrapper {
+      border-radius: 8px;
+      border-width: 2px;
+    }
+    .caption-box {
+      font-size: 12.5px;
+      line-height: 1.38;
+      padding: 8px 10px;
+      height: calc(3 * 1.38em + 16px);
+      min-height: calc(3 * 1.38em + 16px);
+      border-radius: 8px;
+      left: 6px;
+      right: 6px;
+      bottom: 6px;
+    }
+    #captionText {
+      height: calc(3 * 1.38em);
+      min-height: calc(3 * 1.38em);
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage-wrapper">
+  <canvas id="stage" width="320" height="320"></canvas>
+
+  <div class="caption-box" id="captionBox">
+    <div id="captionText"></div>
+  </div>
+
+  <div class="start-overlay" id="startOverlay">
+    <h1>THE KING OF THE CATS!!</h1>
+    <p>Home at last in the cabin, a twilight grave with upright black cats bearing a coffin, Old Tom by the hearth, and a royal castle celebration.</p>
+    <button class="start-btn" id="startBtn">▶ START MUSIC &amp; VIDEO</button>
+  </div>
+</div>
+
+<div class="timer-box">
+  <div class="timer-track" id="timerTrack" title="Click anywhere on bar to seek">
+    <div class="timer-fill" id="timerFill"></div>
+  </div>
+</div>
+
+<div class="controls">
+  <button id="prevBtn">◀ Prev</button>
+  <button id="restartBtn">↺ Restart</button>
+  <button id="playPauseBtn" class="primary">▶ Start</button>
+  <button id="muteBtn">Audio</button>
+  <button id="nextBtn">Next ▶</button>
+</div>
+
+<audio id="bgm" preload="auto" src="The_King_of_the_Cats.mp3"></audio>
+
+<script>
+const AUDIO_SRC = "The_King_of_the_Cats.mp3";
+const audio = document.getElementById("bgm");
+
+const canvas = document.getElementById("stage");
+const ctx = canvas.getContext("2d");
+ctx.imageSmoothingEnabled = false;
+
+const W = 320;
+const H = 320;
+const GROUND_Y = 176;
+const CABIN_FLOOR_Y = 160;
+const STAND_BASE_Y = GROUND_Y + 6;
+const TOM_SCALE = 2.05;
+let tomHasCrown = false;
+let spadePutDown = false;
+let manEnteredCabin = false;
+
+const C = {
+  skyTop: "#1a0f2e",
+  skyMid: "#2d1a48",
+  sunGlow: "#ff9b54",
+  sunCore: "#ffd578",
+  graveGreen: "#233628",
+  graveGreenHi: "#354f3b",
+  tombGreenGrey: "#647a73",
+  tombGreenGreyHi: "#859e96",
+  tombGreenGreyLo: "#43544e",
+  /* Cabin browns matched to The Woodsmen and the Goblins */
+  logDark: "#6e5645",
+  logMid: "#9c7f68",
+  logHi: "#b89c84",
+  logMortar: "#4d3c30",
+  stoneTanHi: "#9e95a8",
+  stoneTanMid: "#7c7485",
+  stoneTanWarm: "#5c5563",
+  stoneTanLo: "#3b3540",
+  stoneMortar: "#3b3540",
+  stoneDark: "#5c5563",
+  stoneMid: "#7c7485",
+  stoneHi: "#9e95a8",
+  out: "#24192e",
+  outWarm: "#42242c",
+  outWood: "#4f3628",
+  skin: "#ffe0c8",
+  skinHi: "#fff0e3",
+  skinShade: "#e3b394",
+  blush: "#ff9aa6",
+  hair: "#6b4228",
+  hairHi: "#9e6640",
+  hairWoman: "#8c4a2b",
+  hairWomanHi: "#bd6d44",
+  apron: "#e07a68",
+  apronHi: "#f7a192",
+  dress: "#53698c",
+  dressHi: "#748eb5",
+  tunic: "#6b7994",
+  tunicHi: "#8d9cb8",
+  trousers: "#3b354a",
+  trousersHi: "#504863",
+  boot: "#7a492b",
+  bootHi: "#9e623d",
+  spadeSteel: "#b9c7d4",
+  spadeHi: "#e6f0fa",
+  catBlack: "#1e202c",
+  catBlackHi: "#3c4157",
+  catBlackLo: "#11121a",
+  pinkNose: "#f28da1",
+  gold: "#f7cb74",
+  goldHi: "#ffe7a8",
+  paleYellow: "#fff3b8",
+  fireOuter: "#ff943b",
+  fireInner: "#ffc86b",
+  fireCore: "#fff5b3",
+  white: "#fff6e8",
+  potIron: "#393d4d",
+  potHi: "#5c6278",
+  panRimGrey: "#484d5e",
+  stew: "#c9813b",
+  brass: "#d4a638",
+  brassHi: "#f2cf6b"
+};
+
+/* ---------- PIXEL & VECTOR/LINE DRAWING HELPERS ---------- */
+function px(x, y, w, h, c) {
+  const rx = Math.round(x), ry = Math.round(y), rw = Math.max(0, Math.round(w)), rh = Math.max(0, Math.round(h));
+  if (rw <= 0 || rh <= 0) return;
+  ctx.fillStyle = c;
+  ctx.fillRect(rx, ry, rw, rh);
+}
+
+function pxAlpha(x, y, w, h, rgba) {
+  const rx = Math.round(x), ry = Math.round(y), rw = Math.max(0, Math.round(w)), rh = Math.max(0, Math.round(h));
+  if (rw <= 0 || rh <= 0) return;
+  ctx.fillStyle = rgba;
+  ctx.fillRect(rx, ry, rw, rh);
+}
+
+function pxRound(x, y, w, h, c, r = 1) {
+  const rx = Math.round(x), ry = Math.round(y), rw = Math.max(0, Math.round(w)), rh = Math.max(0, Math.round(h));
+  if (rw <= 0 || rh <= 0) return;
+  const cr = Math.max(0, Math.min(r, Math.floor(rw / 2), Math.floor(rh / 2)));
+  ctx.fillStyle = c;
+  if (cr === 0) {
+    ctx.fillRect(rx, ry, rw, rh);
+    return;
+  }
+  ctx.fillRect(rx + cr, ry, Math.max(0, rw - cr * 2), rh);
+  ctx.fillRect(rx, ry + cr, rw, Math.max(0, rh - cr * 2));
+  for (let dy = 0; dy < cr; dy++) {
+    for (let dx = 0; dx < cr; dx++) {
+      if (Math.hypot(cr - 0.5 - dx, cr - 0.5 - dy) <= cr) {
+        ctx.fillRect(rx + dx, ry + dy, 1, 1);
+        ctx.fillRect(rx + rw - 1 - dx, ry + dy, 1, 1);
+        ctx.fillRect(rx + dx, ry + rh - 1 - dy, 1, 1);
+        ctx.fillRect(rx + rw - 1 - dx, ry + rh - 1 - dy, 1, 1);
+      }
+    }
+  }
+}
+
+function pxTriangle(x0, y0, x1, y1, x2, y2, c) {
+  ctx.fillStyle = c;
+  ctx.beginPath();
+  ctx.moveTo(Math.round(x0) + 0.5, Math.round(y0) + 0.5);
+  ctx.lineTo(Math.round(x1) + 0.5, Math.round(y1) + 0.5);
+  ctx.lineTo(Math.round(x2) + 0.5, Math.round(y2) + 0.5);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function text(s, x, y, size = 10, color = C.white, align = "left") {
+  ctx.fillStyle = color;
+  ctx.font = `bold ${size}px monospace`;
+  ctx.textAlign = align;
+  ctx.fillText(s, Math.round(x), Math.round(y));
+  ctx.textAlign = "left";
+}
+
+function clamp01(v) {
+  return Math.max(0, Math.min(1, v));
+}
+
+function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
+
+/* ---------- PURE BLACK SOLID SILHOUETTE SHAPES (NO FADE, SHARP SHRINK OUT OF SIGHT) ---------- */
+function drawTomSolidBlackSilhouette(centerX, centerY, shrinkScale) {
+  if (shrinkScale <= 0.02) return;
+  const s = 1.35 * shrinkScale;
+  ctx.save();
+  ctx.translate(Math.round(centerX), Math.round(centerY));
+  ctx.scale(s, s);
+  ctx.fillStyle = "#000000";
+
+  // Tail bar
+  ctx.fillRect(-19, -13, 10, 3);
+
+  // Legs
+  ctx.fillRect(-9, -5, 4, 5);
+  ctx.fillRect(4, -5, 4, 5);
+
+  // Body
+  ctx.fillRect(-11, -15, 21, 10);
+
+  // Head
+  ctx.fillRect(-1, -26, 13, 11);
+
+  // Ears
+  ctx.beginPath();
+  ctx.moveTo(0, -26);
+  ctx.lineTo(1, -31);
+  ctx.lineTo(4, -26);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(8, -26);
+  ctx.lineTo(10, -31);
+  ctx.lineTo(12, -26);
+  ctx.closePath();
+  ctx.fill();
+
+  // Crown blocks
+  ctx.fillRect(1, -29, 11, 3);
+  ctx.fillRect(2, -31, 2, 2);
+  ctx.fillRect(5, -32, 2, 3);
+  ctx.fillRect(9, -31, 2, 2);
+
+  ctx.restore();
+}
+
+/* ---------- TWILIGHT SUNSET + STARRY UPPER SKY + DARK MUTE GREEN GRAVEYARD WITH VISIBLE LOWER SPACE ---------- */
+const GRAVE_SHIFT_Y = -25;
+const GRAVE_BOX_H = 10;
+const GRAVE_BOX_Y = 248 + GRAVE_SHIFT_Y;
+const GRAVE_BOX_X = 176;
+const GRAVE_BOX_W = 136;
+const GRAVE_DISAPPEAR_Y = GRAVE_BOX_Y + GRAVE_BOX_H;
+
+function drawIrregularBlackBorder(x, y, w, h, seedShift = 0) {
+  const blackIrreg = "#060709";
+
+  for (let bx = x - 3; bx <= x + w + 2; bx += 2) {
+    const idx = Math.floor((bx - (x - 3)) / 2) + seedShift;
+    const topBump = 2 + ((idx * 5 + 3) % 3);
+    const botBump = 2 + ((idx * 7 + 1) % 3);
+    px(bx, y - topBump, 2, topBump, blackIrreg);
+    px(bx, y + h, 2, botBump, blackIrreg);
+  }
+
+  for (let by = y - 1; by <= y + h; by += 2) {
+    const ridx = Math.floor((by - y) / 2) + seedShift;
+    const leftBump = 2 + ((ridx * 3 + 2) % 3);
+    const rightBump = 2 + ((ridx * 5 + 4) % 3);
+    px(x - leftBump, by, leftBump, 2, blackIrreg);
+    px(x + w, by, rightBump, 2, blackIrreg);
+  }
+}
+
+function drawGraveRecessBehindMan() {
+  drawIrregularBlackBorder(GRAVE_BOX_X, GRAVE_BOX_Y, GRAVE_BOX_W, GRAVE_BOX_H, 0);
+  px(GRAVE_BOX_X, GRAVE_BOX_Y, GRAVE_BOX_W, GRAVE_BOX_H, "#08090c");
+}
+
+function drawGraveIrregularBlackRim() {
+  const blackIrreg = "#060709";
+
+  for (let bx = GRAVE_BOX_X - 3; bx <= GRAVE_BOX_X + GRAVE_BOX_W + 2; bx += 2) {
+    const idx = Math.floor((bx - (GRAVE_BOX_X - 3)) / 2) + 2;
+    const lipH = 2 + ((idx * 5 + 2) % 3);
+    px(bx, GRAVE_BOX_Y + GRAVE_BOX_H - 1, 2, lipH, blackIrreg);
+  }
+}
+
+function drawTwilightSunsetGraveyard(t, withGrave = true, includeRestingSpade = false) {
+  const horizonY = GROUND_Y;
+  const twilightTop = 70;
+
+  px(0, 0, W, horizonY, "#1a0f2e");
+  for (let y = 0; y < horizonY; y++) {
+    const k = y / Math.max(1, horizonY);
+    const r = Math.round(lerp(22, 42, k));
+    const g = Math.round(lerp(12, 24, k));
+    const b = Math.round(lerp(42, 72, k));
+    px(0, y, W, 1, `rgb(${r},${g},${b})`);
+  }
+
+  const stars = [
+    [16, 8], [44, 14], [78, 7], [114, 16], [148, 9], [186, 13], [224, 8], [262, 15], [296, 10],
+    [30, 24], [66, 32], [102, 22], [138, 34], [174, 24], [212, 30], [248, 22], [284, 32],
+    [54, 42], [126, 40], [198, 44], [270, 42], [20, 50], [160, 48], [300, 46],
+    [90, 18], [200, 20], [280, 12], [40, 60], [110, 68], [175, 58], [240, 66], [290, 55],
+    [12, 80], [70, 88], [140, 78], [210, 90], [275, 82], [50, 100], [120, 108], [190, 102],
+    [255, 110], [310, 95], [35, 120], [95, 130], [165, 118], [230, 128], [285, 122],
+    [60, 145], [130, 150], [200, 142], [270, 148], [25, 160], [100, 168], [180, 158], [250, 165]
+  ];
+  for (let i = 0; i < stars.length; i++) {
+    const [sx, sy] = stars[i];
+    if (sy >= horizonY - 4) continue;
+    if (Math.sin(t * 0.08 + i * 1.4) > -0.35) {
+      px(sx, sy, i % 3 === 0 ? 2 : 1, i % 3 === 0 ? 2 : 1, C.white);
+    }
+  }
+
+  for (let y = twilightTop; y < horizonY - 4; y++) {
+    const k = (y - twilightTop) / Math.max(1, horizonY - 4 - twilightTop);
+    const a = k * k * 0.72;
+    pxAlpha(0, y, W, 1, `rgba(255, 140, 55, ${a.toFixed(3)})`);
+  }
+  for (let y = horizonY - 40; y < horizonY - 4; y++) {
+    const k = (y - (horizonY - 40)) / 36;
+    pxAlpha(0, y, W, 1, `rgba(255, 170, 80, ${(k * 0.28).toFixed(3)})`);
+  }
+
+  const sunX = 254;
+  const sunY = 118;
+  const sunR = 24;
+  ctx.save();
+  const sunGrad = ctx.createRadialGradient(sunX, sunY, 1, sunX, sunY, sunR);
+  sunGrad.addColorStop(0.0, "rgba(255, 224, 140, 0.96)");
+  sunGrad.addColorStop(0.38, "rgba(255, 175, 92, 0.78)");
+  sunGrad.addColorStop(0.72, "rgba(255, 135, 65, 0.34)");
+  sunGrad.addColorStop(1.0, "rgba(255, 120, 55, 0)");
+  ctx.fillStyle = sunGrad;
+  ctx.beginPath();
+  ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  for (let x = 0; x < W; x += 2) {
+    const h = Math.round(52 + Math.sin(x * 0.014 + 0.5) * 14 + Math.cos(x * 0.03) * 6);
+    px(x, horizonY - h, 2, h, "#1e2e24");
+    px(x, horizonY - h, 2, 3, "#354f3b");
+  }
+
+  px(0, GROUND_Y, W, H - GROUND_Y, C.graveGreen);
+  px(0, GROUND_Y, W, 3, C.graveGreenHi);
+
+  const tombstones = [
+    [12, 114, 28, GROUND_Y - 114],
+    [48, 120, 26, GROUND_Y - 120],
+    [84, 116, 28, GROUND_Y - 116],
+    [240, 118, 28, GROUND_Y - 118]
+  ];
+  for (const [hx, hy, hw, hh] of tombstones) {
+    px(hx, hy + 4, hw, hh - 4, C.tombGreenGreyLo);
+    pxRound(hx, hy, hw, 12, C.tombGreenGreyLo, 5);
+    px(hx + 2, hy + 5, hw - 4, hh - 6, C.tombGreenGrey);
+    pxRound(hx + 2, hy + 2, hw - 4, 9, C.tombGreenGrey, 4);
+    px(hx + 4, hy + 4, Math.max(6, hw - 10), 2, C.tombGreenGreyHi);
+    px(hx + Math.floor(hw / 2) - 1, hy + 12, 3, 16, C.tombGreenGreyLo);
+    px(hx + Math.floor(hw / 2) - 6, hy + 16, 13, 3, C.tombGreenGreyLo);
+  }
+
+  if (withGrave) {
+    drawGraveRecessBehindMan();
+    drawGraveIrregularBlackRim();
+  }
+
+  if (includeRestingSpade && spadePutDown) {
+    drawSpade(244, GRAVE_BOX_Y + GRAVE_BOX_H + 14, Math.PI / 2, 1.5);
+  }
+}
+
+/* ---------- 1800s LOG CABIN INTERIOR, STONE FIREPLACE & ROYAL CASTLE HALL ---------- */
+function drawHearthFlame(cx, baseY, h, outer, inner) {
+  /* Yellow teardrop + thicker offset orange teardrop around it (orange → transparent on outer edges) */
+  const x0 = Math.round(cx);
+  const yBase = Math.round(baseY);
+  const fh = Math.max(14, Math.round(h));
+  const tipY = yBase - fh;
+  const coreY = yBase - Math.round(fh * 0.34);
+
+  function tearPath(hwScale, tipInset, baseInset) {
+    const hw = Math.max(4, fh * 0.36 * hwScale);
+    const tip = tipY + tipInset;
+    const base = yBase - baseInset;
+    ctx.beginPath();
+    ctx.moveTo(x0, tip);
+    ctx.bezierCurveTo(
+      x0 - hw * 0.28, tip + fh * 0.2,
+      x0 - hw, tip + fh * 0.5,
+      x0 - hw * 0.9, base
+    );
+    ctx.quadraticCurveTo(x0, base + 2, x0 + hw * 0.9, base);
+    ctx.bezierCurveTo(
+      x0 + hw, tip + fh * 0.5,
+      x0 + hw * 0.28, tip + fh * 0.2,
+      x0, tip
+    );
+    ctx.closePath();
+  }
+
+  ctx.save();
+
+  /* Thick outer orange flame — larger teardrop; fades orange → transparent at the rim */
+  const orangeGrad = ctx.createRadialGradient(x0, coreY, 1, x0, coreY, fh * 0.55);
+  orangeGrad.addColorStop(0.0, "rgba(255, 150, 50, 0.85)");
+  orangeGrad.addColorStop(0.45, "rgba(255, 130, 40, 0.55)");
+  orangeGrad.addColorStop(0.75, "rgba(255, 110, 30, 0.22)");
+  orangeGrad.addColorStop(1.0, "rgba(255, 100, 25, 0)");
+  ctx.fillStyle = orangeGrad;
+  tearPath(1.35, 0, 0);
+  ctx.fill();
+
+  /* Solid yellow teardrop core inside the orange */
+  const yellowGrad = ctx.createRadialGradient(x0, coreY, 0, x0, coreY, fh * 0.28);
+  yellowGrad.addColorStop(0.0, "rgba(255, 248, 190, 1)");
+  yellowGrad.addColorStop(0.55, "rgba(255, 236, 140, 1)");
+  yellowGrad.addColorStop(1.0, "rgba(255, 220, 110, 0.95)");
+  ctx.fillStyle = yellowGrad;
+  tearPath(0.72, fh * 0.1, 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawStoneCourseRow(xStart, yStart, width, height, seed) {
+  let x = xStart;
+  let i = 0;
+  const tones = [C.stoneTanHi, C.stoneTanMid, C.stoneTanWarm];
+  while (x < xStart + width) {
+    const bw = Math.min(xStart + width - x, 10 + ((seed * 7 + i * 11) % 13));
+    const col = tones[(seed + i) % tones.length];
+    pxRound(x, yStart, bw, height, C.stoneMortar, 1);
+    pxRound(x + 1, yStart + 1, Math.max(1, bw - 2), Math.max(1, height - 2), col, 1);
+    if (bw > 4 && height > 4) {
+      px(x + 1, yStart + 1, bw - 3, 1, C.stoneTanHi);
+      px(x + 1, yStart + height - 2, bw - 3, 1, C.stoneTanLo);
+    }
+    x += bw;
+    i++;
+  }
+}
+
+const TOM_CABIN_Y = 272;
+const CHIMNEY_SHIFT_X = 12;
+const TOM_CABIN_X = 52 + CHIMNEY_SHIFT_X;
+
+function drawReferenceStoneFireplace(t, tomFlashState = null, tomSpeaking = false, tomGaze = "wifeAndMan") {
+  /* Same left-side placement; baseline matches butter churn bottom (186) */
+  const sxOff = CHIMNEY_SHIFT_X;
+  const scale = 1.22;
+  const fx = Math.round(4 + sxOff);
+  const by = 186;
+
+  ctx.save();
+  ctx.translate(fx, by);
+  ctx.scale(scale, scale);
+
+  const fw = 76;
+  const topY = -96;
+  const fh = 96;
+
+  pxRound(0, topY, fw, fh, C.stoneMortar, 2);
+
+  const rows = [
+    { y: topY + 2, h: 11, stones: [[2, 23, C.stoneMid], [27, 24, C.stoneHi], [53, 21, C.stoneDark]] },
+    { y: topY + 15, h: 11, stones: [[2, 16, C.stoneDark], [20, 28, C.stoneMid], [50, 24, C.stoneHi]] },
+    { y: topY + 28, h: 11, stones: [[2, 22, C.stoneHi], [26, 26, C.stoneDark], [54, 20, C.stoneMid]] },
+    { y: topY + 41, h: 12, stones: [[2, 14, C.stoneMid], [60, 14, C.stoneHi]] },
+    { y: topY + 55, h: 12, stones: [[2, 14, C.stoneHi], [60, 14, C.stoneDark]] },
+    { y: topY + 69, h: 10, stones: [[2, 14, C.stoneDark], [60, 14, C.stoneMid]] }
+  ];
+
+  for (let r = 0; r < rows.length; r++) {
+    const row = rows[r];
+    for (let s = 0; s < row.stones.length; s++) {
+      const [sx, sw, col] = row.stones[s];
+      pxRound(sx, row.y, sw, row.h, col, 2);
+      px(sx + 1, row.y + 1, sw - 2, 1, C.stoneHi);
+    }
+  }
+
+  pxRound(-3, topY + 25, fw + 6, 6, C.outWood, 1);
+  px(-2, topY + 26, fw + 4, 2, C.logHi);
+
+  pxRound(18, topY + 39, 40, fh - 39, "#140c0a", 3);
+  const f1 = Math.round(Math.sin(t * 0.16) * 1.4);
+  const f2 = Math.round(Math.cos(t * 0.14) * 1.4);
+  drawHearthFlame(27, -2, 20 + f1, C.fireOuter, C.fireInner);
+  drawHearthFlame(38, -2, 27 + f2, C.fireInner, C.fireCore);
+  drawHearthFlame(49, -2, 18 - f1, C.fireOuter, C.fireInner);
+  ctx.restore();
+
+  if (tomFlashState) {
+    const { showTom, flashAlpha, silhouetteShrinkScale } = tomFlashState;
+    if (showTom) {
+      drawOldTom(TOM_CABIN_X, TOM_CABIN_Y, t, "chimney", TOM_SCALE, 1, tomGaze, tomSpeaking);
+    }
+    if (flashAlpha > 0.01) {
+      const fbCx = TOM_CABIN_X;
+      const fbCy = 152;
+      const fbR = 54;
+      ctx.save();
+      const grad = ctx.createRadialGradient(fbCx, fbCy - 4, 2, fbCx, fbCy, fbR);
+      grad.addColorStop(0.0, `rgba(255, 253, 232, ${Math.min(1, flashAlpha * 1.0).toFixed(3)})`);
+      grad.addColorStop(0.32, `rgba(255, 224, 120, ${(flashAlpha * 0.86).toFixed(3)})`);
+      grad.addColorStop(0.66, `rgba(255, 145, 45, ${(flashAlpha * 0.56).toFixed(3)})`);
+      grad.addColorStop(1.0, "rgba(255, 110, 30, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(fbCx, fbCy, fbR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    if (silhouetteShrinkScale > 0.02) {
+      drawTomSolidBlackSilhouette(TOM_CABIN_X, 152 + 8, silhouetteShrinkScale);
+    }
+  }
+}
+
+const WIFE_X = 189;
+const MAN_X = 236;
+
+const MAN_SCALE = 1.82;
+const MAN_HAT_TOP_Y = Math.round(STAND_BASE_Y - 20 * MAN_SCALE - 36 * MAN_SCALE);
+const DOOR_BOTTOM_Y = STAND_BASE_Y;
+const DOOR_TOP_Y = MAN_HAT_TOP_Y;
+const DOOR_H = DOOR_BOTTOM_Y - DOOR_TOP_Y;
+const DOOR_W = 46;
+const DOOR_RIGHT_X = W;
+const DOOR_X = DOOR_RIGHT_X - DOOR_W;
+
+function drawExactBlackDoorArea() {
+  px(DOOR_X, DOOR_TOP_Y, DOOR_W, DOOR_H, "#000000");
+}
+
+function drawCabinNightWindowAndLargeAntiques(t) {
+  const winX = 162;
+  const winW = 74;
+  pxRound(winX, 12, winW, 70, C.outWood, 3);
+  px(winX + 3, 15, winW - 6, 64, "#0c1224");
+
+  const winStars = [
+    [winX + 10, 22, 2], [winX + 20, 32, 1], [winX + 28, 20, 1], [winX + 14, 54, 2],
+    [winX + 26, 62, 1], [winX + 46, 56, 2], [winX + 58, 42, 1], [winX + 64, 64, 2],
+    [winX + 8, 40, 1], [winX + 52, 68, 1], [winX + 18, 70, 1], [winX + 62, 24, 1]
+  ];
+  for (let i = 0; i < winStars.length; i++) {
+    const [sx, sy, sz] = winStars[i];
+    if (Math.sin(t * 0.08 + i * 1.4) > -0.35) {
+      px(sx, sy, sz, sz, C.white);
+    }
+  }
+
+  pxRound(winX + 42, 20, 15, 15, C.sunCore, 7);
+  pxRound(winX + 47, 18, 13, 13, "#0c1224", 6);
+  px(winX + 36, 15, 3, 64, C.outWood);
+  px(winX + 3, 46, winW - 6, 3, C.outWood);
+
+  const chimneyRight = 108 + CHIMNEY_SHIFT_X;
+  const panPivotX = Math.round((chimneyRight + winX) / 2) - 5;
+  const panPivotY = 22;
+  const swingAngle = Math.sin(t * 0.09) * 0.14;
+  const panDarkGrey = "#121318";
+  ctx.save();
+  ctx.translate(panPivotX, panPivotY);
+  ctx.rotate(swingAngle);
+  px(0, 0, 2, 8, panDarkGrey);
+  pxRound(-2, 8, 6, 13, panDarkGrey, 2);
+  px(-1, 9, 4, 11, panDarkGrey);
+
+  pxRound(-12.5, 18.5, 27, 25, panDarkGrey, 12);
+  pxRound(-10, 21, 22, 20, panDarkGrey, 9);
+  ctx.strokeStyle = panDarkGrey;
+  ctx.lineWidth = 2.0;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.arc(2.5, 31.5, 5.5, -Math.PI * 0.72, Math.PI * 0.18);
+  ctx.stroke();
+  ctx.restore();
+
+  const churnCenterX = Math.round((chimneyRight + WIFE_X) / 2) - 10;
+  const churnPump = Math.round(Math.sin(t * 0.28) * 3);
+  const churnTopY = 124;
+  const churnBotY = 186;
+  const churnH = churnBotY - churnTopY;
+
+  /* Tall plunger handle — no T-bar on top */
+  const handleTop = 78 + churnPump;
+  const handleBot = churnTopY + 4;
+  px(churnCenterX - 1, handleTop, 3, handleBot - handleTop, "#b57a4a");
+  px(churnCenterX, handleTop + 1, 1, handleBot - handleTop - 2, "#c2804a");
+
+  for (let dy = 0; dy < churnH; dy++) {
+    const k = dy / churnH;
+    const hw = Math.round(lerp(11, 17, k));
+    const y = churnTopY + dy;
+    px(churnCenterX - hw, y, hw * 2 + 1, 1, C.outWood);
+    px(churnCenterX - hw + 1, y, hw * 2 - 1, 1, "#9c6234");
+    px(churnCenterX - hw + 3, y, Math.max(2, Math.round(hw * 0.45)), 1, "#c2804a");
+    const slatOffsets = [-0.62, -0.22, 0.22, 0.62];
+    for (const f of slatOffsets) {
+      const sx = Math.round(churnCenterX + f * (hw - 1));
+      px(sx, y, 1, 1, C.outWood);
+    }
+  }
+
+  pxRound(churnCenterX - 12, churnTopY - 2, 25, 4, C.outWood, 1);
+  px(churnCenterX - 11, churnTopY - 1, 23, 2, "#b57a4a");
+
+  const hoop1Y = churnTopY + 14;
+  const hoop1Hw = Math.round(lerp(11, 17, 14 / churnH)) + 1;
+  px(churnCenterX - hoop1Hw, hoop1Y, hoop1Hw * 2 + 1, 3, C.potIron);
+  px(churnCenterX - hoop1Hw + 1, hoop1Y + 1, hoop1Hw * 2 - 1, 1, C.potHi);
+
+  const hoop2Y = churnTopY + 44;
+  const hoop2Hw = Math.round(lerp(11, 17, 44 / churnH)) + 1;
+  px(churnCenterX - hoop2Hw, hoop2Y, hoop2Hw * 2 + 1, 3, C.potIron);
+  px(churnCenterX - hoop2Hw + 1, hoop2Y + 1, hoop2Hw * 2 - 1, 1, C.potHi);
+}
+
+function drawFramelessDoorUnit(openAmount = 0, jumpY = 0, visible = true) {
+  /* Woodsmen-style cabin door (planks + gold hardware), sized for this cabin */
+  if (!visible) return;
+  const clampedOpen = Math.max(0, Math.min(0.65, openAmount));
+  const outsideShift = Math.round(clampedOpen * 22);
+  const leafX = DOOR_X + outsideShift;
+  const leafW = DOOR_W;
+  const yOff = Math.round(jumpY);
+  const topY = DOOR_TOP_Y + yOff;
+  const dh = DOOR_H;
+
+  /* Outer frame / sill */
+  pxRound(leafX - 2, topY - 2, leafW + 4, dh + 2, C.outWood, 2);
+  pxRound(leafX - 1, topY - 1, leafW + 2, dh + 1, C.logHi, 1);
+
+  /* Main door body */
+  pxRound(leafX, topY, leafW, dh, C.outWood, 1);
+
+  /* Three vertical planks (woodsmen style) */
+  const plankW = Math.max(3, Math.floor((leafW - 4) / 3));
+  px(leafX + 1, topY + 1, plankW, dh - 2, C.logMid);
+  px(leafX + 1 + plankW + 1, topY + 1, plankW, dh - 2, "#8c705a");
+  px(leafX + 1 + (plankW + 1) * 2, topY + 1, Math.max(2, leafW - 2 - (plankW + 1) * 2), dh - 2, C.logMid);
+
+  /* Horizontal cross rails */
+  px(leafX + 1, topY + Math.round(dh * 0.18), leafW - 2, 4, C.logDark);
+  px(leafX + 1, topY + Math.round(dh * 0.70), leafW - 2, 4, C.logDark);
+
+  /* Gold hinges on the right edge (door opens from left / sits on right wall) */
+  px(leafX + leafW - 5, topY + Math.round(dh * 0.18), 3, 4, C.gold);
+  px(leafX + leafW - 5, topY + Math.round(dh * 0.70), 3, 4, C.gold);
+
+  /* Gold handle / latch */
+  pxRound(leafX + 4, topY + Math.round(dh * 0.48), 5, 5, C.goldHi, 2);
+  px(leafX + 5, topY + Math.round(dh * 0.48) + 1, 3, 3, C.gold);
+}
+
+function getCabinDoorState(t, p = 0, isScene1 = false) {
+  if (isScene1) {
+    if (p < 0.38) {
+      return {
+        showBlackRect: true,
+        showDoor: false,
+        openAmount: 0,
+        jumpY: 0
+      };
+    }
+    manEnteredCabin = true;
+    const slamAge = p - 0.38;
+    const slamImpact = slamAge < 0.08 ? Math.sin((slamAge / 0.08) * Math.PI) * 1.2 : 0;
+    const jumpY = Math.sin(t * 0.32) * 1.0 + slamImpact;
+    return {
+      showBlackRect: false,
+      showDoor: true,
+      openAmount: 0,
+      jumpY
+    };
+  }
+  if (manEnteredCabin) {
+    return { showBlackRect: false, showDoor: true, openAmount: 0, jumpY: Math.sin(t * 0.32) * 1.0 };
+  }
+  return { showBlackRect: false, showDoor: true, openAmount: 0, jumpY: 0 };
+}
+
+function drawForegroundChairAndSpinningWheel(t) {
+  const legBaseY = 272;
+  const wx = 198, wy = legBaseY - 29;
+  const wheelDark = "#2d170c";
+  const wheelDarkMid = "#3f2112";
+  const wheelSpoke = "#1f0f08";
+
+  pxRound(wx - 34, wy + 2, 68, 8, C.outWood, 2);
+  px(wx - 32, wy + 3, 64, 5, "#8a5530");
+  px(wx - 30, wy + 9, 4, legBaseY - (wy + 9), C.outWood);
+  px(wx + 22, wy + 9, 4, legBaseY - (wy + 9), C.outWood);
+  px(wx - 12, wy + 9, 4, legBaseY - 4 - (wy + 9), C.outWood);
+  px(wx - 28, legBaseY - 5, 52, 3, C.outWood);
+  pxRound(wx - 8, wy + 14, 18, 5, "#6e4228", 1);
+  px(wx - 22, wy - 22, 4, 26, C.outWood);
+  px(wx - 12, wy - 22, 4, 26, C.outWood);
+  pxRound(wx - 24, wy - 28, 18, 9, C.outWood, 2);
+  pxRound(wx - 22, wy - 38, 12, 12, "#a66a3c", 5);
+  px(wx - 18, wy - 44, 3, 10, C.gold);
+  px(wx + 6, wy - 26, 5, 30, C.outWood);
+  px(wx + 7, wy - 25, 3, 28, "#9c6234");
+
+  const wheelCx = wx + 20;
+  const wheelCy = wy - 22;
+  const wheelR = 22;
+  ctx.save();
+  ctx.strokeStyle = wheelDark;
+  ctx.lineWidth = 3.4;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.arc(wheelCx + 0.5, wheelCy + 0.5, wheelR, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = wheelDarkMid;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(wheelCx + 0.5, wheelCy + 0.5, wheelR - 3, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = wheelSpoke;
+  ctx.lineWidth = 2.1;
+  for (let a = 0; a < 12; a++) {
+    const ang = (a / 12) * Math.PI * 2 + t * 0.025;
+    const sx = Math.cos(ang) * (wheelR - 2);
+    const sy = Math.sin(ang) * (wheelR - 2);
+    ctx.beginPath();
+    ctx.moveTo(wheelCx + 0.5, wheelCy + 0.5);
+    ctx.lineTo(wheelCx + sx + 0.5, wheelCy + sy + 0.5);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  pxRound(wheelCx - 4, wheelCy - 4, 8, 8, C.outWood, 4);
+  pxRound(wheelCx - 3, wheelCy - 3, 6, 6, C.brass, 3);
+  px(wheelCx - 1, wheelCy - 1, 2, 2, C.brassHi);
+
+  /* Chair — straight top rail, all parts joined */
+  const cx = 278;
+  const seatY = legBaseY - 36;
+  const seatH = 10;
+  const backTopY = legBaseY - 66;
+  const railH = 5;
+  const seatLeft = cx - 16;
+  const seatW = 32;
+  const legW = 4;
+  const leftLegX = seatLeft + 2;
+  const rightLegX = seatLeft + seatW - legW - 2;
+
+  /* Back legs (taller posts) run from floor up through seat into the top rail */
+  px(leftLegX, backTopY + railH - 1, legW, legBaseY - (backTopY + railH - 1), C.outWood);
+  px(leftLegX + 1, backTopY + railH, legW - 2, legBaseY - (backTopY + railH) - 1, "#9c6234");
+  px(rightLegX, backTopY + railH - 1, legW, legBaseY - (backTopY + railH - 1), C.outWood);
+  px(rightLegX + 1, backTopY + railH, legW - 2, legBaseY - (backTopY + railH) - 1, "#9c6234");
+
+  /* Front legs from under seat to floor */
+  const frontLeftX = seatLeft + 5;
+  const frontRightX = seatLeft + seatW - legW - 5;
+  px(frontLeftX, seatY + seatH - 2, legW, legBaseY - (seatY + seatH - 2), C.outWood);
+  px(frontLeftX + 1, seatY + seatH - 1, legW - 2, legBaseY - (seatY + seatH) - 1, "#9c6234");
+  px(frontRightX, seatY + seatH - 2, legW, legBaseY - (seatY + seatH - 2), C.outWood);
+  px(frontRightX + 1, seatY + seatH - 1, legW - 2, legBaseY - (seatY + seatH) - 1, "#9c6234");
+
+  /* Side stretchers + front stretcher joining the legs */
+  px(leftLegX, legBaseY - 12, rightLegX + legW - leftLegX, 3, C.outWood);
+  px(leftLegX + 1, legBaseY - 11, rightLegX + legW - leftLegX - 2, 1, "#9c6234");
+  px(frontLeftX, legBaseY - 12, frontRightX + legW - frontLeftX, 3, C.outWood);
+
+  /* Seat plank sits across the four legs */
+  px(seatLeft, seatY, seatW, seatH, C.outWood);
+  px(seatLeft + 1, seatY + 1, seatW - 2, seatH - 2, "#9c6234");
+  px(seatLeft + 2, seatY + 2, seatW - 4, 2, "#b57a4a");
+
+  /* Even vertical spindles from seat up into the straight top rail */
+  const spindleCount = 7;
+  for (let i = 0; i < spindleCount; i++) {
+    const u = spindleCount === 1 ? 0.5 : i / (spindleCount - 1);
+    const sx = Math.round(seatLeft + 4 + u * (seatW - 8));
+    px(sx - 1, backTopY + railH - 1, 2, seatY + 1 - (backTopY + railH - 1), C.outWood);
+    px(sx, backTopY + railH, 1, seatY - (backTopY + railH), "#9c6234");
+  }
+
+  /* Straight top rail — flat, continuous bar across the back */
+  px(seatLeft, backTopY, seatW, railH, C.outWood);
+  px(seatLeft + 1, backTopY + 1, seatW - 2, railH - 2, "#b57a4a");
+  px(seatLeft + 2, backTopY + 2, seatW - 4, 1, "#c2804a");
+}
+
+function drawLogCabinInterior(t, tomFlashState = null, tomSpeaking = false, tomGaze = "wifeAndMan") {
+  px(0, 0, W, CABIN_FLOOR_Y, C.logMortar);
+  for (let y = 0; y < CABIN_FLOOR_Y; y += 20) {
+    pxRound(-2, y + 1, W + 4, 18, C.logDark, 4);
+    pxRound(0, y + 2, W, 15, C.logMid, 3);
+    px(0, y + 3, W, 3, C.logHi);
+    px(0, y + 15, W, 2, C.logDark);
+  }
+
+  px(0, CABIN_FLOOR_Y, W, H - CABIN_FLOOR_Y, C.logMortar);
+  for (let row = 0; row < 7; row++) {
+    const fy = CABIN_FLOOR_Y + row * 24;
+    px(0, fy + 1, W, 22, row % 2 === 0 ? C.logMid : "#947861");
+    px(0, fy + 2, W, 2, C.logHi);
+    px(0, fy + 21, W, 2, C.logDark);
+  }
+
+  drawCabinNightWindowAndLargeAntiques(t);
+  drawReferenceStoneFireplace(t, tomFlashState, tomSpeaking, tomGaze);
+  drawForegroundChairAndSpinningWheel(t);
+}
+
+function drawCastleCelebrationScene(t, fadeAlpha = 0) {
+  px(0, 0, W, GROUND_Y, "#26233b");
+  for (let row = 0; row < 15; row++) {
+    const sy = row * 12;
+    drawStoneCourseRow(0, sy, W, 12, row * 4 + 3);
+  }
+  pxAlpha(0, 0, W, GROUND_Y, "rgba(26, 21, 46, 0.35)");
+
+  px(0, GROUND_Y, W, H - GROUND_Y, "#3c3752");
+  px(0, GROUND_Y, W, 3, "#6b638a");
+
+  for (const wx of [72, 214]) {
+    const outerX = wx - 5;
+    const outerY = 10;
+    const outerW = 46;
+    const outerH = 74;
+
+    pxRound(outerX, outerY, outerW, outerH, C.outWood, 4);
+    pxRound(outerX + 2, outerY + 2, outerW - 4, outerH - 4, "#9c6234", 3);
+    px(outerX + 3, outerY + 3, outerW - 6, 3, "#c2804a");
+    px(outerX + 3, outerY + outerH - 6, outerW - 6, 3, "#5a3420");
+
+    pxRound(wx + 1, outerY + 6, 34, 66, C.outWood, 2);
+    px(wx + 2, outerY + 7, 32, 64, "#7a492b");
+
+    px(wx + 4, 28, 28, 42, "#101836");
+    pxTriangle(wx + 4, 28, wx + 18, 17, wx + 32, 28, "#101836");
+
+    px(wx + 17, 17, 2, 53, "#9c6234");
+    px(wx + 4, 46, 28, 3, "#9c6234");
+
+    pxRound(outerX - 2, outerY + outerH - 3, outerW + 4, 6, C.outWood, 2);
+    px(outerX - 1, outerY + outerH - 2, outerW + 2, 4, "#a66a3c");
+    px(outerX, outerY + outerH - 2, outerW, 2, "#c78354");
+
+    px(wx + 9, 34, 2, 2, C.white);
+    px(wx + 24, 39, 2, 2, C.white);
+  }
+
+  for (const bx of [8, 288]) {
+    px(bx, 14, 24, 4, C.gold);
+    px(bx + 2, 18, 20, 40, "#7a2336");
+    pxTriangle(bx + 2, 58, bx + 12, 70, bx + 22, 58, "#7a2336");
+    px(bx + 10, 28, 4, 14, C.gold);
+    px(bx + 6, 32, 12, 4, C.gold);
+  }
+
+  const cx = 160;
+  const throneBaseY = STAND_BASE_Y + 42;
+
+  const circleCats = [];
+  const catCount = 12;
+  for (let i = 0; i < catCount; i++) {
+    const ang = (i / catCount) * Math.PI * 2 - Math.PI / 2 + t * 0.012;
+    const rx = 108;
+    const ry = 46;
+    const fx = Math.round(cx + Math.cos(ang) * rx);
+    const fy = Math.round(throneBaseY + 10 + Math.sin(ang) * ry);
+    circleCats.push({ fx, fy, i, ang });
+  }
+  circleCats.sort((a, b) => a.fy - b.fy);
+
+  const sortedByBottom = [...circleCats].sort((a, b) => b.fy - a.fy);
+  const bottomTwoIndices = new Set([sortedByBottom[0].i, sortedByBottom[1].i]);
+
+  function getCircleCatFacing(c) {
+    if (bottomTwoIndices.has(c.i)) {
+      return -1;
+    }
+    if (c.fx < cx) {
+      return c.fx >= cx - 36 ? -1 : 1;
+    }
+    return -1;
+  }
+
+  for (const c of circleCats) {
+    if (c.fy >= throneBaseY - 10) continue;
+    const bounce = Math.abs(Math.sin(t * 0.28 + c.i * 0.85)) * 5;
+    const facing = getCircleCatFacing(c);
+    const depthScale = 1.4 + ((c.fy - (throneBaseY - 40)) / 90) * 0.3;
+    drawUprightBlackCat(c.fx, c.fy - bounce, t, c.i + 1, true, depthScale, facing, false);
+  }
+
+  const throneBorder = C.gold;
+  const throneFill = C.paleYellow;
+  const tScale = 1.07;
+
+  ctx.save();
+  ctx.translate(cx, throneBaseY);
+  ctx.scale(tScale, tScale);
+  ctx.translate(-cx, -throneBaseY);
+
+  pxRound(cx - 40, throneBaseY - 118, 80, 122, throneBorder, 4);
+  pxRound(cx - 38, throneBaseY - 116, 76, 118, throneFill, 4);
+
+  pxRound(cx - 22, throneBaseY - 128, 44, 14, throneBorder, 3);
+  pxRound(cx - 20, throneBaseY - 126, 40, 10, throneFill, 2);
+  pxRound(cx - 8, throneBaseY - 136, 16, 12, throneBorder, 4);
+  pxRound(cx - 6, throneBaseY - 134, 12, 8, throneFill, 3);
+
+  pxRound(cx - 42, throneBaseY - 122, 8, 10, throneBorder, 3);
+  pxRound(cx - 40, throneBaseY - 120, 4, 6, throneFill, 2);
+  pxRound(cx + 34, throneBaseY - 122, 8, 10, throneBorder, 3);
+  pxRound(cx + 36, throneBaseY - 120, 4, 6, throneFill, 2);
+
+  pxRound(cx - 28, throneBaseY - 108, 56, 78, "#7a1028", 3);
+  pxRound(cx - 26, throneBaseY - 106, 52, 74, "#c41e3a", 2);
+  for (let row = 0; row < 5; row++) {
+    for (let col = 0; col < 3; col++) {
+      const bx = cx - 16 + col * 14 + (row % 2) * 7;
+      const by = throneBaseY - 98 + row * 12;
+      pxRound(bx, by, 4, 4, C.gold, 2);
+      px(bx + 1, by + 1, 2, 2, C.paleYellow);
+    }
+  }
+
+  pxRound(cx - 48, throneBaseY - 48, 16, 36, throneBorder, 3);
+  pxRound(cx - 46, throneBaseY - 46, 12, 32, throneFill, 2);
+  pxRound(cx - 50, throneBaseY - 52, 14, 12, throneBorder, 5);
+  pxRound(cx - 48, throneBaseY - 50, 10, 8, throneFill, 4);
+
+  pxRound(cx + 32, throneBaseY - 48, 16, 36, throneBorder, 3);
+  pxRound(cx + 34, throneBaseY - 46, 12, 32, throneFill, 2);
+  pxRound(cx + 36, throneBaseY - 52, 14, 12, throneBorder, 5);
+  pxRound(cx + 38, throneBaseY - 50, 10, 8, throneFill, 4);
+
+  pxRound(cx - 34, throneBaseY - 28, 68, 16, "#7a1028", 3);
+  pxRound(cx - 32, throneBaseY - 26, 64, 12, "#c41e3a", 2);
+
+  pxRound(cx - 38, throneBaseY - 14, 76, 10, throneBorder, 2);
+  pxRound(cx - 36, throneBaseY - 12, 72, 6, throneFill, 1);
+
+  pxRound(cx - 34, throneBaseY - 6, 10, 18, throneBorder, 2);
+  pxRound(cx - 32, throneBaseY - 4, 6, 14, throneFill, 1);
+  pxRound(cx + 24, throneBaseY - 6, 10, 18, throneBorder, 2);
+  pxRound(cx + 26, throneBaseY - 4, 6, 14, throneFill, 1);
+
+  px(cx - 24, throneBaseY + 4, 48, 3, throneBorder);
+  px(cx - 24, throneBaseY + 5, 48, 1, throneFill);
+
+  ctx.restore();
+
+  drawOldTom(cx, throneBaseY - 36, t, "king", TOM_SCALE, 1, "downLeftRight", false);
+
+  for (const c of circleCats) {
+    if (c.fy < throneBaseY - 10) continue;
+    const bounce = Math.abs(Math.sin(t * 0.28 + c.i * 0.85)) * 5;
+    const facing = getCircleCatFacing(c);
+    const depthScale = 1.5 + ((c.fy - (throneBaseY - 20)) / 80) * 0.28;
+    drawUprightBlackCat(c.fx, c.fy - bounce, t, c.i + 1, true, depthScale, facing, false);
+  }
+
+  if (fadeAlpha > 0.005) {
+    pxAlpha(0, 0, W, H, `rgba(0, 0, 0, ${Math.min(1, fadeAlpha).toFixed(4)})`);
+  }
+}
+
+/* ---------- COFFIN, CATS, TOM, MAN & WIFE ---------- */
+function drawSpade(x, y, angle = -0.35, scale = 1.6) {
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  ctx.scale(scale, scale);
+  ctx.rotate(angle);
+
+  pxRound(-1, -24, 3, 22, C.outWood, 1);
+  px(-1, -23, 2, 20, "#a6673e");
+  pxRound(-4, -26, 9, 3, C.outWood, 1);
+  px(-3, -25, 7, 1, "#c78354");
+  pxRound(-4, -2, 9, 10, C.out, 2);
+  pxRound(-3, -1, 7, 8, C.spadeSteel, 1);
+  px(-2, -1, 3, 6, C.spadeHi);
+  ctx.restore();
+}
+
+function drawCoffinHeadAtTopSlightlyLeft(x, y, t, scale = 1.48) {
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  const bob = Math.round(Math.sin(t * 0.2) * 1.2);
+  ctx.translate(0, bob);
+  ctx.rotate(-0.18);
+  ctx.scale(scale, scale);
+
+  const outerPts = [
+    [-7.5, -26],
+    [7.5, -26],
+    [12.5, -12],
+    [6.5, 26],
+    [-6.5, 26],
+    [-12.5, -12]
+  ];
+
+  const whitePts = [
+    [-5.8, -23.5],
+    [5.8, -23.5],
+    [10.2, -11.5],
+    [5.0, 23.5],
+    [-5.0, 23.5],
+    [-10.2, -11.5]
+  ];
+
+  const innerPts = [
+    [-4.6, -22],
+    [4.6, -22],
+    [8.8, -11],
+    [4.0, 22],
+    [-4.0, 22],
+    [-8.8, -11]
+  ];
+
+  function fillPoly(pts, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) {
+      ctx.lineTo(pts[i][0], pts[i][1]);
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  fillPoly(outerPts, "#09090d");
+  fillPoly(whitePts, "#ffffff");
+  fillPoly(innerPts, "#09090d");
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(-1, -15, 2, 23);
+  ctx.fillRect(-6, -9, 12, 2);
+
+  ctx.restore();
+}
+
+function drawTildeTail(startX, startY, t, phaseOffset, lengthX, ampY, colorMain, colorHi) {
+  ctx.save();
+  ctx.strokeStyle = C.catBlackLo;
+  ctx.lineWidth = 3.0;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  const steps = 16;
+  for (let i = 0; i <= steps; i++) {
+    const u = i / steps;
+    const x = startX - u * lengthX;
+    const tilde = Math.sin(u * Math.PI * 2 + t * 0.22 + phaseOffset) * ampY * (0.45 + 0.55 * u);
+    const y = startY - u * 4 + tilde;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  ctx.strokeStyle = colorMain;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  ctx.strokeStyle = colorHi;
+  ctx.lineWidth = 0.7;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawUprightBlackCat(x, baselineY, t, idx = 0, singing = false, scale = 1.64, facing = 1, holding = true) {
+  ctx.save();
+  const footY = Math.round(baselineY);
+  const singHop = singing ? -Math.round(Math.abs(Math.sin(t * 0.14 + idx * 0.9)) * 2.0) : 0;
+  ctx.translate(Math.round(x), footY + singHop);
+  ctx.scale(facing * scale, scale);
+
+  drawTildeTail(-5, -8, t, idx * 1.15, 11, 3.0, C.catBlack, C.catBlackHi);
+
+  pxRound(-7, -8, 6, 8, C.catBlackLo, 2);
+  px(-6, -7, 4, 6, C.catBlack);
+  pxRound(2, -8, 6, 8, C.catBlackLo, 2);
+  px(3, -7, 4, 6, C.catBlackHi);
+
+  pxRound(-8, -20, 17, 14, C.catBlackLo, 6);
+  pxRound(-7, -19, 15, 12, C.catBlack, 5);
+  px(-5, -18, 11, 4, C.catBlackHi);
+
+  if (holding) {
+    pxRound(5, -22, 8, 4, C.catBlackLo, 2);
+    px(6, -21, 6, 2, C.catBlackHi);
+    pxRound(4, -16, 8, 4, C.catBlackLo, 2);
+    px(5, -15, 6, 2, C.catBlack);
+  } else {
+    pxRound(4, -18, 7, 4, C.catBlackLo, 2);
+    px(5, -17, 5, 2, C.catBlackHi);
+  }
+
+  pxRound(-2, -28, 15, 13, C.catBlackLo, 5);
+  pxRound(-1, -27, 13, 11, C.catBlack, 4);
+  pxTriangle(0, -27, 1, -33, 4, -27, C.catBlackLo);
+  pxTriangle(1, -27, 2, -31, 3, -27, C.catBlackHi);
+  pxTriangle(8, -27, 10, -33, 12, -27, C.catBlackLo);
+  pxTriangle(9, -27, 10, -31, 11, -27, C.catBlackHi);
+  px(1, -28, 3, 3, C.catBlack);
+  px(8, -28, 3, 3, C.catBlack);
+
+  const look = Math.round(Math.sin(t * 0.18 + idx) * 1);
+  pxRound(2 + look, -25, 4, 4, C.catBlackLo, 1);
+  px(3 + look, -24, 2, 2, "#ffe066");
+  px(4 + look, -23, 1, 1, C.catBlackLo);
+  pxRound(8 + look, -25, 4, 4, C.catBlackLo, 1);
+  px(9 + look, -24, 2, 2, "#ffe066");
+  px(10 + look, -23, 1, 1, C.catBlackLo);
+
+  pxTriangle(6, -21, 9, -21, 7, -19, C.pinkNose);
+  const toothBob = singing ? Math.sin(t * 0.42 + idx * 1.3) * 0.75 : 0;
+  px(5, -18 + toothBob, 6, 1, C.white);
+  px(6, -17 + toothBob, 1, 2, C.white);
+  px(10, -17 + toothBob, 1, 2, C.white);
+
+  ctx.restore();
+}
+
+function drawCoffinRiderCat(x, y, t, scale = 1.58, singing = false) {
+  ctx.save();
+  const bob = Math.round(Math.sin(t * 0.2) * 1.2);
+  ctx.translate(Math.round(x), Math.round(y + bob));
+  ctx.scale(scale, scale);
+
+  drawTildeTail(-7, -10, t, 0.7, 9.5, 2.4, C.catBlack, C.catBlackHi);
+
+  pxRound(-5, -5, 3, 5, C.catBlackLo, 1);
+  pxRound(3, -5, 3, 5, C.catBlackLo, 1);
+
+  pxRound(-7, -12, 15, 8, C.catBlackLo, 3);
+  pxRound(-6, -11, 13, 6, C.catBlack, 2);
+  px(-5, -10, 11, 2, C.catBlackHi);
+
+  pxRound(1, -21, 12, 10, C.catBlackLo, 3);
+  pxRound(2, -20, 10, 8, C.catBlack, 2);
+  pxTriangle(2, -20, 3, -25, 5, -20, C.catBlackLo);
+  pxTriangle(3, -20, 4, -24, 5, -20, C.catBlackHi);
+  pxTriangle(8, -20, 10, -25, 11, -20, C.catBlackLo);
+  pxTriangle(9, -20, 10, -24, 11, -20, C.catBlackHi);
+
+  pxRound(6, -18, 3, 3, C.catBlackLo, 1);
+  px(7, -17, 2, 2, "#ffe875");
+  px(8, -17, 1, 1, C.catBlackLo);
+
+  pxTriangle(11, -15, 13, -15, 12, -13, C.pinkNose);
+  const mouthBob = singing ? Math.sin(t * 0.42 + 0.5) * 0.75 : 0;
+  if (singing) {
+    pxRound(9, -12.5 + mouthBob, 5, 2.5, C.catBlackLo, 1);
+    px(10, -11.5 + mouthBob, 3, 1.5, "#3b1420");
+  }
+  px(9, -12 + mouthBob, 5, 1, C.white);
+  px(10, -11 + mouthBob, 1, 2, C.white);
+  px(13, -11 + mouthBob, 1, 2, C.white);
+
+  ctx.restore();
+}
+
+function drawOldTom(x, baselineY, t, mode = "watching", scaleIgnored = TOM_SCALE, facing = 1, gaze = "wifeAndMan", speaking = false) {
+  if (mode === "king") tomHasCrown = true;
+  const wearingCrown = mode === "king" || tomHasCrown;
+
+  ctx.save();
+  const base = Math.round(baselineY);
+  const leap = mode === "king"
+    ? -Math.round(Math.abs(Math.sin(t * 0.16)) * 5)
+    : mode === "chimney"
+      ? Math.round(Math.sin(t * 0.22) * 1.2)
+      : Math.round(Math.sin(t * 0.12) * 0.9);
+  ctx.translate(Math.round(x), base + leap);
+  ctx.scale(facing * TOM_SCALE, TOM_SCALE);
+
+  drawTildeTail(-10, -13, t, 0.4, 11, 2.6, C.catBlack, C.catBlackHi);
+
+  pxRound(-9, -6, 5, 6, C.catBlackLo, 1);
+  px(-8, -5, 3, 5, C.catBlack);
+  pxRound(4, -6, 5, 6, C.catBlackLo, 1);
+  px(5, -5, 3, 5, C.catBlackHi);
+
+  pxRound(-11, -16, 22, 11, C.catBlackLo, 4);
+  pxRound(-10, -15, 20, 9, C.catBlack, 3);
+  px(-9, -14, 18, 2, C.catBlackHi);
+
+  pxRound(-2, -28, 15, 13, C.catBlackLo, 5);
+  pxRound(-1, -27, 13, 11, C.catBlack, 4);
+  pxTriangle(0, -27, 1, -33, 4, -27, C.catBlackLo);
+  pxTriangle(1, -27, 2, -31, 3, -27, C.catBlackHi);
+  pxTriangle(8, -27, 10, -33, 12, -27, C.catBlackLo);
+  pxTriangle(9, -27, 10, -31, 11, -27, C.catBlackHi);
+  px(1, -28, 3, 3, C.catBlack);
+  px(8, -28, 3, 3, C.catBlack);
+
+  if (wearingCrown) {
+    const crownOutline = "#0a0a0c";
+    const crownGold = "#f0c040";
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(0.8, -30);
+    ctx.lineTo(12.2, -30);
+    ctx.lineTo(12.2, -35.5);
+    ctx.lineTo(9.6, -35.5);
+    ctx.lineTo(9.6, -33.5);
+    ctx.lineTo(7.7, -33.5);
+    ctx.lineTo(7.7, -36.5);
+    ctx.lineTo(5.3, -36.5);
+    ctx.lineTo(5.3, -33.5);
+    ctx.lineTo(3.4, -33.5);
+    ctx.lineTo(3.4, -35.5);
+    ctx.lineTo(0.8, -35.5);
+    ctx.closePath();
+
+    ctx.fillStyle = crownGold;
+    ctx.fill();
+    ctx.strokeStyle = crownOutline;
+    ctx.lineWidth = 0.55;
+    ctx.lineJoin = "miter";
+    ctx.stroke();
+
+    px(2.0, -31.8, 1.2, 1.2, "#d91e36");
+    px(5.9, -31.8, 1.2, 1.2, "#d91e36");
+    px(9.8, -31.8, 1.2, 1.2, "#d91e36");
+    ctx.restore();
+  }
+
+  let pxOff = 0;
+  let pyOff = 0;
+  if (!wearingCrown) {
+    const wave = Math.sin(t * 0.032);
+    pxOff = wave >= 0 ? 1 : 0;
+    pyOff = wave >= 0 ? 0 : 1;
+  } else if (gaze === "crownedAhead") {
+    pxOff = 0;
+    pyOff = 0;
+  } else if (gaze === "downLeftRight") {
+    pxOff = Math.sin(t * 0.11) >= 0 ? 1 : -1;
+    pyOff = 1;
+  }
+
+  pxRound(2, -26, 5, 5, C.catBlackLo, 1);
+  px(3, -25, 3, 3, "#ffe066");
+  px(3 + pxOff, -25 + pyOff, 2, 2, C.catBlackLo);
+
+  pxRound(8, -26, 5, 5, C.catBlackLo, 1);
+  px(9, -25, 3, 3, "#ffe066");
+  px(9 + pxOff, -25 + pyOff, 2, 2, C.catBlackLo);
+
+  pxTriangle(6, -21, 9, -21, 7, -19, C.pinkNose);
+
+  const toothBob = speaking ? Math.sin(t * 0.44) * 0.8 : 0;
+  px(5, -18 + toothBob, 6, 1, C.white);
+  px(6, -17 + toothBob, 1, 2, C.white);
+  px(10, -17 + toothBob, 1, 2, C.white);
+
+  ctx.restore();
+}
+
+function drawDownturnedMouth(cx, y, w, h, open, outlineColor, fillColor) {
+  const x0 = Math.round(cx - w / 2);
+  const y0 = Math.round(y);
+  px(x0 + 1, y0, w - 2, 1, outlineColor);
+  if (h > 1) {
+    px(x0, y0 + 1, w, h - 1, outlineColor);
+  }
+  if (open && w >= 4 && h >= 3) {
+    px(x0 + 1, y0 + 1, w - 2, h - 2, fillColor);
+  }
+}
+
+function drawManCharacter(x, baselineY, t, pose = "stand", facing = 1, scale = 1.84, options = {}) {
+  ctx.save();
+  const footOffset = 20 * scale;
+  ctx.translate(Math.round(x), Math.round(baselineY - footOffset));
+
+  if (pose === "sleep") {
+    ctx.translate(0, footOffset - 6);
+    ctx.scale(scale, scale);
+    ctx.rotate(-Math.PI / 2);
+  } else if (pose === "inGrave") {
+    ctx.translate(0, 14 * scale);
+    ctx.scale(facing * scale, scale);
+  } else if (pose === "peek") {
+    ctx.translate(0, 48 * scale);
+    ctx.scale(facing * scale, scale);
+  } else if (pose === "graveHead") {
+    ctx.translate(0, 32 * scale);
+    ctx.scale(facing * scale, scale);
+  } else {
+    ctx.scale(facing * scale, scale);
+  }
+
+  const bob = pose === "sleep" || pose === "inGrave" || pose === "peek" || pose === "graveHead"
+    ? 0
+    : pose === "freakOut"
+      ? Math.round(Math.sin(t * 0.45) * 2.0)
+      : Math.round(Math.sin(t * 0.14) * 1.0);
+  ctx.translate(0, bob);
+
+  const headOnly = !!options.headOnly;
+  const eyesClosed = !!options.eyesClosed;
+  const mouthOpen = !!options.mouthOpen;
+  const armsUp = !!options.armsUp || pose === "freakOut" || pose === "gesture";
+
+  if (!headOnly) {
+    pxRound(-9, 3, 7, 12, C.out, 2);
+    pxRound(-8, 4, 5, 10, C.trousers, 1);
+    px(-7, 4, 2, 10, C.trousersHi);
+    pxRound(-10, 14, 9, 6, C.outWood, 2);
+    pxRound(-9, 15, 7, 4, C.boot, 1);
+    px(-8, 15, 5, 1, C.bootHi);
+
+    pxRound(2, 3, 7, 12, C.out, 2);
+    pxRound(3, 4, 5, 10, C.trousers, 1);
+    px(4, 4, 2, 10, C.trousersHi);
+    pxRound(2, 14, 9, 6, C.outWood, 2);
+    pxRound(3, 15, 7, 4, C.boot, 1);
+    px(4, 15, 5, 1, C.bootHi);
+
+    pxRound(-11, -15, 22, 20, C.out, 4);
+    pxRound(-10, -14, 20, 18, C.tunic, 3);
+    px(-9, -14, 18, 3, C.tunicHi);
+    pxRound(-10, -4, 20, 3, C.outWood, 1);
+    px(-1, -4, 3, 3, C.goldHi);
+  }
+
+  pxRound(-10, -31, 20, 17, C.outWarm, 6);
+  pxRound(-9, -30, 18, 15, C.skin, 5);
+  px(-7, -29, 14, 3, C.skinHi);
+  pxRound(-11, -33, 22, 5, C.outWood, 2);
+  pxRound(-10, -32, 20, 3, C.hairHi, 1);
+
+  px(-8, -36, 16, 4, "#7d5638");
+  px(-7, -35, 14, 1, "#a6754e");
+  px(-12, -32, 24, 1, C.outWood);
+
+  pxAlpha(-7, -28.5, 4, 1, "rgba(92, 58, 36, 0.36)");
+  pxAlpha(3, -28.5, 4, 1, "rgba(92, 58, 36, 0.36)");
+
+  const mouthY = -20;
+
+  if (pose === "sleep" || eyesClosed) {
+    px(-6, -24, 4, 1, C.out);
+    px(2, -24, 4, 1, C.out);
+    px(-1, -23, 2, 2, C.skinShade);
+    px(-1, -22, 2, 1, C.outWarm);
+    px(-7, -21, 3, 2, C.blush);
+    px(4, -21, 3, 2, C.blush);
+
+    if (mouthOpen) {
+      drawDownturnedMouth(0, mouthY, 5, 3, true, C.outWarm, "#1a1218");
+    } else {
+      drawDownturnedMouth(0, mouthY, 4, 1, false, C.outWarm, "#1a1218");
+    }
+  } else if (pose === "graveHead") {
+    const look = Math.round(Math.sin(t * 0.22) * 1.2);
+    pxRound(-8 + look, -28, 6, 6, C.outWarm, 1);
+    px(-7 + look, -27, 4, 4, "#ffffff");
+    px(-6 + look, -26, 2, 2, "#0d0d14");
+
+    pxRound(2 + look, -28, 6, 6, C.outWarm, 1);
+    px(3 + look, -27, 4, 4, "#ffffff");
+    px(4 + look, -26, 2, 2, "#0d0d14");
+
+    px(-1, -23, 2, 2, C.skinShade);
+    px(-1, -22, 2, 1, C.outWarm);
+
+    pxRound(-8, -21, 3, 2, C.blush, 1);
+    pxRound(5, -21, 3, 2, C.blush, 1);
+
+    drawDownturnedMouth(0, mouthY, 5, 3, true, C.outWarm, "#1a1218");
+  } else {
+    const wide = pose === "freakOut" || pose === "peek" || pose === "gesture" || !!options.movingEyes;
+    const eyeW = wide ? 6 : 5;
+    const eyeH = wide ? 6 : 5;
+    let look;
+    if (pose === "freakOut" || pose === "peek" || options.movingEyes) {
+      look = (Math.floor(t * 0.12) % 2 === 0) ? -2 : 0;
+    } else {
+      look = Math.round(Math.sin(t * 0.2) * 1);
+    }
+    pxRound(-8 + look, -28, eyeW, eyeH, C.outWarm, 1);
+    px(-7 + look, -27, Math.max(1, eyeW - 2), Math.max(1, eyeH - 2), "#ffffff");
+    px(-6 + look, -26, 2, 2, "#0d0d14");
+    pxRound(2 + look, -28, eyeW, eyeH, C.outWarm, 1);
+    px(3 + look, -27, Math.max(1, eyeW - 2), Math.max(1, eyeH - 2), "#ffffff");
+    px(4 + look, -26, 2, 2, "#0d0d14");
+
+    px(-1, -23, 2, 2, C.skinShade);
+    px(-1, -22, 2, 1, C.outWarm);
+
+    pxRound(-8, -21, 3, 2, C.blush, 1);
+    pxRound(5, -21, 3, 2, C.blush, 1);
+
+    if (wide || mouthOpen) {
+      drawDownturnedMouth(0, mouthY, 5, 3, true, C.outWarm, "#1a1218");
+    } else {
+      drawDownturnedMouth(0, mouthY, 4, 1, false, C.outWarm, "#1a1218");
+    }
+  }
+
+  if (!headOnly) {
+    if (armsUp) {
+      const flap = Math.round(Math.sin(t * 0.52) * 2.5);
+      pxRound(-14, -26 + flap, 6, 14, C.out, 2);
+      px(-13, -25 + flap, 4, 12, C.tunicHi);
+      pxRound(-15, -30 + flap, 6, 5, C.outWarm, 2);
+      pxRound(-14, -29 + flap, 4, 3, C.skinHi, 1);
+      px(-11, -16, 3, 6, C.tunic);
+
+      pxRound(9, -26 - flap, 6, 14, C.out, 2);
+      px(10, -25 - flap, 4, 12, C.tunicHi);
+      pxRound(9, -30 - flap, 6, 5, C.outWarm, 2);
+      pxRound(10, -29 - flap, 4, 3, C.skinHi, 1);
+      px(8, -16, 3, 6, C.tunicHi);
+    } else {
+      pxRound(-14, -10, 6, 12, C.out, 2);
+      px(-13, -9, 4, 10, C.tunic);
+      pxRound(-15, -1, 6, 5, C.outWarm, 2);
+      pxRound(-14, 0, 4, 3, C.skin, 1);
+      px(-11, -14, 3, 6, C.tunic);
+
+      pxRound(9, -10, 6, 12, C.out, 2);
+      px(10, -9, 4, 10, C.tunicHi);
+      pxRound(9, -1, 6, 5, C.outWarm, 2);
+      pxRound(10, 0, 4, 3, C.skinHi, 1);
+      px(8, -14, 3, 6, C.tunicHi);
+    }
+  }
+
+  ctx.restore();
+}
+
+function drawWifeCooking(x, baselineY, t, scale = 1.82, reaction = "curious") {
+  ctx.save();
+  const footOffset = 20 * scale;
+  ctx.translate(Math.round(x), Math.round(baselineY - footOffset));
+  ctx.scale(scale, scale);
+
+  pxRound(-10, -31, 20, 22, C.outWood, 6);
+  pxRound(-9, -30, 18, 20, C.hairWoman, 5);
+  px(-8, -29, 3, 17, C.hairWomanHi);
+  px(6, -29, 3, 17, C.hairWomanHi);
+
+  pxRound(-7, 13, 3, 6, C.outWarm, 1);
+  px(-6, 14, 2, 5, C.skin);
+  pxRound(-8, 18, 5, 2, C.outWood, 1);
+  px(-7, 18, 3, 1, C.boot);
+
+  pxRound(3, 13, 3, 6, C.outWarm, 1);
+  px(4, 14, 2, 5, C.skin);
+  pxRound(3, 18, 5, 2, C.outWood, 1);
+  px(4, 18, 3, 1, C.boot);
+
+  pxRound(-9, 1, 18, 13, C.out, 4);
+  pxRound(-8, 2, 16, 11, C.dress, 3);
+  px(-7, 2, 14, 2, C.dressHi);
+
+  pxRound(-8, -14, 16, 16, C.out, 3);
+  pxRound(-7, -13, 14, 14, C.dress, 2);
+  pxRound(-4, -13, 8, 4, C.outWarm, 2);
+  pxRound(-3, -12, 6, 3, C.skin, 1);
+  px(-1, -12, 1, 2, C.skinShade);
+
+  pxRound(-7, -8, 14, 10, C.outWarm, 2);
+  pxRound(-6, -7, 12, 8, C.apron, 2);
+  px(-5, -7, 10, 2, C.apronHi);
+
+  pxRound(-9, -30, 18, 16, C.outWarm, 6);
+  pxRound(-8, -29, 16, 14, C.skin, 5);
+  px(-7, -28, 14, 3, C.skinHi);
+
+  pxRound(-10, -34, 20, 7, C.outWood, 3);
+  pxRound(-9, -33, 18, 5, C.hairWoman, 2);
+  px(-8, -32, 7, 2, C.hairWomanHi);
+  px(2, -32, 7, 2, C.hairWomanHi);
+  pxRound(-10, -28, 3, 14, C.hairWoman, 1);
+  pxRound(7, -28, 3, 14, C.hairWoman, 1);
+  pxRound(-4, -37, 8, 4, C.outWarm, 2);
+  px(-3, -36, 3, 2, C.apronHi);
+  px(1, -36, 3, 2, C.apronHi);
+
+  pxAlpha(-7, -28.5, 4, 1, "rgba(110, 62, 36, 0.36)");
+  pxAlpha(3, -28.5, 4, 1, "rgba(110, 62, 36, 0.36)");
+
+  const lookRight = (Math.floor(t * 0.045) % 2) === 0;
+  const eyeSz = 6;
+  const innerW = eyeSz - 2;
+  const innerH = eyeSz - 2;
+
+  const pupilOffsetX = lookRight ? (innerW - 2) : 0;
+  const pupilOffsetY = lookRight ? Math.floor((innerH - 2) / 2) : (innerH - 2);
+
+  const lx = -8, ly = -27;
+  pxRound(lx, ly, eyeSz, eyeSz, C.outWarm, 1);
+  px(lx + 1, ly + 1, innerW, innerH, "#ffffff");
+  px(lx + 1 + pupilOffsetX, ly + 1 + pupilOffsetY, 2, 2, "#0d0d14");
+
+  const rx = 2, ry = -27;
+  pxRound(rx, ry, eyeSz, eyeSz, C.outWarm, 1);
+  px(rx + 1, ry + 1, innerW, innerH, "#ffffff");
+  px(rx + 1 + pupilOffsetX, ry + 1 + pupilOffsetY, 2, 2, "#0d0d14");
+
+  px(-1, -22, 2, 2, C.skinShade);
+  px(-1, -21, 2, 1, C.outWarm);
+
+  pxRound(-7, -20, 3, 2, C.blush, 1);
+  pxRound(4, -20, 3, 2, C.blush, 1);
+
+  if (reaction === "shocked") {
+    drawDownturnedMouth(0, -19.5, 5, 3, true, C.outWarm, "#1a1218");
+  } else if (reaction === "startled") {
+    drawDownturnedMouth(0, -19.5, 4, 2, true, C.outWarm, "#1a1218");
+  } else if (reaction === "relieved") {
+    drawDownturnedMouth(0, -19.5, 4, 1, false, C.outWarm, "#1a1218");
+  } else {
+    drawDownturnedMouth(0, -19.5, 4, 1, false, C.outWarm, "#1a1218");
+  }
+
+  pxRound(-14, -12, 6, 8, C.outWarm, 2);
+  pxRound(-15, -6, 6, 5, C.outWarm, 2);
+  pxRound(-14, -5, 4, 3, C.skin, 1);
+
+  pxRound(8, -12, 6, 8, C.outWarm, 2);
+  pxRound(9, -6, 6, 5, C.outWarm, 2);
+  pxRound(10, -5, 4, 3, C.skinHi, 1);
+
+  ctx.restore();
+}
+
+function drawCatsAndCoffinFormation(t, p, singing = false) {
+  const enterShift = lerp(-122, 18, clamp01(p * 1.6));
+  const backRowXs = [40, 66, 92, 118].map(x => x + enterShift);
+  const frontRowXs = [44, 70, 96, 122].map(x => x + enterShift);
+
+  for (let i = 0; i < 4; i++) {
+    drawUprightBlackCat(backRowXs[i], STAND_BASE_Y - 12, t, i, singing, 1.62, 1, true);
+  }
+
+  const coffinX = 88 + enterShift;
+  const coffinY = STAND_BASE_Y - 48;
+  drawCoffinHeadAtTopSlightlyLeft(coffinX, coffinY, t, 1.46);
+
+  drawCoffinRiderCat(coffinX - 10, coffinY - 36, t, 1.56, singing);
+
+  for (let i = 0; i < 4; i++) {
+    drawUprightBlackCat(frontRowXs[i], STAND_BASE_Y + 10, t, i + 4, singing, 1.68, 1, true);
+  }
+}
+
+/* ---------- TIMED VIGNETTES SYNCED TO THE AUDIO TRACK ---------- */
+const VIGNETTES = [
+  // 1. Exact black door area; man enters from right over black rectangle; door slams shut then jumps ~2 px
+  (t, p) => {
+    const enterProgress = clamp01(p / 0.38);
+    const manX = lerp(322, MAN_X, enterProgress);
+    const { showBlackRect, showDoor, openAmount, jumpY } = getCabinDoorState(t, p, true);
+
+    drawLogCabinInterior(t, null, false, "wifeAndMan");
+    pxRound(28, 8, 264, 22, C.out, 4);
+    pxRound(30, 10, 260, 18, "#292038", 3);
+    text("THE KING OF THE CATS!!", W / 2, 23, 11, C.goldHi, "center");
+    drawWifeCooking(WIFE_X, STAND_BASE_Y, t, 1.82, "curious");
+    drawOldTom(TOM_CABIN_X, TOM_CABIN_Y, t, "watching", TOM_SCALE, 1, "wifeAndMan", false);
+
+    if (showBlackRect) {
+      drawExactBlackDoorArea();
+    }
+    drawManCharacter(manX, STAND_BASE_Y, t, "gesture", -1, MAN_SCALE);
+    drawFramelessDoorUnit(openAmount, jumpY, showDoor);
+  },
+
+  // 2. Dig then lie down
+  (t, p) => {
+    const putDownNow = p >= 0.55;
+    if (putDownNow) spadePutDown = true;
+    drawTwilightSunsetGraveyard(t, true, false);
+    if (!putDownNow) {
+      drawManCharacter(250, STAND_BASE_Y + 16, t, "stand", -1, 1.84);
+      drawSpade(278, STAND_BASE_Y + 4, -0.45 + Math.sin(t * 0.25) * 0.2, 1.6);
+    } else {
+      drawManCharacter(248, STAND_BASE_Y + 6, t, "sleep", 1, 1.84);
+      drawSpade(244, GRAVE_BOX_Y + GRAVE_BOX_H + 14, Math.PI / 2, 1.5);
+    }
+  },
+
+  // 3. Awoke to a sound. 9 cats enter; resting spade stays beneath the grave vertically.
+  (t, p) => {
+    drawTwilightSunsetGraveyard(t, true, true);
+    drawCatsAndCoffinFormation(t, p, false);
+    drawManCharacter(268, STAND_BASE_Y, t, "freakOut", -1, 1.82);
+  },
+
+  // 4. Cabin: Tom looks at wife and man; door stays closed with ~2 px up-and-down jump.
+  (t) => {
+    const { openAmount, jumpY, showDoor } = getCabinDoorState(t, 0, false);
+    drawLogCabinInterior(t, null, false, "wifeAndMan");
+    drawWifeCooking(WIFE_X, STAND_BASE_Y, t, 1.82, "curious");
+    drawOldTom(TOM_CABIN_X, TOM_CABIN_Y, t, "watching", TOM_SCALE, 1, "wifeAndMan", false);
+    drawManCharacter(MAN_X, STAND_BASE_Y, t, "freakOut", -1, MAN_SCALE);
+    drawFramelessDoorUnit(openAmount, jumpY, showDoor);
+  },
+
+  // 5. Cats sing to him; coffin rider cat and all singing cats move their mouths/teeth.
+  (t, p) => {
+    drawTwilightSunsetGraveyard(t, false, true);
+    drawCatsAndCoffinFormation(t, Math.max(p, 0.75), true);
+    drawGraveRecessBehindMan();
+
+    const graveCenterX = GRAVE_BOX_X + GRAVE_BOX_W * 0.5;
+    const bob = Math.round(Math.sin(t * 0.2) * 1.2);
+    const headBaseY = GRAVE_BOX_Y + 13 + bob;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(GRAVE_BOX_X, 0, GRAVE_BOX_W, GRAVE_DISAPPEAR_Y);
+    ctx.clip();
+    drawManCharacter(graveCenterX, headBaseY, t, "graveHead", -1, 1.74, { headOnly: true });
+    ctx.restore();
+
+    drawGraveIrregularBlackRim();
+  },
+
+  // 6. Cabin return; Tom looks at wife and man before getting his crown.
+  (t) => {
+    const { openAmount, jumpY, showDoor } = getCabinDoorState(t, 0, false);
+    drawLogCabinInterior(t, null, false, "wifeAndMan");
+    drawWifeCooking(WIFE_X, STAND_BASE_Y, t, 1.82, "startled");
+    drawOldTom(TOM_CABIN_X, TOM_CABIN_Y, t, "watching", TOM_SCALE, 1, "wifeAndMan", false);
+    drawManCharacter(MAN_X, STAND_BASE_Y, t, "freakOut", -1, MAN_SCALE);
+    drawFramelessDoorUnit(openAmount, jumpY, showDoor);
+  },
+
+  // 7. Tom gets his crown with speaking teeth movement.
+  (t) => {
+    const { openAmount, jumpY, showDoor } = getCabinDoorState(t, 0, false);
+    drawLogCabinInterior(t, null, true, "crownedAhead");
+    drawWifeCooking(WIFE_X, STAND_BASE_Y, t, 1.82, "shocked");
+    drawOldTom(TOM_CABIN_X, TOM_CABIN_Y, t, "king", TOM_SCALE, 1, "crownedAhead", true);
+    drawManCharacter(MAN_X, STAND_BASE_Y, t, "freakOut", -1, MAN_SCALE);
+    drawFramelessDoorUnit(openAmount, jumpY, showDoor);
+  },
+
+  // 8. Pure black silhouette appears inside the flash and immediately shrinks out of sight (no fade).
+  (t, p) => {
+    const { openAmount, jumpY, showDoor } = getCabinDoorState(t, p, false);
+    const showTom = p < 0.24;
+    const flashAlpha = p >= 0.20 && p < 0.88
+      ? Math.sin(((p - 0.20) / 0.68) * Math.PI) * 0.98
+      : 0;
+    const shrinkStart = 0.22;
+    const shrinkEnd = 0.44;
+    let silhouetteShrinkScale = 0;
+    if (p >= shrinkStart && p < shrinkEnd) {
+      const u = (p - shrinkStart) / (shrinkEnd - shrinkStart);
+      silhouetteShrinkScale = Math.max(0, 1 - u);
+    }
+    drawLogCabinInterior(t, { showTom, flashAlpha, silhouetteShrinkScale }, false, "crownedAhead");
+    drawWifeCooking(WIFE_X, STAND_BASE_Y, t, 1.82, p < 0.5 ? "shocked" : "relieved");
+    drawManCharacter(MAN_X, STAND_BASE_Y, t, "freakOut", -1, MAN_SCALE);
+    drawFramelessDoorUnit(openAmount, jumpY, showDoor);
+  },
+
+  // 9. Final castle celebration; Tom looks down left and right; mouth does not move; bottom two circle cats face left; slow fade to black.
+  (t, p) => {
+    const fadeStart = 0.68;
+    const fadeRaw = p > fadeStart ? clamp01((p - fadeStart) / (1 - fadeStart)) : 0;
+    const fadeAlpha = Math.pow(fadeRaw, 1.5);
+    drawCastleCelebrationScene(t, fadeAlpha);
+  }
+].map((renderFn, idx) => {
+const specs = [
+  { num: 1, time: "0:00:00", lyrics: "The King of the Cats! Home at last! You'll never guess what I saw." },
+
+  { num: 2, time: "0:00:11", lyrics: "Digging a grave. So weary... I laid down my spade. Slept until twilight." },
+
+  { num: 3, time: "0:00:22", lyrics: "Awoke to a sound! Turned around, and I saw... cats! Nine scrawny cats! Eyes wide as saucers! Bearing a little pine coffin. I freaked out!" },
+
+  { num: 4, time: "0:00:38", lyrics: "And there's Old Tom... Warming himself by the fire. How he's looking at me... As if he knows... Oh! Man! I'm so freaked out!" },
+
+  { num: 5, time: "0:00:58", lyrics: "I fell into the grave, as the cats sang together... “Tell Old Tom... Old Tim is dead.” Now I'm cold and scared! I'm wetting myself! I'm freaking out! I'm freaking out!" },
+
+  { num: 6, time: "0:01:23", lyrics: "And there's Old Tom... Warming himself by the fire. How he's looking at me... As if he knows..." },
+
+  { num: 7, time: "0:01:38", lyrics: "Suddenly, he screams... I'm the King of the Cats! I'm the King of the Cats! I'm the King of the Cats! I'm the King of the Cats! Old Tim is dead! I'll wear the crown! The next in line is me! I'm the King of the Cats! I'm the King of the Cats!" },
+
+  { num: 8, time: "0:02:08", lyrics: "He was gone in a flash! 'Cause he's the King of the Cats!" },
+
+  { num: 9, time: "0:02:17", lyrics: "Yeah! He's the King of the Cats!" }
+];
+
+  return {
+    num: specs[idx].num,
+    time: specs[idx].time,
+    lyrics: specs[idx].lyrics,
+    render: renderFn
+  };
+});
+
+/* ---------- PLAYBACK & SYNCHRONIZATION ENGINE ---------- */
+function timeToSeconds(s) {
+  const m = /^(\d{1,}):(\d{2}):(\d{2})$/.exec(String(s).trim());
+  if (!m) throw new Error("Invalid scene time " + s);
+  const h = +m[1], mi = +m[2], se = +m[3];
+  if (mi > 59 || se > 59) throw new Error("Invalid scene time " + s);
+  return h * 3600 + mi * 60 + se;
+}
+
+VIGNETTES.forEach(s => { s.start = timeToSeconds(s.time); });
+
+let currentScene = 0;
+let tick = 0;
+let started = false;
+let audioLoaded = false;
+let audioError = false;
+let fallbackTime = 0;
+let lastFrameMs = performance.now();
+let manualNav = false;
+let manualTargetSec = 0;
+
+function getPlaybackTime() {
+  if (manualNav) return fallbackTime;
+  if (audioLoaded && !audioError && isFinite(audio.duration) && audio.duration > 0) {
+    return audio.currentTime || 0;
+  }
+  return fallbackTime;
+}
+
+function getEffectiveDuration() {
+  const lastSceneEnd = VIGNETTES[VIGNETTES.length - 1].start + 12;
+  if (isFinite(audio.duration) && audio.duration > 0) {
+    return Math.max(lastSceneEnd, audio.duration);
+  }
+  return lastSceneEnd;
+}
+
+function setScene(idx) {
+  const next = ((idx % VIGNETTES.length) + VIGNETTES.length) % VIGNETTES.length;
+  currentScene = next;
+  if (currentScene >= 3) spadePutDown = true;
+  if (currentScene >= 1) manEnteredCabin = true;
+  const sc = VIGNETTES[currentScene];
+  document.getElementById("captionText").innerHTML =
+    `<span class="scene-num">Scene: ${sc.num}</span> <span class="lyric-highlight">${sc.lyrics}</span>`;
+}
+
+function jumpToScene(idx) {
+  const target = ((idx % VIGNETTES.length) + VIGNETTES.length) % VIGNETTES.length;
+  const targetSec = Math.max(0, Number(VIGNETTES[target].start) || 0);
+  if (target < 6) tomHasCrown = false;
+  if (target < 2) spadePutDown = false;
+  if (target >= 3) spadePutDown = true;
+  if (target === 0) manEnteredCabin = false;
+  if (target >= 1) manEnteredCabin = true;
+  manualNav = true;
+  manualTargetSec = targetSec;
+  fallbackTime = targetSec;
+  setScene(target);
+  try {
+    audio.currentTime = targetSec;
+  } catch (e) {}
+}
+
+function clearManualNavIfCaughtUp() {
+  if (!manualNav) return;
+  if (audioLoaded && !audioError && isFinite(audio.currentTime)) {
+    if (Math.abs(audio.currentTime - manualTargetSec) < 0.35) {
+      fallbackTime = audio.currentTime;
+      manualNav = false;
+    }
+  }
+}
+
+function syncSceneWithAudio() {
+  clearManualNavIfCaughtUp();
+  if (manualNav || !started || audio.paused) return;
+  const cur = getPlaybackTime();
+  let matched = 0;
+  for (let i = 0; i < VIGNETTES.length; i++) {
+    if (cur >= VIGNETTES[i].start) {
+      matched = i;
+    }
+  }
+  if (matched !== currentScene) {
+    setScene(matched);
+  }
+}
+
+function updateHud() {
+  const cur = getPlaybackTime();
+  const dur = getEffectiveDuration();
+  const pct = dur > 0 ? Math.min(100, Math.max(0, (cur / dur) * 100)) : 0;
+  document.getElementById("timerFill").style.width = `${pct}%`;
+}
+
+function syncPlayPauseButton() {
+  const btn = document.getElementById("playPauseBtn");
+  if (!started) {
+    btn.textContent = "▶ Start";
+  } else if (audio.ended) {
+    btn.textContent = "↺ Replay";
+  } else if (audio.paused) {
+    btn.textContent = "▶ Resume";
+  } else {
+    btn.textContent = "❚❚ Pause";
+  }
+}
+
+function startExperience() {
+  tomHasCrown = false;
+  spadePutDown = false;
+  manEnteredCabin = false;
+  started = true;
+  manualNav = false;
+  fallbackTime = 0;
+  lastFrameMs = performance.now();
+  document.getElementById("startOverlay").classList.add("hidden");
+  audio.volume = 1.0;
+  audio.muted = false;
+  setScene(0);
+  syncPlayPauseButton();
+  try {
+    audio.currentTime = 0;
+  } catch (e) {}
+  try {
+    const playPromise = audio.play();
+    if (playPromise && typeof playPromise.catch === "function") {
+      playPromise.catch(() => {});
+    }
+  } catch (e) {}
+}
+
+function togglePlayPause() {
+  if (!started) {
+    startExperience();
+    return;
+  }
+  if (audio.ended) {
+    tomHasCrown = false;
+    spadePutDown = false;
+    manEnteredCabin = false;
+    fallbackTime = 0;
+    manualNav = false;
+    try {
+      audio.currentTime = 0;
+    } catch (e) {}
+    setScene(0);
+    try {
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {});
+      }
+    } catch (e) {}
+    syncPlayPauseButton();
+    return;
+  }
+  if (audio.paused) {
+    lastFrameMs = performance.now();
+    try {
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {});
+      }
+    } catch (e) {}
+  } else {
+    audio.pause();
+  }
+  syncPlayPauseButton();
+}
+
+function loop(nowMs = performance.now()) {
+  const dtSec = Math.min(0.25, Math.max(0, (nowMs - lastFrameMs) / 1000));
+  lastFrameMs = nowMs;
+
+  if (started && (!audio.paused || audioError || !audioLoaded)) {
+    tick++;
+    if (manualNav) {
+      fallbackTime += dtSec;
+    } else if (!(audioLoaded && !audioError && isFinite(audio.duration) && audio.duration > 0)) {
+      fallbackTime += dtSec;
+    }
+  } else if (!started) {
+    tick++;
+  }
+
+  syncSceneWithAudio();
+
+  const curTime = getPlaybackTime();
+  const sc = VIGNETTES[currentScene];
+  const nextSc = VIGNETTES[currentScene + 1];
+  const span = nextSc ? Math.max(0.5, nextSc.start - sc.start) : 12;
+  const lineProgress = Math.max(0, Math.min(1, (curTime - sc.start) / span));
+
+  updateHud();
+  ctx.clearRect(0, 0, W, H);
+  sc.render(tick, lineProgress);
+
+  requestAnimationFrame(loop);
+}
+
+/* ---------- EVENT LISTENERS ---------- */
+audio.addEventListener("canplay", () => {
+  audioLoaded = true;
+  audioError = false;
+});
+
+audio.addEventListener("loadedmetadata", () => {
+  if (isFinite(audio.duration) && audio.duration > 0) {
+    audioLoaded = true;
+    audioError = false;
+  }
+});
+
+audio.addEventListener("error", () => {
+  audioError = true;
+});
+
+audio.addEventListener("play", syncPlayPauseButton);
+audio.addEventListener("pause", syncPlayPauseButton);
+audio.addEventListener("ended", syncPlayPauseButton);
+
+audio.addEventListener("seeked", () => {
+  if (manualNav && Math.abs((audio.currentTime || 0) - manualTargetSec) < 0.5) {
+    fallbackTime = audio.currentTime;
+    manualNav = false;
+  }
+});
+
+document.getElementById("startBtn").addEventListener("click", startExperience);
+document.getElementById("playPauseBtn").addEventListener("click", togglePlayPause);
+
+canvas.addEventListener("click", () => {
+  if (started) {
+    togglePlayPause();
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : "";
+  if (tag === "TEXTAREA" || tag === "INPUT" || tag === "SELECT") return;
+
+  if (e.code === "Space" || e.key === " ") {
+    e.preventDefault();
+    togglePlayPause();
+  } else if (e.key === "ArrowLeft") {
+    e.preventDefault();
+    jumpToScene(currentScene <= 0 ? VIGNETTES.length - 1 : currentScene - 1);
+  } else if (e.key === "ArrowRight") {
+    e.preventDefault();
+    jumpToScene(currentScene + 1);
+  }
+});
+
+document.getElementById("prevBtn").addEventListener("click", (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  jumpToScene(currentScene <= 0 ? VIGNETTES.length - 1 : currentScene - 1);
+});
+
+document.getElementById("nextBtn").addEventListener("click", (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  jumpToScene(currentScene + 1);
+});
+
+document.getElementById("restartBtn").addEventListener("click", () => {
+  tomHasCrown = false;
+  spadePutDown = false;
+  manEnteredCabin = false;
+  fallbackTime = 0;
+  manualNav = false;
+  lastFrameMs = performance.now();
+  try {
+    audio.currentTime = 0;
+  } catch (e) {}
+  setScene(0);
+  started = true;
+  document.getElementById("startOverlay").classList.add("hidden");
+  try {
+    const playPromise = audio.play();
+    if (playPromise && typeof playPromise.catch === "function") {
+      playPromise.catch(() => {});
+    }
+  } catch (e) {}
+  syncPlayPauseButton();
+});
+
+document.getElementById("muteBtn").addEventListener("click", (e) => {
+  audio.muted = !audio.muted;
+  e.currentTarget.textContent = audio.muted ? "Muted" : "Audio";
+  e.currentTarget.classList.toggle("active-toggle", audio.muted);
+});
+
+document.getElementById("timerTrack").addEventListener("click", (e) => {
+  const dur = getEffectiveDuration();
+  if (dur <= 0) return;
+  const rect = e.currentTarget.getBoundingClientRect();
+  const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  const nextSec = ratio * dur;
+  fallbackTime = nextSec;
+  try {
+    audio.currentTime = nextSec;
+  } catch (err) {}
+  syncSceneWithAudio();
+});
+
+setScene(0);
+requestAnimationFrame(loop);
+</script>
+
+<script>
+(function () {
+  /* ========== CONFIG ========== */
+  const FADE_MS     = 1400;   // how long the fade-to-black takes
+  const HOLD_BLACK  = true;   // keep the screen black after the fade
+  const PROGRESS_THRESHOLD = 0.93; // when last-scene progress is this high, trigger
+
+  /* ========== BLACK OVERLAY ========== */
+  function getOverlay() {
+    let el = document.getElementById('fullBlackOut');
+    if (el) return el;
+
+    el = document.createElement('div');
+    el.id = 'fullBlackOut';
+    Object.assign(el.style, {
+      position: 'fixed',
+      inset: '0',
+      background: '#000',
+      zIndex: '999999',
+      opacity: '0',
+      pointerEvents: 'none',
+      transition: `opacity ${FADE_MS}ms ease`
+    });
+    document.body.appendChild(el);
+    return el;
+  }
+
+  let alreadyTriggered = false;
+  function goBlack() {
+    if (alreadyTriggered) return;
+    alreadyTriggered = true;
+
+    const overlay = getOverlay();
+    // force reflow so the CSS transition actually runs
+    void overlay.offsetWidth;
+    overlay.style.opacity = '1';
+    overlay.style.pointerEvents = 'auto';
+
+    if (!HOLD_BLACK) {
+      setTimeout(() => {
+        overlay.style.opacity = '0';
+        setTimeout(() => overlay.remove(), FADE_MS + 60);
+      }, FADE_MS + 900);
+    }
+  }
+
+  /* ========== FIND AUDIO ========== */
+  const audio = document.getElementById('bgm');
+  if (!audio) {
+    console.warn('[universal-blackout] #bgm audio element not found');
+    return;
+  }
+
+  /* ========== PRIMARY TRIGGER: audio ended ========== */
+  audio.addEventListener('ended', () => {
+    console.log('[universal-blackout] audio ended → black');
+    goBlack();
+  }, { once: true });
+
+  /* ========== FALLBACK: last-scene progress ========== */
+  function findSceneArray() {
+    if (typeof activeScenes !== 'undefined' && Array.isArray(activeScenes)) return activeScenes;
+    if (typeof VIGNETTES    !== 'undefined' && Array.isArray(VIGNETTES))    return VIGNETTES;
+    if (typeof SCENES       !== 'undefined' && Array.isArray(SCENES))       return SCENES;
+    return null;
+  }
+
+  function getCurrentTime() {
+    if (typeof getPlaybackTime === 'function') {
+      try { return getPlaybackTime(); } catch (_) {}
+    }
+    if (audio && isFinite(audio.currentTime)) return audio.currentTime;
+    if (typeof fallbackTime === 'number') return fallbackTime;
+    if (typeof simTime === 'number') return simTime;
+    return 0;
+  }
+
+  let watchingLast = false;
+
+  function pollLastScene() {
+    if (alreadyTriggered) return;
+
+    const scenes = findSceneArray();
+    if (!scenes || typeof currentScene !== 'number') return;
+
+    const lastIdx = scenes.length - 1;
+    if (currentScene !== lastIdx) {
+      watchingLast = false;
+      return;
+    }
+
+    // We are on the last scene
+    if (!watchingLast) {
+      watchingLast = true;
+      console.log('[universal-blackout] entered last scene – watching progress');
+    }
+
+    const sc = scenes[currentScene];
+    const next = scenes[currentScene + 1];
+    const cur = getCurrentTime();
+    const span = next ? Math.max(0.5, next.start - sc.start) : 14;
+    const p = Math.max(0, Math.min(1, (cur - (sc.start || 0)) / span));
+
+    if (p >= PROGRESS_THRESHOLD || audio.ended) {
+      console.log('[universal-blackout] last scene finished → black');
+      goBlack();
+    }
+  }
+
+  // Lightweight polling (only runs while the page is open)
+  setInterval(pollLastScene, 400);
+
+  console.log('[universal-blackout] installed – will black the whole window when the story ends');
+})();
+</script>
+</body>
+</html>
