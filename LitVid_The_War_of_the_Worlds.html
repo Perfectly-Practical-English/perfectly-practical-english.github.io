@@ -1559,6 +1559,19 @@ const VIGNETTES = [
     drawTripod(260, BASE_Y - 52, 0.8, t, { dead: true });
   },
 
+  // 28  3:19  But will they strike again? — ominous tripod silhouette in night sky
+  (t, p) => {
+    drawSky("night", t);
+    drawGround(BASE_Y, "park");
+    const bob = Math.sin(t * 0.08) * 2.5;
+    drawTripod(160 + bob, BASE_Y - 58, 1.05, t, { firing: false, beamDir: 1 });
+    for (let i = 0; i < 12; i++) {
+      const sx = ((i * 29 + t * 0.25) % W);
+      const sy = ((i * 23 + t * 0.15) % (BASE_Y - 12));
+      px(sx, sy, 2, 2, i % 2 ? PAL.heatMid : PAL.martianEye);
+    }
+  },
+
   // 29  Exact same Earth/Martians as scene 1 — NO title plate
   (t, p) => {
     drawSky("mars", t);
@@ -1802,7 +1815,7 @@ function loop(nowMs = performance.now()) {
   const lineProgress = Math.max(0, Math.min(1, (curTime - sc.start) / span));
   updateHud();
   ctx.clearRect(0, 0, W, H);
-  sc.render(tick, lineProgress);
+  if (typeof sc.render === "function") sc.render(tick, lineProgress);
   if (audio.ended) { ctx.fillStyle = "rgba(0,0,0,1)"; ctx.fillRect(0, 0, W, H); }
   requestAnimationFrame(loop);
 }

@@ -101,12 +101,10 @@
     transform: translateY(-1px);
   }
 
-  /* Three-line caption box inside the bottom of .stage-wrapper */
+  /* Three-line caption box directly below .stage-wrapper */
   .caption-box {
-    position: absolute;
-    left: 10px;
-    right: 10px;
-    bottom: 8px;
+    width: 100%;
+    max-width: 720px;
     height: calc(3 * 1.42em + 19px);
     min-height: calc(3 * 1.42em + 19px);
     background: rgba(31, 27, 43, 0.9);
@@ -118,7 +116,6 @@
     color: #f7f0e2;
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
     pointer-events: none;
-    z-index: 5;
     overflow: hidden;
   }
 
@@ -141,7 +138,7 @@
     font-weight: 750;
   }
 
-  /* Timeline scrubber box directly below .stage-wrapper */
+  /* Timeline scrubber box directly below .caption-box */
   .timer-box {
     width: 100%;
     max-width: 720px;
@@ -244,9 +241,6 @@
       height: calc(3 * 1.38em + 16px);
       min-height: calc(3 * 1.38em + 16px);
       border-radius: 8px;
-      left: 6px;
-      right: 6px;
-      bottom: 6px;
     }
     #captionText {
       height: calc(3 * 1.38em);
@@ -260,15 +254,15 @@
 <div class="stage-wrapper">
   <canvas id="stage" width="320" height="320"></canvas>
 
-  <div class="caption-box" id="captionBox">
-    <div id="captionText"></div>
-  </div>
-
   <div class="start-overlay" id="startOverlay">
     <h1>THE BOY AND THE NORTH WIND</h1>
     <p>A Norse folk-tale pixel storybook of roaring gusts, a magic cloth, a golden goat, and a justice-dealing stick.</p>
     <button class="start-btn" id="startBtn">▶ START MUSIC &amp; VIDEO</button>
   </div>
+</div>
+
+<div class="caption-box" id="captionBox">
+  <div id="captionText"></div>
 </div>
 
 <div class="timer-box">

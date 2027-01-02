@@ -75,10 +75,8 @@
   }
   .start-btn:hover { background: #b83a4d; }
   .caption-box {
-    position: absolute;
-    left: 10px;
-    right: 10px;
-    bottom: 8px;
+    width: 100%;
+    max-width: 720px;
     min-height: calc(3 * 1.42em + 19px);
     background-color: #1f1b2b;
     border: 2px solid #6e567a;
@@ -89,7 +87,6 @@
     color: #f7f0e2;
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
     pointer-events: none;
-    z-index: 5;
     overflow: hidden;
   }
   #captionText {
@@ -154,14 +151,15 @@
 
 <div class="stage-wrapper">
   <canvas id="stage" width="720" height="720"></canvas>
-  <div class="caption-box">
-    <div id="captionText"></div>
-  </div>
   <div class="start-overlay" id="startOverlay">
     <h1>THE RAT KING</h1>
     <p></p>
     <button class="start-btn" id="startBtn">▶ START MUSIC &amp; VIDEO</button>
   </div>
+</div>
+
+<div class="caption-box">
+  <div id="captionText"></div>
 </div>
 
 <div class="timer-box">

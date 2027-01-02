@@ -99,10 +99,9 @@
   }
 
   .caption-box {
-    position: absolute;
-    left: 10px;
-    right: 10px;
-    bottom: 8px;
+    position: relative;
+    width: 100%;
+    max-width: 720px;
     height: calc(3 * 1.42em + 19px);
     min-height: calc(3 * 1.42em + 19px);
     background-color: #1f1b2b;
@@ -115,7 +114,6 @@
     color: #f7f0e2;
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
     pointer-events: none;
-    z-index: 5;
     overflow: hidden;
   }
 
@@ -239,9 +237,6 @@
       height: calc(3 * 1.38em + 16px);
       min-height: calc(3 * 1.38em + 16px);
       border-radius: 8px;
-      left: 6px;
-      right: 6px;
-      bottom: 6px;
     }
     #captionText {
       height: calc(3 * 1.38em);
@@ -255,15 +250,15 @@
 <div class="stage-wrapper">
   <canvas id="stage" width="320" height="320"></canvas>
 
-  <div class="caption-box" id="captionBox">
-    <div id="captionText"></div>
-  </div>
-
   <div class="start-overlay" id="startOverlay">
     <h1>THE WOODSMAN AND THE GOBLINS</h1>
     <p>Six purple eggs at the roots of an old rotten tree, purple goblin hatchlings in diapers, Bavarian finery, and the dance of the lantern flame.</p>
     <button class="start-btn" id="startBtn">▶ START MUSIC &amp; VIDEO</button>
   </div>
+</div>
+
+<div class="caption-box" id="captionBox">
+  <div id="captionText"></div>
 </div>
 
 <div class="timer-box">
@@ -895,7 +890,6 @@ function drawBottomBramblesBehindCharacters() {
 
 /* ---------- MOVING, EMERGING & DISAPPEARING CREATURE SHAPES AND EYES ---------- */
 function drawCreepyWoodsLurkersAndEyes(t) {
-  /* Ambiguous bush/creature shapes that sway like wind and fade in/out */
   const lurkers = [
     { baseX: 24, baseY: GROUND_Y - 1, roamX: 16, roamY: 5, speed: 0.018, s: 1.05, kind: "stalker", seed: 701 },
     { baseX: 64, baseY: GROUND_Y - 1, roamX: 18, roamY: 6, speed: 0.023, s: 0.92, kind: "hunch", seed: 711 },
@@ -909,7 +903,6 @@ function drawCreepyWoodsLurkersAndEyes(t) {
 
   for (let i = 0; i < lurkers.length; i++) {
     const lk = lurkers[i];
-    /* Slow wind-like sway + emerge/disappear so they feel like bushes or creatures */
     const appearCycle = Math.sin(t * 0.013 + i * 1.45);
     const emergeU = smoothstep(clamp01((appearCycle + 0.22) / 0.58));
     if (emergeU <= 0.03) continue;
@@ -933,10 +926,8 @@ function drawCreepyWoodsLurkersAndEyes(t) {
       pxNaturalSilhouetteBranch(lx - 2, ly - h - 2, lx - 11, ly - h - 6, 2.5, 1.2, lk.seed + 6, C.silBlack);
       pxNaturalSilhouetteBranch(lx + 2, ly - h - 2, lx + 11, ly - h - 6, 2.5, 1.2, lk.seed + 8, C.silBlack);
     }
-    /* No eyes on lurker bodies — only floating eye pairs below, so pairs never stack */
   }
 
-  /* Floating eye pairs only (not also on lurkers). Staggered phases so neighbors rarely show together. */
   const eyeClusters = [
     { x: 18, y: 128, dx: 10, dy: 5, speed: 0.022, phase: 0.0, col: "#ff6b6b", blinkSpd: 0.038 },
     { x: 58, y: 152, dx: 11, dy: 4, speed: 0.019, phase: 2.1, col: "#ffe066", blinkSpd: 0.041 },
@@ -952,7 +943,6 @@ function drawCreepyWoodsLurkersAndEyes(t) {
 
   for (let i = 0; i < eyeClusters.length; i++) {
     const ec = eyeClusters[i];
-    /* Sharp on/off blink; high threshold so only a few pairs show at once */
     const visibilityWave = Math.sin(t * ec.blinkSpd + ec.phase);
     if (visibilityWave > 0.55) {
       const ex = Math.round(ec.x + Math.sin(t * ec.speed + ec.phase) * ec.dx);
@@ -1004,7 +994,6 @@ function drawNightForestBackdrop(t, seizeBranches = false, seizureProgress = 0) 
 
   drawCreepyWoodsLurkersAndEyes(t);
 
-  /* Grass: black band ~15px above the caption area, then transition up into dark green */
   const captionClearY = H - 15;
   const grassH = H - GROUND_Y;
   const fadeStartY = GROUND_Y + Math.floor(grassH * 0.12);
@@ -1034,7 +1023,6 @@ function drawNightForestBackdrop(t, seizeBranches = false, seizureProgress = 0) 
 
   drawPixelOldRottenSilhouetteTreeBase(rottenTreeX, rottenTreeY, t, seizeBranches, seizureProgress);
 
-  /* Moon drawn last so no branches overlay it */
   const mx = 266;
   const my = 36;
   ctx.save();
@@ -1151,7 +1139,6 @@ function drawLantern(x, y, t, opts = {}) {
   } = opts;
   const effScale = UNIFORM_LANTERN_SCALE;
   const sway = (stillGlow || noDance) ? 0 : Math.sin(t * 0.08) * 0.6;
-  /* Glow always pulses, even when the lantern body is still */
   const flicker = Math.sin(t * 0.22) * 0.11 + Math.cos(t * 0.34) * 0.05;
   const glowScale = Math.max(0.84, 1 + flicker) * clamp01(glowMul);
   const lx = Math.round(x + sway);
@@ -1260,7 +1247,6 @@ function drawStoneFireplace(x, bottomY, t, scale = 1.0) {
 }
 
 function drawHearthFlame(cx, baseY, h, outer, inner) {
-  /* Yellow teardrop + thicker offset orange teardrop (orange → transparent on outer edges) */
   const x0 = Math.round(cx);
   const yBase = Math.round(baseY);
   const fh = Math.max(14, Math.round(h));
@@ -1289,7 +1275,6 @@ function drawHearthFlame(cx, baseY, h, outer, inner) {
 
   ctx.save();
 
-  /* Thick outer orange flame — larger teardrop; fades orange → transparent at the rim */
   const orangeGrad = ctx.createRadialGradient(x0, coreY, 1, x0, coreY, fh * 0.55);
   orangeGrad.addColorStop(0.0, "rgba(255, 150, 50, 0.85)");
   orangeGrad.addColorStop(0.45, "rgba(255, 130, 40, 0.55)");
@@ -1299,7 +1284,6 @@ function drawHearthFlame(cx, baseY, h, outer, inner) {
   tearPath(1.35, 0, 0);
   ctx.fill();
 
-  /* Solid yellow teardrop core inside the orange */
   const yellowGrad = ctx.createRadialGradient(x0, coreY, 0, x0, coreY, fh * 0.28);
   yellowGrad.addColorStop(0.0, "rgba(255, 248, 190, 1)");
   yellowGrad.addColorStop(0.55, "rgba(255, 236, 140, 1)");
@@ -1383,7 +1367,6 @@ function getCabinTableTopSurfaceY(scale = CABIN_TABLE_SCALE) {
 }
 
 function getCabinTableLanternPos(scale = CABIN_TABLE_SCALE) {
-  /* Sit on the tabletop (not floating above it) */
   const tableTop = getCabinTableTopSurfaceY(scale);
   return {
     x: Math.round(CABIN_TABLE_X + (CABIN_TABLE_W * 0.5) * scale),
@@ -1547,10 +1530,8 @@ function drawStinkSpheresAndBubbles(t, faceTowardLantern = false, lanternPos = n
 function drawCabinBackdrop(t, opts = {}) {
   const {
     flipped = true,
-    messLevel = 0,
     showStink = false,
     stinkFade = 1,
-    pukeGlobs = [],
     poopEmojis = [],
     faceMessTowardLantern = false,
     lanternPos = null
@@ -1584,8 +1565,6 @@ function drawCabinBackdrop(t, opts = {}) {
 
   const lx = lanternPos ? lanternPos.x : 119;
   const messScaleX = faceMessTowardLantern ? (lx >= 160 ? 1 : -1) : 1;
-
-  /* Floor vomit rectangles removed — only emoji poops and stink remain */
 
   for (let p = 0; p < poopEmojis.length; p++) {
     const pe = poopEmojis[p];
@@ -1632,15 +1611,10 @@ function drawWoodsman(x, baselineY, t, pose = "stand", facing = 1, scale = WOODS
 
   const bob = walking
     ? -Math.round(Math.abs(strideCos) * 1.1)
-    : pose === "ponder"
-      ? Math.round(Math.sin(t * 0.07) * 0.5)
-      : pose === "stumble"
-        ? Math.round(Math.sin(t * 0.11) * 0.8)
-        : Math.round(Math.sin(t * 0.07) * 0.5);
+    : Math.round(Math.sin(t * 0.07) * 0.5);
   if (pose === "stumble") ctx.rotate(facing * 0.1);
   ctx.translate(0, bob);
 
-  /* Thinner wood outlines + skin-toned legs, hands, and head */
   const drawLeftLeg = () => {
     pxRound(-8 + leftLegSwing, 7 - leftLegLift, 5, 4, C.skinShade, 1);
     pxRound(-8 + leftLegSwing, 10 - leftLegLift, 5, 5, C.sockWhite, 1);
@@ -1664,13 +1638,11 @@ function drawWoodsman(x, baselineY, t, pose = "stand", facing = 1, scale = WOODS
     drawLeftLeg();
   }
 
-  /* Shirt outline in light brown */
   pxRound(-10.5, -14.5, 21, 17, C.shirtOutLightBrown, 3);
   pxRound(-10, -14, 20, 16, C.shirtWhite, 3);
 
   const beat = 1 + Math.max(0, Math.sin(t * 0.12)) * 0.25;
   ctx.save();
-  /* Heart a little lower on the shirt */
   ctx.translate(0, -7.5 + heartOffsetY);
   ctx.scale(beat, beat);
   px(-2, -1, 2, 2, C.featherRed);
@@ -1690,12 +1662,10 @@ function drawWoodsman(x, baselineY, t, pose = "stand", facing = 1, scale = WOODS
   pxRound(4, -2, 3, 4, C.outWood, 1);
   px(5, -1, 2, 2, C.goldHi);
 
-  /* Woodsman head: thinner outline + skin-toned head */
   pxRound(-9.5, -30.5, 19, 16, C.outWarm, 5);
   pxRound(-9, -30, 18, 15, C.skin, 5);
   px(-7, -29, 14, 3, C.skinHi);
 
-  /* Hat brim connected to crown */
   pxRound(-11.5, -30.8, 23, 2.4, C.out, 1);
   px(-11, -30.3, 22, 1.4, C.bavarianHatHi);
   pxRound(-7.5, -35.2, 15, 5.2, C.out, 1.5);
@@ -1719,9 +1689,7 @@ function drawWoodsman(x, baselineY, t, pose = "stand", facing = 1, scale = WOODS
     lookX = Math.round(Math.sin(t * 0.07) * 0.5);
   }
 
-  /* Eyebrows raised at middle of forehead (not arched) */
   const drawRaisedBrow = (bx, by) => {
-    /* Flat-ish raised brow: slightly higher in the middle, ends only a touch lower */
     const midY = by - 1.0;
     const endY = by - 0.2;
     const x0 = bx;
@@ -1768,16 +1736,13 @@ function drawWoodsman(x, baselineY, t, pose = "stand", facing = 1, scale = WOODS
   pxRound(-6, -19.5, 12, 2.5, C.beardDark, 1);
   pxRound(-5, -19, 10, 1.5, C.beardHi, 1);
 
-  /* Smaller open mouth all black, no pink tongue */
   pxRound(-1.0, -17.0, 2.0, 2.0, C.silBlack, 0.9);
   pxRound(-0.5, -16.6, 1.0, 1.2, C.silBlack, 0.6);
 
-  /* Darker pink nose — no outline, no shadow */
   const noseX = -1 + Math.round(lookX * 0.5);
   pxRound(noseX, -23.4, 3, 2.4, C.pinkNoseDark, 1);
   px(noseX + 1, -23.0, 1, 1, C.pinkNose);
 
-  /* Thinner arm outlines + skin-toned hands */
   const drawThickDownArm = (ax, ay, swingX = 0) => {
     pxRound(ax + 0.4 + swingX, ay, 6.2, 12.5, C.shirtOutLightBrown, 1.5);
     pxRound(ax + 1 + swingX, ay + 1, 5, 10.5, C.shirtWhite, 1.5);
@@ -1849,7 +1814,7 @@ function drawWoodsman(x, baselineY, t, pose = "stand", facing = 1, scale = WOODS
   }
 }
 
-/* ---------- PURPLE GOBLIN CHILDREN (DARK PURPLE OUTLINES, THINNER OUTLINES, BROWN SLEEVES) ---------- */
+/* ---------- PURPLE GOBLIN CHILDREN ---------- */
 function drawGoblinChild(x, baselineY, t, idx = 0, mode = "bavarian", scale = 1.68, opts = {}) {
   const {
     heaving = false,
@@ -1919,13 +1884,11 @@ function drawGoblinChild(x, baselineY, t, idx = 0, mode = "bavarian", scale = 1.
   }
   ctx.scale(facing * effScale, effScale);
 
-  /* Ears with dark purple outline */
   pxTriangle(-8, -20, -15, -23, -7, -16, C.goblinPurpleOutline);
   pxTriangle(-8, -19, -13, -21, -7, -17, C.goblinEar);
   pxTriangle(8, -20, 15, -23, 7, -16, C.goblinPurpleOutline);
   pxTriangle(8, -19, 13, -21, 7, -17, C.goblinEar);
 
-  /* Legs with thinner dark purple outline */
   const drawLeftGobLeg = () => {
     pxRound(-5.6 + leftLegSwing, -6 - leftLegLift, 3.2, 6, C.goblinPurpleOutline, 1);
     px(-5 + leftLegSwing, -5 - leftLegLift, 2, 5, C.goblinPurpleMid);
@@ -1960,7 +1923,6 @@ function drawGoblinChild(x, baselineY, t, idx = 0, mode = "bavarian", scale = 1.
       px(3, -8, 2, 1, C.diaperShade);
     }
   } else {
-    /* Purple torso (no shirt) + lederhosen */
     pxRound(-6.6, -13.6, 13.2, 8.2, C.goblinPurpleOutline, 1.5);
     pxRound(-6, -13, 12, 4, C.goblinPurpleMid, 1);
     px(-5, -12, 10, 2, C.goblinPurpleHi);
@@ -1972,7 +1934,6 @@ function drawGoblinChild(x, baselineY, t, idx = 0, mode = "bavarian", scale = 1.
     px(2, -9, 2, 2, C.goldHi);
   }
 
-  /* Goblin sleeves: purple arms connected to torso shoulders */
   const eatSpoonLift = mode === "eating" ? Math.round(Math.max(0, -eatCycle) * 3) : 0;
   pxRound(-8.2 + armCounterSwing, -13.2 - eatSpoonLift, 3.0, 5.6, C.goblinPurpleOutline, 1);
   px(-7.6 + armCounterSwing, -12.6 - eatSpoonLift, 1.8, 4.4, C.goblinPurpleMid);
@@ -1981,14 +1942,12 @@ function drawGoblinChild(x, baselineY, t, idx = 0, mode = "bavarian", scale = 1.
   px(5.8 - armCounterSwing, -12.6 - eatSpoonLift, 1.8, 4.4, C.goblinPurpleMid);
   pxRound(5.2 - armCounterSwing, -13.0 - eatSpoonLift, 1.6, 2.2, C.goblinPurpleMid, 1);
 
-  /* Head with thinner dark purple outline */
   pxRound(-7.5, -24.5, 15, 12, C.goblinPurpleOutline, 4.5);
   pxRound(-7, -24, 14, 11, C.goblinPurpleMid, 4);
   px(-5, -23, 10, 2, C.goblinPurpleHi);
   px(-1, -18, 2, 2, C.goblinPurpleDark);
 
   if (mode !== "diaper") {
-    /* Hat connects to brim */
     pxRound(-7.5, -24.5, 15, 1.8, C.goblinPurpleOutline, 1);
     pxRound(-7, -27.2, 14, 3.2, C.bavarianHat, 1.5);
     pxRound(-5, -28.2, 10, 2.2, C.bavarianHatHi, 1);
@@ -2022,7 +1981,6 @@ function drawGoblinChild(x, baselineY, t, idx = 0, mode = "bavarian", scale = 1.
     px(-2, -16, 4, 1, C.goblinPurpleOutline);
   }
 
-  /* Faster vomit ejection with no upward/inward sucking retraction */
   if (heaving) {
     const cyclePeriod = 34;
     const localPhase = ((t * 1.45 + idx * 11) % cyclePeriod) / cyclePeriod;
@@ -2094,26 +2052,10 @@ function drawGoblinsSplitAroundTableLantern(t, mode = "eating", scale = 1.36, op
   }
 }
 
-/* Slightly right so the full goblin+woodsman ring reads centered under the lantern */
 const CLOCK_RING_CX = 183;
 const CLOCK_RING_CY = 205;
 const CLOCK_RING_RX = 78;
 const CLOCK_RING_RY = 40;
-
-function getClockCircleSlot(centerX, centerY, clockHour, rx = CLOCK_RING_RX, ry = CLOCK_RING_RY) {
-  const angleRad = ((clockHour % 12) / 12) * Math.PI * 2 - Math.PI / 2;
-  let sx = centerX + Math.cos(angleRad) * rx;
-  let sy = centerY + Math.sin(angleRad) * ry;
-  /* Lift 6:00 up to share baseline with 7:00; lift 5:00 up to share baseline with 8:00 */
-  if (Math.abs(clockHour - 6) < 0.01) {
-    const seven = getClockCircleSlotRaw(centerX, centerY, 7, rx, ry);
-    sy = seven.y;
-  } else if (Math.abs(clockHour - 5) < 0.01) {
-    const eight = getClockCircleSlotRaw(centerX, centerY, 8, rx, ry);
-    sy = eight.y;
-  }
-  return { x: sx, y: sy, angleRad };
-}
 
 function getClockCircleSlotRaw(centerX, centerY, clockHour, rx = CLOCK_RING_RX, ry = CLOCK_RING_RY) {
   const angleRad = ((clockHour % 12) / 12) * Math.PI * 2 - Math.PI / 2;
@@ -2122,6 +2064,20 @@ function getClockCircleSlotRaw(centerX, centerY, clockHour, rx = CLOCK_RING_RX, 
     y: centerY + Math.sin(angleRad) * ry,
     angleRad
   };
+}
+
+function getClockCircleSlot(centerX, centerY, clockHour, rx = CLOCK_RING_RX, ry = CLOCK_RING_RY) {
+  const angleRad = ((clockHour % 12) / 12) * Math.PI * 2 - Math.PI / 2;
+  let sx = centerX + Math.cos(angleRad) * rx;
+  let sy = centerY + Math.sin(angleRad) * ry;
+  if (Math.abs(clockHour - 6) < 0.01) {
+    const seven = getClockCircleSlotRaw(centerX, centerY, 7, rx, ry);
+    sy = seven.y;
+  } else if (Math.abs(clockHour - 5) < 0.01) {
+    const eight = getClockCircleSlotRaw(centerX, centerY, 8, rx, ry);
+    sy = eight.y;
+  }
+  return { x: sx, y: sy, angleRad };
 }
 
 function drawGoblinClockPositions5to10(centerX, centerY, t, mode = "peaceful", scale = 1.38, lookAtPos = null) {
@@ -2138,7 +2094,7 @@ function drawGoblinClockPositions5to10(centerX, centerY, t, mode = "peaceful", s
 }
 
 /* ---------- NINE SCENES ---------- */
-const VIGNETTES = [
+const VIGNETTE_RENDERERS = [
   /* Scene 1 */
   (t) => {
     const manX = 248;
@@ -2196,7 +2152,6 @@ const VIGNETTES = [
 
     drawCabinBackdrop(t, {
       flipped: true,
-      messLevel: 0,
       showStink: false
     });
 
@@ -2249,7 +2204,6 @@ const VIGNETTES = [
 
     drawCabinBackdrop(t, {
       flipped: true,
-      messLevel: 0,
       showStink: false
     });
 
@@ -2271,12 +2225,10 @@ const VIGNETTES = [
       heartOffsetY: 2.2
     });
 
-    /* Hearts float around the cabin with love, some drifting down near the goblin children */
     const heartSpots = [
       [42, 120, 0.0], [92, 92, 0.9], [146, 110, 1.7],
       [198, 84, 2.5], [248, 128, 3.3], [286, 102, 4.1],
       [122, 68, 5.0], [228, 62, 5.7], [70, 140, 6.4], [260, 145, 7.1],
-      /* Extra hearts starting above the seated goblins and floating down close to them */
       [55, 155, 0.3], [95, 150, 1.1], [135, 158, 2.0],
       [175, 152, 2.8], [215, 156, 3.6], [250, 150, 4.5]
     ];
@@ -2301,16 +2253,6 @@ const VIGNETTES = [
     const effScale = 1.36 * 1.15;
     const seatedFootY = Math.round(getCabinTableTopSurfaceY() - (-10) * effScale - 5);
 
-    const pukeGlobs = [
-      { x: 96, y: CABIN_CHAR_BASE_Y + 3 },
-      { x: 103, y: CABIN_CHAR_BASE_Y + 5 },
-      { x: 142, y: CABIN_CHAR_BASE_Y + 4 },
-      { x: 149, y: CABIN_CHAR_BASE_Y + 6 },
-      { x: 186, y: CABIN_CHAR_BASE_Y + 3 },
-      { x: 193, y: CABIN_CHAR_BASE_Y + 5 },
-      { x: 224, y: CABIN_CHAR_BASE_Y + 4 }
-    ];
-
     const cabinTargets = [
       { roamX: 30, roamSpan: 11, phase: 0.0, delay: 0.00 },
       { roamX: 66, roamSpan: 12, phase: 1.0, delay: 0.05 },
@@ -2320,8 +2262,6 @@ const VIGNETTES = [
       { roamX: 234, roamSpan: 11, phase: 5.3, delay: 0.14 }
     ];
 
-    /* Restored: most drop at roam X after spreading.
-     Only 2nd-from-left (i=1) drops when just to the right of the left table leg. */
     const poopLandY = [252, 258, 254, 256, 250, 260];
     const poopDropX = [30, 81, 104, 152, 192, 234];
     const poopEmojis = [];
@@ -2329,7 +2269,6 @@ const VIGNETTES = [
       const ct = cabinTargets[i];
       const localP = clamp01((p - ct.delay) / 0.36);
       const walkOutU = smoothstep(Math.max(0, (localP - 0.35) / 0.65));
-      /* i=1 earlier (at right-of-left-leg); all others after full spread */
       const dropStart = (i === 1) ? 0.12 : 0.5;
       if (walkOutU <= dropStart) continue;
       const dropU = clamp01((walkOutU - dropStart) / 0.35);
@@ -2346,9 +2285,7 @@ const VIGNETTES = [
 
     drawCabinBackdrop(t, {
       flipped: true,
-      messLevel: 0,
       showStink: true,
-      pukeGlobs: [],
       poopEmojis
     });
 
@@ -2395,19 +2332,7 @@ const VIGNETTES = [
     const seatedFootY = Math.round(getCabinTableTopSurfaceY() - (-10) * effScale - 5);
     const lanternPos = getCabinTableLanternPos();
 
-    const pukeGlobs = [
-      { x: 96, y: CABIN_CHAR_BASE_Y + 3 },
-      { x: 103, y: CABIN_CHAR_BASE_Y + 5 },
-      { x: 142, y: CABIN_CHAR_BASE_Y + 4 },
-      { x: 149, y: CABIN_CHAR_BASE_Y + 6 },
-      { x: 186, y: CABIN_CHAR_BASE_Y + 3 },
-      { x: 193, y: CABIN_CHAR_BASE_Y + 5 },
-      { x: 224, y: CABIN_CHAR_BASE_Y + 4 }
-    ];
-
-    /* Settled landings at the spread-out roam positions from scene 5 */
     const startSpots = [26, 62, 98, 154, 194, 232];
-    /* Settled positions matching scene 5 (2nd-from-left at x=81, right of left table leg) */
     const poopEmojis = [
       { x: 30, y: 252, alpha: 0.98 },
       { x: 81, y: 258, alpha: 0.98 },
@@ -2417,14 +2342,11 @@ const VIGNETTES = [
       { x: 234, y: 260, alpha: 0.98 }
     ];
 
-    /* Stink fades out at the start of scene 6 */
     const stinkFade = 1 - smoothstep(clamp01(p / 0.28));
     drawCabinBackdrop(t, {
       flipped: true,
-      messLevel: 0,
       showStink: stinkFade > 0.02,
       stinkFade,
-      pukeGlobs: [],
       poopEmojis,
       faceMessTowardLantern: true,
       lanternPos
@@ -2462,7 +2384,7 @@ const VIGNETTES = [
     });
   },
 
-  /* Scene 7 — approach the lantern; circle forms centered under it */
+  /* Scene 7 */
   (t, p) => {
     const hookX = LANTERN_HOOK_X;
     const hookY = LANTERN_HOOK_Y;
@@ -2472,7 +2394,6 @@ const VIGNETTES = [
     const walkToHookU = smoothstep(Math.min(1, p / 0.45));
     const raiseArmU = smoothstep(clamp01((p - 0.45) / 0.22));
     const lanternHung = p >= 0.67;
-    /* After hanging, step toward the eventual behind-5:00 spot (leads into scene 8) */
     const stepAsideU = smoothstep(clamp01((p - 0.70) / 0.30));
     const endAsideX = CLOCK_RING_CX + 48;
     const manX = lerp(92, hookX - 22, walkToHookU) + stepAsideU * (endAsideX - (hookX - 22));
@@ -2511,14 +2432,13 @@ const VIGNETTES = [
     }
   },
 
-  /* Scene 8: Branches seize woodsman and place him behind 5:00, ~15px lower, under the lantern circle */
+  /* Scene 8 */
   (t, p) => {
     const hookX = LANTERN_HOOK_X;
     const hookY = LANTERN_HOOK_Y;
     const ringCY = CLOCK_RING_CY;
     const baseY = STAND_BASE_Y + 8;
     const lanternTarget = { x: hookX, y: hookY };
-    /* Behind the 5:00 goblin, same lantern distance as the 10:00 goblin, 15px lower */
     const slot5 = getClockCircleSlot(CLOCK_RING_CX, ringCY, 5, CLOCK_RING_RX, CLOCK_RING_RY);
     const slot10 = getClockCircleSlot(CLOCK_RING_CX, ringCY, 10, CLOCK_RING_RX, CLOCK_RING_RY);
     const dLantern10 = Math.hypot(slot10.x - hookX, slot10.y - hookY);
@@ -2533,7 +2453,6 @@ const VIGNETTES = [
     const targetManX = woodsmanTargetX + (outX / outLen) * 10;
     const targetManY = woodsmanTargetY + (outY / outLen) * 6 + 15;
 
-    /* Start from scene 7 end pose (near right of lantern) */
     const startManX = CLOCK_RING_CX + 48;
     const swiftU = smoothstep(clamp01(p / 0.45));
     const shakeEnvelope = Math.sin(clamp01(p / 0.55) * Math.PI);
@@ -2562,7 +2481,7 @@ const VIGNETTES = [
     drawGoblinClockPositions5to10(CLOCK_RING_CX, ringCY, t, "peaceful", 1.38, lanternTarget);
   },
 
-  /* Scene 9: final circle — scene darkens to lantern only, then the lantern goes out */
+  /* Scene 9 */
   (t, p) => {
     const hookX = LANTERN_HOOK_X;
     const hookY = LANTERN_HOOK_Y;
@@ -2582,7 +2501,6 @@ const VIGNETTES = [
     manX += (outX / outLen) * 10;
     manY += (outY / outLen) * 6 + 15;
 
-    /* 0–0.45: full scene; 0.45–0.72: darken to lantern only; 0.72–1.0: extinguish lantern */
     const darkenU = smoothstep(clamp01((p - 0.42) / 0.28));
     const extinguishU = smoothstep(clamp01((p - 0.72) / 0.22));
     const glowMul = 1 - extinguishU;
@@ -2601,13 +2519,11 @@ const VIGNETTES = [
     });
     drawGoblinClockPositions5to10(CLOCK_RING_CX, ringCY, t, "peaceful", 1.38, lanternTarget);
 
-    /* Soft black veil — leaves a clear pool of light around the lantern */
     if (darkenU > 0.01) {
       ctx.save();
       const veil = ctx.createRadialGradient(hookX, hookY + 4, 18, hookX, hookY + 4, 210);
-      const clearA = 0;
       const edgeA = 0.92 * darkenU;
-      veil.addColorStop(0, `rgba(0, 0, 0, ${clearA})`);
+      veil.addColorStop(0, "rgba(0, 0, 0, 0)");
       veil.addColorStop(0.22, `rgba(0, 0, 0, ${(edgeA * 0.35).toFixed(3)})`);
       veil.addColorStop(0.55, `rgba(0, 0, 0, ${(edgeA * 0.78).toFixed(3)})`);
       veil.addColorStop(1, `rgba(0, 0, 0, ${edgeA.toFixed(3)})`);
@@ -2616,38 +2532,37 @@ const VIGNETTES = [
       ctx.restore();
     }
 
-    /* Lantern drawn on top of the veil so its pulse remains the only light */
     drawLantern(hookX, hookY, t, {
       stillGlow: true,
       glowMul,
       showFlame: glowMul > 0.08
     });
 
-    /* After the flame dies, a full black fade */
     if (extinguishU > 0.02) {
       ctx.fillStyle = `rgba(0, 0, 0, ${(extinguishU * 0.95).toFixed(3)})`;
       ctx.fillRect(0, 0, W, H);
     }
   }
-].map((renderFn, idx) => {
-  const specs = [
-    { num: 1, time: "0:00:00", lyrics: "The Woodsman and the Goblins" },
-    { num: 2, time: "0:00:21", lyrics: "As night falls. A lonely woodsman. Stumbles at the roots of an old rotten tree. There! Six purple eggs!!" },
-    { num: 3, time: "0:00:37", lyrics: "In the firelight of home, he ponders. Suddenly they hatch! Six goblin children!!" },
-    { num: 4, time: "0:00:47", lyrics: "He feeds them. He clothes them. He smothers them with love." },
-    { num: 5, time: "0:00:54", lyrics: "They wreck the home. And gobble the food. And puke on the floor. Until the whole house stinks!!" },
-    { num: 6, time: "0:01:15", lyrics: "But every night by the lantern light, they watch the dance of the flame—and all the world is still." },
-    { num: 7, time: "0:01:25", lyrics: "Of course... sending them back is the only right thing to do. And drawn by the dance of the flame, they follow the woodsman's lantern back—back to the old rotten tree. He turns to leave—" },
-    { num: 8, time: "0:01:51", lyrics: "But the branches seize him. Whirl him around. And he sees—" },
-    { num: 9, time: "0:02:05", lyrics: "Six little children. Peacefully watching the glow. And taking his place among them. He watches the dance of the flame." }
-  ];
-  return {
-    num: specs[idx].num,
-    time: specs[idx].time,
-    lyrics: specs[idx].lyrics,
-    render: renderFn
-  };
-});
+];
+
+const SCENE_SPECS = [
+  { num: 1, time: "0:00:00", lyrics: "The Woodsman and the Goblins" },
+  { num: 2, time: "0:00:21", lyrics: "As night falls. A lonely woodsman. Stumbles at the roots of an old rotten tree. There! Six purple eggs!!" },
+  { num: 3, time: "0:00:37", lyrics: "In the firelight of home, he ponders. Suddenly they hatch! Six goblin children!!" },
+  { num: 4, time: "0:00:47", lyrics: "He feeds them. He clothes them. He smothers them with love." },
+  { num: 5, time: "0:00:54", lyrics: "They wreck the home. And gobble the food. And puke on the floor. Until the whole house stinks!!" },
+  { num: 6, time: "0:01:15", lyrics: "But every night by the lantern light, they watch the dance of the flame—and all the world is still." },
+  { num: 7, time: "0:01:25", lyrics: "Of course... sending them back is the only right thing to do. And drawn by the dance of the flame, they follow the woodsman's lantern back—back to the old rotten tree. He turns to leave—" },
+  { num: 8, time: "0:01:51", lyrics: "But the branches seize him. Whirl him around. And he sees—" },
+  { num: 9, time: "0:02:05", lyrics: "Six little children. Peacefully watching the glow. And taking his place among them. He watches the dance of the flame." }
+];
+
+const VIGNETTES = SCENE_SPECS.map((spec, idx) => ({
+  num: spec.num,
+  time: spec.time,
+  lyrics: spec.lyrics,
+  render: VIGNETTE_RENDERERS[idx]
+}));
 
 /* ---------- PLAYBACK & SYNCHRONIZATION ENGINE ---------- */
 function timeToSeconds(s) {
@@ -2668,12 +2583,17 @@ let audioReady = false;
 let audioError = false;
 let simTime = 0;
 let lastFrameMs = performance.now();
+let seekLockUntilMs = 0;
+let seekTargetSec = 0;
 
 function hasLiveAudioClock() {
-  return audioReady && !audioError && isFinite(audio.duration) && audio.duration > 0 && !audio.paused;
+  return audioReady && !audioError && isFinite(audio.duration) && audio.duration > 0 && !audio.paused && !audio.seeking && performance.now() >= seekLockUntilMs;
 }
 
 function getPlaybackTime() {
+  if (performance.now() < seekLockUntilMs) {
+    return simTime;
+  }
   if (audioReady && !audioError && isFinite(audio.currentTime)) {
     return audio.currentTime;
   }
@@ -2699,6 +2619,8 @@ function setScene(idx) {
 function seekToTime(sec) {
   const clamped = Math.max(0, Math.min(getEffectiveDuration(), Number(sec) || 0));
   simTime = clamped;
+  seekTargetSec = clamped;
+  seekLockUntilMs = performance.now() + 900;
   if (audioReady && !audioError) {
     try {
       audio.currentTime = clamped;
@@ -2717,6 +2639,8 @@ function jumpToScene(idx) {
   const targetSec = Math.max(0, Number(VIGNETTES[target].start) || 0);
   setScene(target);
   simTime = targetSec;
+  seekTargetSec = targetSec;
+  seekLockUntilMs = performance.now() + 900;
   if (audioReady && !audioError) {
     try {
       audio.currentTime = targetSec;
@@ -2727,6 +2651,7 @@ function jumpToScene(idx) {
 
 function syncSceneWithAudio() {
   if (!started || !isPlaying) return;
+  if (performance.now() < seekLockUntilMs) return;
   const cur = getPlaybackTime();
   let matched = 0;
   for (let i = 0; i < VIGNETTES.length; i++) {
@@ -2787,6 +2712,7 @@ function pauseAudioPlay() {
 function startExperience() {
   started = true;
   simTime = 0;
+  seekLockUntilMs = 0;
   document.getElementById("startOverlay").classList.add("hidden");
   audio.volume = 1.0;
   audio.muted = false;
@@ -2860,6 +2786,13 @@ audio.addEventListener("loadedmetadata", () => {
   }
 });
 
+audio.addEventListener("seeked", () => {
+  if (Math.abs((audio.currentTime || 0) - seekTargetSec) < 0.5) {
+    simTime = audio.currentTime;
+    seekLockUntilMs = 0;
+  }
+});
+
 audio.addEventListener("error", () => {
   audioError = true;
   console.warn("Audio failed to load:", audio.currentSrc || AUDIO_SRC, audio.error);
@@ -2921,6 +2854,7 @@ document.getElementById("nextBtn").addEventListener("click", (e) => {
 
 document.getElementById("restartBtn").addEventListener("click", () => {
   simTime = 0;
+  seekLockUntilMs = 0;
   lastFrameMs = performance.now();
   try {
     audio.currentTime = 0;
@@ -2956,7 +2890,7 @@ requestAnimationFrame(loop);
   /* ========== CONFIG ========== */
   const FADE_MS     = 1400;   // how long the fade-to-black takes
   const HOLD_BLACK  = true;   // keep the screen black after the fade
-  const PROGRESS_THRESHOLD = 0.93; // when last-scene progress is this high, trigger
+  const PROGRESS_THRESHOLD = 0.99; // wait until the extinguish fade completes
 
   /* ========== BLACK OVERLAY ========== */
   function getOverlay() {
@@ -2984,7 +2918,6 @@ requestAnimationFrame(loop);
     alreadyTriggered = true;
 
     const overlay = getOverlay();
-    // force reflow so the CSS transition actually runs
     void overlay.offsetWidth;
     overlay.style.opacity = '1';
     overlay.style.pointerEvents = 'auto';
@@ -3042,7 +2975,6 @@ requestAnimationFrame(loop);
       return;
     }
 
-    // We are on the last scene
     if (!watchingLast) {
       watchingLast = true;
       console.log('[universal-blackout] entered last scene – watching progress');
@@ -3051,16 +2983,15 @@ requestAnimationFrame(loop);
     const sc = scenes[currentScene];
     const next = scenes[currentScene + 1];
     const cur = getCurrentTime();
-    const span = next ? Math.max(0.5, next.start - sc.start) : 14;
+    const span = next ? Math.max(0.5, next.start - sc.start) : 24;
     const p = Math.max(0, Math.min(1, (cur - (sc.start || 0)) / span));
 
-    if (p >= PROGRESS_THRESHOLD || audio.ended) {
+    if (audio.ended || (p >= PROGRESS_THRESHOLD && (!audio.readyState || audioError))) {
       console.log('[universal-blackout] last scene finished → black');
       goBlack();
     }
   }
 
-  // Lightweight polling (only runs while the page is open)
   setInterval(pollLastScene, 400);
 
   console.log('[universal-blackout] installed – will black the whole window when the story ends');

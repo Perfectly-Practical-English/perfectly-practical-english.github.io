@@ -15,7 +15,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rend
 .start-overlay p{font-size:14px;color:#e4d9ee;max-width:440px;line-height:1.5}
 .start-btn{background:#935782;border:2px solid #ecc0df;color:white;font-size:17px;font-weight:800;padding:13px 28px;border-radius:8px;cursor:pointer;min-width:220px;transition:transform .12s ease,background .15s ease}
 .start-btn:hover{background:#a66494;transform:translateY(-1px)}
-.caption-box{position:absolute;left:10px;right:10px;bottom:8px;height:calc(3 * 1.42em + 19px);min-height:calc(3 * 1.42em + 19px);background:rgba(31,27,43,0.9);border:2px solid #6e567a;border-radius:10px;padding:10px 12px 9px;font-size:15px;line-height:1.42;color:#f7f0e2;box-shadow:0 8px 20px #0007;pointer-events:none;z-index:5;overflow:hidden}
+.caption-box{width:100%;max-width:720px;height:calc(3 * 1.42em + 19px);min-height:calc(3 * 1.42em + 19px);background:rgba(31,27,43,0.94);border:2px solid #6e567a;border-radius:10px;padding:10px 12px 9px;font-size:15px;line-height:1.42;color:#f7f0e2;box-shadow:0 8px 20px #0007;pointer-events:none;overflow:hidden}
 #captionText{height:calc(3 * 1.42em);min-height:calc(3 * 1.42em);white-space:normal;word-wrap:break-word;overflow-wrap:break-word}
 .scene-num{color:#eabbe0;font-weight:800;margin-right:6px}
 .lyric-highlight{color:#ffe4ab;font-weight:750}
@@ -28,20 +28,20 @@ button:hover{background:#3b314b;border-color:#b796b8}
 button.primary{background:#6a527e;border-color:#cfa9ce}
 button.active-toggle{background:#944e2b;border-color:#e9b06d}
 @media(max-width:540px){.controls{gap:5px}button{font-size:12.5px;padding:9px 4px;min-height:44px}}
-@media(max-width:480px){body{padding:6px 6px 20px}.stage-wrapper{border-radius:8px;border-width:2px}.caption-box{font-size:12.5px;line-height:1.38;padding:8px 10px;height:calc(3 * 1.38em + 16px);min-height:calc(3 * 1.38em + 16px);border-radius:8px;left:6px;right:6px;bottom:6px}#captionText{height:calc(3 * 1.38em);min-height:calc(3 * 1.38em)}}
+@media(max-width:480px){body{padding:6px 6px 20px}.stage-wrapper{border-radius:8px;border-width:2px}.caption-box{font-size:12.5px;line-height:1.38;padding:8px 10px;height:calc(3 * 1.38em + 16px);min-height:calc(3 * 1.38em + 16px);border-radius:8px}#captionText{height:calc(3 * 1.38em);min-height:calc(3 * 1.38em)}}
 </style>
 </head>
 <body>
 <div class="stage-wrapper">
  <canvas id="stage" width="320" height="320"></canvas>
- <div class="caption-box" id="captionBox">
-  <div id="captionText"></div>
- </div>
  <div class="start-overlay" id="startOverlay">
   <h1>AFTER MIDNIGHT</h1>
   <p>A midnight kitchen raid in animated pixel art, synced to the soundtrack.</p>
   <button class="start-btn" id="startBtn">▶ START MUSIC &amp; VIDEO</button>
  </div>
+</div>
+<div class="caption-box" id="captionBox">
+ <div id="captionText"></div>
 </div>
 <div class="timer-box">
  <div class="timer-track" id="timerTrack" title="Click anywhere on bar to seek"><div class="timer-fill" id="timerFill"></div></div>
@@ -169,22 +169,24 @@ function text(s,x,y,size=9,color=C.white,align="left"){
 function clamp01(v){return Math.max(0,Math.min(1,v))}
 function lerp(a,b,t){return a+(b-a)*t}
 
-const CLOCK_POS={cx:92, cy:48, r:17};
+const CLOCK_POS={cx:92, cy:46, r:17};
 const FRIDGE_X=124;
 const FRIDGE_Y=45;
 const FRIDGE_W=72;
-const FRIDGE_H=135;
-// Fridge bottom is FRIDGE_Y + FRIDGE_H = 45 + 135 = 180; feet sit at ~by+21, so gy=159 aligns to bottom of fridge
-const GIRL_FLOOR_Y=159;
+const FRIDGE_H=142;
+const WALL_Y=187;
+const GIRL_FLOOR_Y=166;
 
 function background(t, open){
   px(0,0,320,320,C.night);
-  px(0,0,320,180,C.wall);
-  px(0,178,320,3,C.wallLo);
+  px(0,0,320,WALL_Y,C.wall);
+  px(0,WALL_Y-2,320,3,C.wallLo);
 
-  for(let row=0;row<6;row++){
-    const fy=181+row*24;
-    const fh=24;
+  const floorTop=WALL_Y+1;
+  const rows=6;
+  const fh=Math.ceil((H-floorTop)/rows);
+  for(let row=0;row<rows;row++){
+    const fy=floorTop+row*fh;
     const rowTint=row%2===0?C.floor:"#503e4f";
     px(0,fy,320,fh,rowTint);
     px(0,fy,320,1,C.grout);
@@ -228,7 +230,6 @@ function background(t, open){
   px(265,100,2,7,"#deb2b3");
   px(274,100,2,7,"#deb2b3");
 
-  // Countertop spanning all the way across the kitchen wall
   pxAlpha(0,120,320,10,"rgba(45,32,56,0.38)");
   pxAlpha(0,121,320,8,"rgba(156,126,158,0.24)");
   pxAlpha(0,121,320,2,"rgba(245,225,240,0.18)");
@@ -238,8 +239,8 @@ function background(t, open){
 
   if(open){
     const pulse=0.16+0.015*Math.sin(t*0.06);
-    pxAlpha(108,36,116,148,`rgba(255,244,205,${pulse.toFixed(3)})`);
-    pxAlpha(85,130,150,70,"rgba(255,236,185,0.07)");
+    pxAlpha(108,36,116,155,`rgba(255,244,205,${pulse.toFixed(3)})`);
+    pxAlpha(85,134,150,72,"rgba(255,236,185,0.07)");
   }
 }
 
@@ -291,7 +292,6 @@ function traditionalClock(cx=CLOCK_POS.cx, cy=CLOCK_POS.cy, r=CLOCK_POS.r, t=0, 
 
 function fridge(open=true){
   const fx=FRIDGE_X, fy=FRIDGE_Y, fw=FRIDGE_W, fh=FRIDGE_H;
-  // Fridge shadow removed
   px(fx-1,fy-1,fw+2,fh+2,C.outCool);
   px(fx,fy,fw,fh,C.fridgeShade);
   px(fx+2,fy,fw-4,fh-2,C.fridge);
@@ -303,14 +303,14 @@ function fridge(open=true){
     px(fx,fy,doorW,fh,"#e3efed");
     px(fx,fy,doorW,2,C.fridgeHi);
     px(fx,fy+2,doorW,2,C.fridgeShade);
-    px(fx,fy+40,doorW,3,C.fridgeShade);
-    px(fx,fy+43,doorW,1,C.fridgeHi);
+    px(fx,fy+42,doorW,3,C.fridgeShade);
+    px(fx,fy+45,doorW,1,C.fridgeHi);
     px(fx,fy+fh-4,doorW,2,C.fridgeShade);
     px(fx,fy+fh-2,doorW,2,C.outCool);
     px(fx+9,fy+13,4,19,C.outCool);
     px(fx+10,fy+14,2,17,C.fridgeDeep);
-    px(fx+9,fy+51,4,25,C.outCool);
-    px(fx+10,fy+52,2,23,C.fridgeDeep);
+    px(fx+9,fy+53,4,25,C.outCool);
+    px(fx+10,fy+54,2,23,C.fridgeDeep);
     return;
   }
 
@@ -318,28 +318,28 @@ function fridge(open=true){
   px(fx,fy,fw,2,C.fridgeHi);
   px(fx,fy+2,fw,2,C.fridgeShade);
 
-  px(fx+5,fy+7,fw-10,30,"#d7ebe8");
-  px(fx+2,fy+37,fw-4,3,C.fridgeShade);
-  px(fx+7,fy+21,15,15,C.outWarm); px(fx+8,fy+22,13,13,C.pink); px(fx+8,fy+20,13,3,C.white);
-  px(fx+24,fy+19,15,17,C.outCool); px(fx+25,fy+20,13,15,C.blue); px(fx+25,fy+18,13,3,C.goldHi);
-  px(fx+41,fy+23,21,13,C.outWood); px(fx+42,fy+24,19,11,C.gold); px(fx+44,fy+27,15,5,C.red);
+  px(fx+5,fy+7,fw-10,32,"#d7ebe8");
+  px(fx+2,fy+39,fw-4,3,C.fridgeShade);
+  px(fx+7,fy+22,15,15,C.outWarm); px(fx+8,fy+23,13,13,C.pink); px(fx+8,fy+21,13,3,C.white);
+  px(fx+24,fy+20,15,17,C.outCool); px(fx+25,fy+21,13,15,C.blue); px(fx+25,fy+19,13,3,C.goldHi);
+  px(fx+41,fy+24,21,13,C.outWood); px(fx+42,fy+25,19,11,C.gold); px(fx+44,fy+28,15,5,C.red);
 
-  px(fx+5,fy+66,fw-10,2,"#96aeb2");
-  px(fx+7,fy+45,12,19,C.outCool); px(fx+8,fy+46,10,17,C.white); px(fx+8,fy+51,10,6,C.blue);
-  px(fx+21,fy+54,20,10,C.outWood); px(fx+22,fy+55,18,8,C.brownHi);
-  px(fx+43,fy+52,20,12,C.outWood); px(fx+44,fy+53,18,10,C.gold);
+  px(fx+5,fy+70,fw-10,2,"#96aeb2");
+  px(fx+7,fy+48,12,20,C.outCool); px(fx+8,fy+49,10,18,C.white); px(fx+8,fy+54,10,6,C.blue);
+  px(fx+21,fy+57,20,11,C.outWood); px(fx+22,fy+58,18,9,C.brownHi);
+  px(fx+43,fy+55,20,13,C.outWood); px(fx+44,fy+56,18,11,C.gold);
 
-  px(fx+5,fy+95,fw-10,2,"#96aeb2");
+  px(fx+5,fy+101,fw-10,2,"#96aeb2");
   px(fx,fy+fh-4,fw,2,C.fridgeShade);
   px(fx,fy+fh-2,fw,2,C.outCool);
-  px(fx+7,fy+75,14,18,C.outCool); px(fx+8,fy+76,12,16,C.green);
-  px(fx+23,fy+76,14,17,C.outWood); px(fx+24,fy+77,12,15,C.brownHi);
-  px(fx+39,fy+74,11,19,C.outWood); px(fx+40,fy+75,9,17,C.goldHi);
-  px(fx+52,fy+80,13,13,C.outWarm); px(fx+53,fy+81,11,11,C.pinkHi);
+  px(fx+7,fy+79,14,19,C.outCool); px(fx+8,fy+80,12,17,C.green);
+  px(fx+23,fy+80,14,18,C.outWood); px(fx+24,fy+81,12,16,C.brownHi);
+  px(fx+39,fy+78,11,20,C.outWood); px(fx+40,fy+79,9,18,C.goldHi);
+  px(fx+52,fy+84,13,14,C.outWarm); px(fx+53,fy+85,11,12,C.pinkHi);
 
-  px(fx+7,fy+100,13,28,C.outCool); px(fx+8,fy+102,11,24,C.blue);
-  px(fx+22,fy+102,20,24,C.outCool); px(fx+23,fy+103,18,22,"#b8ded4");
-  px(fx+44,fy+102,20,24,C.outCool); px(fx+45,fy+103,18,22,"#b8ded4");
+  px(fx+7,fy+106,13,29,C.outCool); px(fx+8,fy+108,11,25,C.blue);
+  px(fx+22,fy+108,20,25,C.outCool); px(fx+23,fy+109,18,23,"#b8ded4");
+  px(fx+44,fy+108,20,25,C.outCool); px(fx+45,fy+109,18,23,"#b8ded4");
 
   const dx=fx+fw;
   const doorH=fh-7;
@@ -347,13 +347,13 @@ function fridge(open=true){
   px(dx+1,fy+4,22,doorH-2,"#dceae7");
   px(dx+1,fy+4,3,doorH-2,C.fridgeHi);
   px(dx+20,fy+4,3,doorH-2,C.fridgeShade);
-  px(dx+1,fy+37,22,3,C.fridgeShade);
-  px(dx+4,fy+13,14,20,C.outCool); px(dx+5,fy+14,12,18,C.white); px(dx+5,fy+19,12,6,C.red);
-  px(dx+4,fy+45,14,17,C.outWood); px(dx+5,fy+46,12,15,C.goldHi);
-  px(dx+4,fy+68,14,18,C.outCool); px(dx+5,fy+69,12,16,C.blueHi);
-  px(dx+4,fy+92,14,22,C.outWood); px(dx+5,fy+93,12,20,C.brownHi);
-  px(dx+17,fy+48,3,21,C.outCool);
-  px(dx+18,fy+49,1,19,C.silverHi);
+  px(dx+1,fy+39,22,3,C.fridgeShade);
+  px(dx+4,fy+13,14,21,C.outCool); px(dx+5,fy+14,12,19,C.white); px(dx+5,fy+20,12,6,C.red);
+  px(dx+4,fy+47,14,18,C.outWood); px(dx+5,fy+48,12,16,C.goldHi);
+  px(dx+4,fy+71,14,19,C.outCool); px(dx+5,fy+72,12,17,C.blueHi);
+  px(dx+4,fy+96,14,23,C.outWood); px(dx+5,fy+97,12,21,C.brownHi);
+  px(dx+17,fy+50,3,22,C.outCool);
+  px(dx+18,fy+51,1,20,C.silverHi);
 }
 
 function drawFoodFace(x,y,mood="happy"){
@@ -369,7 +369,6 @@ function drawFoodFace(x,y,mood="happy"){
   }
 }
 
-// Large foreground pizza slice with crust, melted cheese, pepperoni, and herbs (no face)
 function drawPizzaSlice(x,y,s=2.5,face=false,mood="happy",variant="out",t=0){
   ctx.save();
   ctx.translate(Math.round(x),Math.round(y));
@@ -410,7 +409,7 @@ function drawChickenLeg(x,y,s=2.5,face=false,mood="happy",variant="out"){
   if(variant==="in"){
     ctx.restore();
     return;
-    } else {
+  } else {
     pxRound(16,8,10,6,C.out,2);
     pxRound(17,9,8,4,C.white,1);
     pxRound(24,6,5,5,C.out,2); px(25,7,3,3,C.white);
@@ -442,7 +441,8 @@ function drawPretzel(x,y,s=2.5,face=false,mood="happy",variant="out"){
     pxRound(10,12,8,6,C.outWood,2);
     pxRound(11,13,6,4,"#ba6e38",2);
     pxRound(4,24,20,3,C.outWood,1);
-    px(5,25,18,1,C.goldHi);  } else {
+    px(5,25,18,1,C.goldHi);
+  } else {
     pxRound(2,4,24,18,C.outWood,8);
     pxRound(3,5,22,16,"#ba6e38",7);
     pxRound(4,6,20,4,"#e39e62",3);
@@ -464,14 +464,12 @@ function drawChipsBag(x,y,s=2.5,face=false,mood="happy",variant="out"){
   ctx.translate(Math.round(x),Math.round(y));
   ctx.scale(s,s);
   if(variant==="out"){
-    // Single crunchy potato chip (no face)
     pxRound(5,7,18,13,C.outWood,6);
     pxRound(6,8,16,11,"#f5ca64",5);
     pxRound(8,9,12,4,C.goldHi,2);
     pxRound(7,15,14,3,"#d99b43",2);
     px(9,11,2,1,C.white); px(16,12,2,1,C.white);
-} else {
-    // Yellow potato chip bag showing only the potato chip product on the bag (no face)
+  } else {
     pxRound(4,1,20,3,C.outWood,1);
     px(5,2,18,1,C.goldHi);
     pxRound(4,4,20,20,C.outWood,3);
@@ -479,27 +477,24 @@ function drawChipsBag(x,y,s=2.5,face=false,mood="happy",variant="out"){
     px(5,6,3,16,C.goldHi);
     px(20,6,3,16,"#c99332");
     pxRound(7,8,14,11,C.cream,2);
-    // Chip product printed on the bag
     pxRound(9,10,10,7,C.outWood,3);
     pxRound(10,11,8,5,"#f5ca64",2);
     px(11,12,5,2,C.goldHi);
     pxRound(4,24,20,3,C.outWood,1);
     px(5,25,18,1,C.goldHi);
   }
-ctx.restore();
+  ctx.restore();
 }
 
 function drawMarshmallow(x,y,squish=0,s=2.5,face=false,mood="happy",t=0){
   ctx.save();
   ctx.translate(Math.round(x),Math.round(y));
   ctx.scale(s,s);
-  // Bag body
   pxRound(4,6,20,21,C.outCool,3);
   pxRound(5,7,18,19,"#d9ebff",2);
   px(5,7,3,19,"#f4f9ff");
   px(20,7,3,19,"#9cb8d9");
   pxRound(7,12,14,10,C.white,2);
-  // Marshmallows jumping vertically out of the bag and falling back in
   const jumpers=[
     { phase: 0.00, bx: 8,  lift: 11 },
     { phase: 0.33, bx: 12, lift: 13 },
@@ -541,13 +536,11 @@ function drawCookieDough(x,y,s=2.5,face=false,mood="happy",variant="out"){
   ctx.restore();
 }
 
-// Single cookie dough ice cream tub with creamy swirl and cookie dough chunks
 function drawIceCreamTub(x,y,s=2.5,face=false,mood="happy",variant="in"){
   ctx.save();
   ctx.translate(Math.round(x),Math.round(y));
   ctx.scale(s,s);
   if(variant==="out"){
-    // Cookie dough ice cream scoop with dough chunks and chocolate chips
     pxRound(5,5,18,14,C.outWood,6);
     pxRound(6,6,16,12,"#f5e4c3",5);
     pxRound(8,7,9,4,C.cream,2);
@@ -561,8 +554,6 @@ function drawIceCreamTub(x,y,s=2.5,face=false,mood="happy",variant="in"){
     px(5,11,18,3,C.cream);
     pxRound(7,16,14,7,"#f5e4c3",1);
     px(9,17,2,2,C.outWood); px(16,18,2,2,C.outWood); px(13,20,2,2,C.outWood);
-
-    // Cookie dough ice cream mound with dough bites & swirl on top
     pxRound(11,0,6,4,C.outWood,2);
     pxRound(12,1,4,2,C.cream,1);
     pxRound(8,3,12,4,C.outWood,2);
@@ -572,7 +563,6 @@ function drawIceCreamTub(x,y,s=2.5,face=false,mood="happy",variant="in"){
     pxRound(8,7,3,2,C.outWood,1); px(9,8,1,1,"#e8bf89");
     pxRound(16,7,3,2,C.outWood,1); px(17,8,1,1,"#e8bf89");
     px(13,8,2,2,C.outWood);
-
     if(face) drawFoodFace(9, 16, mood);
   }
   ctx.restore();
@@ -597,7 +587,6 @@ function drawGherkinJar(x,y,s=2.5,face=false,mood="happy",t=0,variant="in"){
     pxRound(7,9,6,15,C.green,2); px(8,10,2,11,C.greenHi);
     pxRound(14,9,6,15,C.green,2); px(15,10,2,11,C.greenHi);
     pxRound(8,13,11,6,C.goldHi,1);
-    // Bouncing lid above jar
     pxRound(7+lidTilt, 1-lidHop, 14, 5, C.outCool, 2);
     pxRound(8+lidTilt, 2-lidHop, 12, 3, C.greenHi, 1);
     if(face) drawFoodFace(9, 14, mood);
@@ -622,7 +611,6 @@ function drawPeanutButterJar(x,y,s=2.5,face=false,mood="happy",t=0,variant="in")
     pxRound(6,7,2,18,"#e3a262",1);
     pxRound(6,11,16,8,C.cream,2);
     pxRound(8,13,12,4,C.brown,1);
-    // Bouncing lid above jar
     pxRound(7+lidTilt, 1-lidHop, 14, 5, C.outWood, 2);
     pxRound(8+lidTilt, 2-lidHop, 12, 3, "#eba967", 1);
     if(face) drawFoodFace(9, 13, mood);
@@ -643,7 +631,6 @@ function drawCookies(x,y,s=2.5,face=false,mood="happy",variant="out",t=0){
     px(10,13,1,1,C.outWood); px(16,17,1,1,C.outWood);
     if(face) drawFoodFace(9, 13, mood);
   } else {
-    // Single larger individual cookie only (no clumps or extra mini cookies)
     pxRound(3,3,22,22,C.outWood,10);
     pxRound(4,4,20,20,"#e3a266",9);
     pxRound(6,5,14,4,"#f2b97e",3);
@@ -652,7 +639,7 @@ function drawCookies(x,y,s=2.5,face=false,mood="happy",variant="out",t=0){
     pxRound(12,15,3,3,C.outWood,1);
     pxRound(7,17,2,2,C.outWood,1);
     pxRound(18,16,2,2,C.outWood,1);
-    }
+  }
   ctx.restore();
 }
 
@@ -661,7 +648,6 @@ function drawCerealBox(x,y,s=2.5,face=false,mood="happy",variant="in",t=0){
   ctx.translate(Math.round(x),Math.round(y));
   ctx.scale(s,s);
   if(variant==="out"){
-    // Bouncing cereal pieces cluster when held/outside the box
     const pieces=[
       { phase: 0.00, baseX: 7,  ampX: 2.0, lift: 5, col: C.goldHi,  out: C.outWood },
       { phase: 0.25, baseX: 12, ampX: -1.8, lift: 7, col: C.redHi,   out: C.outWarm },
@@ -686,7 +672,6 @@ function drawCerealBox(x,y,s=2.5,face=false,mood="happy",variant="in",t=0){
     pxRound(7,14,14,9,C.white,2);
     if(face) drawFoodFace(10, 15, mood);
 
-    // Multiple cereal pieces bouncing up above the box and falling back in
     const pieces=[
       { phase: 0.00, baseX: 8,  ampX: 2.2, lift: 10, col: C.goldHi,  out: C.outWood },
       { phase: 0.25, baseX: 12, ampX: -2.0, lift: 12, col: C.redHi,   out: C.outWarm },
@@ -712,17 +697,15 @@ function drawCheezWhiz(x,y,spray=true,s=2.5,face=false,mood="happy"){
   pxRound(7,6,14,21,C.outWood,3);
   pxRound(8,7,12,19,C.goldHi,2);
   px(8,8,2,17,"#fff2c6");
-  // Cheese emblem on the can instead of a face
   pxRound(9,12,10,8,C.red,1);
   pxRound(10,13,8,6,C.gold,1);
   px(11,14,5,3,C.goldHi);
   px(12,15,2,1,C.red);
   pxRound(9,3,10,4,C.outCool,2);
   pxRound(10,4,8,2,C.silverHi,1);
-  // Stem squirter colored yellow like the can, pointing left toward her mouth
   pxRound(11,0,6,4,C.outWood,1);
   px(12,1,4,2,C.goldHi);
-  pxRound(6,1,5,2,C.outWood,1);
+  px(6,1,5,2,C.outWood,1);
   px(7,1,4,1,C.goldHi);
   ctx.restore();
 }
@@ -731,27 +714,20 @@ function drawSodaBottle(x,y,t=0,s=2.55,face=false,mood="happy"){
   ctx.save();
   ctx.translate(Math.round(x),Math.round(y));
   ctx.scale(s,s);
-  // Classic contour Coke bottle silhouette: narrow cap/neck, tapered shoulder, curvy waist & flared base
-  // Cap
   pxRound(11,1,6,3,C.outWood,1);
   px(12,2,4,1,C.redHi);
-  // Narrow tapered neck
   pxRound(11,4,6,4,C.outWood,1);
   px(12,4,4,4,C.brown);
   px(12,4,1,4,C.brownHi);
-  // Gradual tapered upper shoulder (row-by-row contour)
   pxRound(9,8,10,3,C.outWood,1);
   px(10,8,8,3,C.brown);
   px(10,8,2,3,C.brownHi);
-  // Upper hip flare
   pxRound(7,11,14,4,C.outWood,2);
   px(8,11,12,4,C.brown);
   px(9,11,2,4,C.brownHi);
-  // Classic pinched Coke waist with red label band
   pxRound(8,15,12,5,C.outWood,1);
   px(9,15,10,5,C.red);
   px(10,17,8,2,C.white);
-  // Lower contoured base flare & fluted foot
   pxRound(7,20,14,6,C.outWood,2);
   px(8,20,12,5,C.brown);
   px(9,20,2,5,C.brownHi);
@@ -794,7 +770,6 @@ function usesSpoon(foodId){
   return ["icecream","pb","dough"].includes(foodId);
 }
 
-// No container in right hand when eating pizza slice or chicken leg
 function hasContainerForRightHand(foodId){
   return ["pretzels","chips","dough","icecream","gherkins","pb","cookies","cereal"].includes(foodId);
 }
@@ -928,7 +903,6 @@ function girl(x=96, y=GIRL_FLOOR_Y, pose="frantic", t=0, heldFood=null){
   const armFlap=Math.round(Math.sin(t*0.32)*1.5);
 
   if(pose==="grab"){
-    // Longer reaching arm toward fridge/food, extended by two extra pajama stripes
     pxRound(bx+13,by-21,24,6,C.outCool,2);
     px(bx+14,by-20,4,4,C.pjBlue);
     px(bx+18,by-20,4,4,C.pjWhite);
@@ -939,7 +913,6 @@ function girl(x=96, y=GIRL_FLOOR_Y, pose="frantic", t=0, heldFood=null){
     pxRound(bx+36,by-22,7,7,C.outWarm,2);
     pxRound(bx+37,by-21,5,5,C.skin,2);
 
-    // Longer relaxed arm on the left extended by two extra pajama stripes
     pxRound(bx-19,by-22+armFlap,6,16,C.outCool,2);
     px(bx-18,by-21+armFlap,4,3,C.pjBlue);
     px(bx-18,by-18+armFlap,4,3,C.pjWhite);
@@ -960,7 +933,6 @@ function girl(x=96, y=GIRL_FLOOR_Y, pose="frantic", t=0, heldFood=null){
     const mouthY=by-29;
 
     if(heldFood==="soda"){
-      // Soda bottle rotated toward her mouth
       const bX = bx + 13 + swing;
       const bY = by - 25 + lift;
       const bAng = -1.28;
@@ -982,14 +954,12 @@ function girl(x=96, y=GIRL_FLOOR_Y, pose="frantic", t=0, heldFood=null){
         px(sx, sy, 1, 1, C.white);
       }
 
-      // Hand slightly lower on the brown bottle
       const gripLocalX = 0.0 * 1.52, gripLocalY = 10.5 * 1.52;
       const gripX = Math.round(bX + gripLocalX * cosA - gripLocalY * sinA);
       const gripY = Math.round(bY + gripLocalX * sinA + gripLocalY * cosA) + 2;
       pxRound(gripX-3, gripY-3, 7, 7, C.outWarm, 2);
       pxRound(gripX-2, gripY-2, 5, 5, C.skin, 2);
     } else if(heldFood==="cheez"){
-      // Cheez Whiz can held up near her mouth (no spray)
       const cX = bx + 15 + swing;
       const cY = by - 22 + lift;
       const cAng = -0.32;
@@ -999,23 +969,18 @@ function girl(x=96, y=GIRL_FLOOR_Y, pose="frantic", t=0, heldFood=null){
       drawCheezWhiz(-14, -14, false, 1.52, false, "happy");
       ctx.restore();
 
-const cosC = Math.cos(cAng), sinC = Math.sin(cAng);
-      // Hand placed realistically on the right side of the Cheez Whiz can (+10px right)
+      const cosC = Math.cos(cAng), sinC = Math.sin(cAng);
       const gripLocalX = 6.2 * 1.52, gripLocalY = 3.2 * 1.52;
       const gripX = Math.round(cX + gripLocalX * cosC - gripLocalY * sinC) + 10;
       const gripY = Math.round(cY + gripLocalX * sinC + gripLocalY * cosC);
-      // Main palm/knuckles gripping the right side of the can
       pxRound(gripX-3, gripY-3, 7, 8, C.outWarm, 2);
       pxRound(gripX-2, gripY-2, 5, 6, C.skin, 2);
-      // Curved fingers wrapping onto the right edge of the can
       px(gripX-3, gripY-2, 2, 1, C.outWarm);
       px(gripX-3, gripY+0, 2, 1, C.outWarm);
       px(gripX-3, gripY+2, 2, 1, C.outWarm);
-      // Thumb resting naturally higher on the inner-right rim
       pxRound(gripX-4, gripY-5, 3, 4, C.outWarm, 1);
       px(gripX-3, gripY-4, 2, 2, C.skinHi);
     } else if(heldFood==="pizza"){
-      // Pizza slice pointing left toward mouth; hand positioned closely right on the pizza crust
       const pCenterX = lx + 12;
       const pCenterY = ly + 10;
       ctx.save();
@@ -1031,13 +996,11 @@ const cosC = Math.cos(cAng), sinC = Math.sin(cAng);
       const fx = lx - 6;
       const fy = ly + 6;
       drawSpoon(fx, fy, t*0.18);
-      // Left hand gripping the spoon handle right at its end
       const brX = Math.round(fx + 17);
       const brY = Math.round(fy + 5);
       pxRound(brX, brY, 7, 7, C.outWarm, 2);
       pxRound(brX+1, brY+1, 5, 5, C.skin, 2);
-} else if(heldFood==="chicken"){
-      // Hand positioned on the horizontal white chicken bone so the bone is partially covered from the bottom
+    } else if(heldFood==="chicken"){
       const fx = lx - 4;
       const fy = ly;
       const sScale = 1.32;
@@ -1051,7 +1014,6 @@ const cosC = Math.cos(cAng), sinC = Math.sin(cAng);
       const fy = ly;
       const sScale = 1.32;
       drawFoodById(heldFood, fx, fy, t, sScale, false, "happy", "out");
-      // Place left hand right on the lower-right rim/edge of each specific food sprite
       let brX = Math.round(fx + 19 * sScale);
       let brY = Math.round(fy + 15 * sScale);
       if(heldFood==="cookies"){
@@ -1082,13 +1044,11 @@ const cosC = Math.cos(cAng), sinC = Math.sin(cAng);
       const cBoxX = bx - 36;
       const cBoxY = by - 31 + bobHand;
       drawFoodById(heldFood, cBoxX, cBoxY, t, 1.32, false, "happy", "in");
-      // She is left-handed, so her right hand holds the opposite (left) side of the package
       const contHandX = Math.round(cBoxX + 3 * 1.32 - 3);
       const contHandY = Math.round(cBoxY + 13 * 1.32);
       pxRound(contHandX, contHandY, 7, 7, C.outWarm, 2);
       pxRound(contHandX+1, contHandY+1, 5, 5, C.skin, 2);
     } else {
-      // Right arm extended by two extra pajama stripes (blue + white = +6px)
       pxRound(bx-18, rArmY, 6, 16, C.outCool, 2);
       px(bx-17, rArmY+1, 4, 3, C.pjBlue);
       px(bx-17, rArmY+4, 4, 3, C.pjWhite);
@@ -1098,7 +1058,6 @@ const cosC = Math.cos(cAng), sinC = Math.sin(cAng);
       pxRound(bx-17, rArmY+15, 5, 5, C.skin, 2);
     }
   } else {
-    // Longer arms in Scene 1 startled pose matching the extended pajama stripe length
     pxRound(bx-19,by-22+armFlap,6,16,C.outCool,2);
     px(bx-18,by-21+armFlap,4,3,C.pjBlue);
     px(bx-18,by-18+armFlap,4,3,C.pjWhite);
@@ -1119,14 +1078,13 @@ const cosC = Math.cos(cAng), sinC = Math.sin(cAng);
   }
 }
 
-// Ordered list of foods in exact appearance & left-to-right stacking sequence
 const STACKED_FOOD_DEFS=[
   { id: "pizza",       face: false, mood: "smirk",     variant: "out" },
   { id: "chicken",     face: false, mood: "happy",     variant: "out" },
   { id: "pretzels",    face: false, mood: "happy",     variant: "in"  },
   { id: "chips",       face: false, mood: "surprised", variant: "in"  },
   { id: "marshmallow", face: true,  mood: "happy",     variant: "in"  },
-  { id: "icecream",    face: false, mood: "smirk",     variant: "in"  }, // Single cookie dough ice cream
+  { id: "icecream",    face: false, mood: "smirk",     variant: "in"  },
   { id: "gherkins",    face: true,  mood: "smirk",     variant: "in"  },
   { id: "pb",          face: true,  mood: "happy",     variant: "in"  },
   { id: "cookies",     face: false, mood: "happy",     variant: "out" },
@@ -1135,11 +1093,9 @@ const STACKED_FOOD_DEFS=[
   { id: "soda",        face: true,  mood: "surprised", variant: "in"  }
 ];
 
-// Medley of the best foods she had eaten in the closing scene
 const BEST_MEDLEY_IDS=["pizza","chicken","icecream","cookies","soda","cheez"];
 
-function getLeftToRightSlot(stackIndex, totalGroupCount, scale=1.42){
-  // Line up from the left side, spacing/layout calculated for the full group count
+function getLeftToRightSlot(stackIndex, totalGroupCount, scale=1.46){
   const cols=6;
   const col=stackIndex % cols;
   const row=Math.floor(stackIndex / cols);
@@ -1151,10 +1107,10 @@ function getLeftToRightSlot(stackIndex, totalGroupCount, scale=1.42){
   const totalSpan=Math.max(0, maxRight - leftMargin - fw);
   const stepX = groupCols > 1 ? Math.min(fw + 8, Math.floor(totalSpan / (groupCols - 1))) : 0;
   const x = leftMargin + col * stepX;
-  const y = 186 + row * (fh + 10);
+  const y = 192 + row * (fh + 6);
   return {
     x: Math.max(2, Math.min(W - fw - 2, x)),
-    y: Math.max(184, Math.min(H - fh - 2, y)),
+    y: Math.max(190, Math.min(H - fh - 2, y)),
     w: fw,
     h: fh,
     scale
@@ -1162,7 +1118,6 @@ function getLeftToRightSlot(stackIndex, totalGroupCount, scale=1.42){
 }
 
 function getRandomLittleHop(stackIdx, t){
-  // Subtle pseudo-random little hops so each large food jumps gently
   const seed = stackIdx * 13.37 + 2.71;
   const phase = (t * (0.042 + (stackIdx % 5) * 0.006) + seed) % 1;
   const gate = Math.sin((t * 0.035 + seed * 1.9) * Math.PI * 2);
@@ -1194,7 +1149,6 @@ function getFoodsForSceneDisplay(sceneIdx){
 
 function drawScene(i,t,p,totalProgressRatio=0,secInScene=0,sceneSpan=5.5){
   const isLastScene = (i === VIGNETTES.length - 1);
-  const effectiveSpan = isLastScene ? Math.max(4.5, sceneSpan || 5.5) : Math.max(4.0, sceneSpan || 5.5);
   const closeWindowStart = 0.0;
   const doorCloseMoment = 1.2;
   const closingPhase = isLastScene;
@@ -1217,9 +1171,8 @@ function drawScene(i,t,p,totalProgressRatio=0,secInScene=0,sceneSpan=5.5){
     gx=92 + Math.sin(t*0.14)*3.5;
   }
 
-  // Render large tile foods lined up from the left, calculated for the full group (no shadows underneath)
   const displayIds = getFoodsForSceneDisplay(i);
-  const stackScale = 1.42;
+  const stackScale = 1.46;
   const totalCount = displayIds.length;
   displayIds.forEach((foodId, stackIdx) => {
     const def = STACKED_FOOD_DEFS.find(d => d.id === foodId) || { id: foodId, face: false, mood: "happy", variant: "out" };
@@ -1229,7 +1182,7 @@ function drawScene(i,t,p,totalProgressRatio=0,secInScene=0,sceneSpan=5.5){
     const settleOffsetX = Math.round((1 - slideIn) * 18);
     const hopOffsetY = getRandomLittleHop(stackIdx, t);
     const fx = Math.max(2, Math.min(W - slot.w - 2, slot.x + settleOffsetX));
-    const fy = Math.max(184, Math.min(H - slot.h - 2, slot.y + hopOffsetY));
+    const fy = Math.max(190, Math.min(H - slot.h - 2, slot.y + hopOffsetY));
 
     drawFoodById(def.id, fx, fy, t, slot.scale, Boolean(def.face), def.mood || "happy", def.variant || "out");
   });
@@ -1290,35 +1243,20 @@ function drawScene(i,t,p,totalProgressRatio=0,secInScene=0,sceneSpan=5.5){
 
 const VIGNETTES = [
   { num: 1, time: "0:00:00", foodId: null, lyrics: "After Midnight!", render: (tick, progress, totalProg, secInScene, sceneSpan) => drawScene(0, tick, progress, totalProg, secInScene, sceneSpan) },
-
   { num: 2, time: "0:00:05", foodId: null, lyrics: "After midnight! After a nightmare! Where can I find comfort? Settle this unease inside! Straight to the kitchen!", render: (tick, progress, totalProg, secInScene, sceneSpan) => drawScene(1, tick, progress, totalProg, secInScene, sceneSpan) },
-
   { num: 3, time: "0:00:20", foodId: "pizza", lyrics: "Straight to the fridge! Leftover pizza!", render: (tick, progress, totalProg, secInScene, sceneSpan) => drawScene(2, tick, progress, totalProg, secInScene, sceneSpan) },
-
   { num: 4, time: "0:00:23", foodId: "chicken", lyrics: "Cold fried chicken! Cold! Cold! Cold! Cold! Greasy! Straight from the fridge!", render: (tick, progress, totalProg, secInScene, sceneSpan) => drawScene(3, tick, progress, totalProg, secInScene, sceneSpan) },
-
   { num: 5, time: "0:00:33", foodId: "pretzels", lyrics: "Pretzels!", render: (tick, progress, totalProg, secInScene, sceneSpan) => drawScene(4, tick, progress, totalProg, secInScene, sceneSpan) },
-
   { num: 6, time: "0:00:37", foodId: "chips", lyrics: "And potato chips!", render: (tick, progress, totalProg, secInScene, sceneSpan) => drawScene(5, tick, progress, totalProg, secInScene, sceneSpan) },
-
   { num: 7, time: "0:00:38", foodId: "marshmallow", lyrics: "Marshmallows! Squishy! Spongy! Bouncing 'cross the floor! Straight from the bag and onto the floor!", render: (tick, progress, totalProg, secInScene, sceneSpan) => drawScene(6, tick, progress, totalProg, secInScene, sceneSpan) },
-
   { num: 8, time: "0:00:54", foodId: "icecream", lyrics: "Smooth! Creamy! Cookie dough! Ice cream! Straight from the freezer! Straight from the tub!", render: (tick, progress, totalProg, secInScene, sceneSpan) => drawScene(7, tick, progress, totalProg, secInScene, sceneSpan) },
-
   { num: 9, time: "0:01:01", foodId: "gherkins", lyrics: "Sweet gherkins! Crunchy!", render: (tick, progress, totalProg, secInScene, sceneSpan) => drawScene(8, tick, progress, totalProg, secInScene, sceneSpan) },
-
   { num: 10, time: "0:01:03", foodId: "pb", lyrics: "Peanut butter! Crunchy peanut butter! Eat with a spoon! Open the jar! Straight from the jar!", render: (tick, progress, totalProg, secInScene, sceneSpan) => drawScene(9, tick, progress, totalProg, secInScene, sceneSpan) },
-
   { num: 11, time: "0:01:13", foodId: "cookies", lyrics: "Chocolate chip cookies!", render: (tick, progress, totalProg, secInScene, sceneSpan) => drawScene(10, tick, progress, totalProg, secInScene, sceneSpan) },
-
   { num: 12, time: "0:01:15", foodId: "cereal", lyrics: "And breakfast cereal! Dry breakfast cereal! By the fistful! Open the box! Straight from the box!", render: (tick, progress, totalProg, secInScene, sceneSpan) => drawScene(11, tick, progress, totalProg, secInScene, sceneSpan) },
-
   { num: 13, time: "0:01:26", foodId: "cheez", lyrics: "Cheez Whiz! Into my mouth! Straight from the can! Straight from the can! Into my mouth! Into my mouth! You can't stop me!", render: (tick, progress, totalProg, secInScene, sceneSpan) => drawScene(12, tick, progress, totalProg, secInScene, sceneSpan) },
-
   { num: 14, time: "0:01:40", foodId: "soda", lyrics: "Wash it all down! Wash it all down! Wash it all down! Two-liter bottle! Fizzy! Fizzy! Fizzy! Cold! Cold! Cold! Burp! Burp! Straight from the bottle!", render: (tick, progress, totalProg, secInScene, sceneSpan) => drawScene(13, tick, progress, totalProg, secInScene, sceneSpan) },
-
   { num: 15, time: "0:02:00", foodId: null, mergeAll: true, lyrics: "Straight from the fridge! Straight from the fridge! Straight from the fridge!", render: (tick, progress, totalProg, secInScene, sceneSpan) => drawScene(14, tick, progress, totalProg, secInScene, sceneSpan) },
-
   { num: 16, time: "0:02:26", foodId: null, lyrics: "", render: (tick, progress, totalProg, secInScene, sceneSpan) => drawScene(15, tick, progress, totalProg, secInScene, sceneSpan) }
 ];
 
@@ -1340,7 +1278,8 @@ function triggerAutoNextAfter15(){
 }
 function syncSceneWithAudio(){
   clearManualNavIfCaughtUp();
-  if(manualNav||!started||audio.paused)return;
+  if(manualNav||!started)return;
+  if(audioLoaded&&!audioError&&audio.paused)return;
   const cur=getPlaybackTime();
   let matched=0;
   for(let i=0;i<VIGNETTES.length;i++)if(cur>=VIGNETTES[i].start)matched=i;
@@ -1352,10 +1291,49 @@ function syncSceneWithAudio(){
   if(matched!==currentScene)setScene(matched);
 }
 function updateHud(){const cur=getPlaybackTime(),d=getEffectiveDuration();document.getElementById("timerFill").style.width=`${d>0?Math.min(100,cur/d*100):0}%`}
-function syncPlayPauseButton(){const b=document.getElementById("playPauseBtn");if(!started)b.textContent="▶ Start";else if(audio.ended&&finaleElapsed>=5.5)b.textContent="↺ Replay";else if(audio.paused)b.textContent="▶ Resume";else b.textContent="❚❚ Pause"}
+function syncPlayPauseButton(){const b=document.getElementById("playPauseBtn");if(!started)b.textContent="▶ Start";else if(audio.ended&&finaleElapsed>=5.5)b.textContent="↺ Replay";else if(audio.paused&&audioLoaded&&!audioError)b.textContent="▶ Resume";else b.textContent="❚❚ Pause"}
 function startExperience(){autoClickedAfter15=false;started=true;fallbackTime=0;finaleElapsed=0;lastFrameMs=performance.now();document.getElementById("startOverlay").classList.add("hidden");audio.volume=1;audio.muted=false;setScene(0);try{audio.currentTime=0}catch(e){}audio.play().catch(()=>{});syncPlayPauseButton()}
 function togglePlayPause(){if(!started){startExperience();return}if(audio.ended&&currentScene===VIGNETTES.length-1&&finaleElapsed>=5.5){fallbackTime=0;finaleElapsed=0;audio.currentTime=0;setScene(0);audio.play().catch(()=>{});return}if(audio.paused){lastFrameMs=performance.now();audio.play().catch(()=>{})}else audio.pause();syncPlayPauseButton()}
-function loop(now=performance.now()){const dt=Math.min(.25,Math.max(0,(now-lastFrameMs)/1000));lastFrameMs=now;const onLastScene=started&&(currentScene===VIGNETTES.length-1);const inFinaleAfterAudioEnd=started&&audio.ended&&(onLastScene||finaleElapsed>0);if(started&&(!audio.paused||inFinaleAfterAudioEnd||onLastScene)){tick++;if(onLastScene||audio.ended){if(audio.ended&&currentScene!==VIGNETTES.length-1&&finaleElapsed===0){setScene(VIGNETTES.length-1)}finaleElapsed=Math.min(5.5,finaleElapsed+dt)}if(manualNav||audio.ended)fallbackTime+=dt;else if(!(audioLoaded&&!audioError&&isFinite(audio.duration)&&audio.duration>0))fallbackTime+=dt}else if(!started)tick++;clearManualNavIfCaughtUp();syncSceneWithAudio();const cur=getPlaybackTime(),d=getEffectiveDuration(),totalProg=d>0?Math.max(0,Math.min(1,cur/d)):0,sc=VIGNETTES[currentScene],next=VIGNETTES[currentScene+1],span=next?Math.max(.5,next.start-sc.start):5.5,secInScene=(currentScene===VIGNETTES.length-1)?Math.max(finaleElapsed,Math.max(0,cur-sc.start)):Math.max(0,cur-sc.start),p=Math.max(0,Math.min(1,secInScene/span));updateHud();ctx.clearRect(0,0,W,H);sc.render(tick,p,totalProg,secInScene,span);syncPlayPauseButton();requestAnimationFrame(loop)}
+function loop(now=performance.now()){
+  requestAnimationFrame(loop);
+  try {
+    const dt=Math.min(.25,Math.max(0,(now-lastFrameMs)/1000));
+    lastFrameMs=now;
+    const onLastScene=started&&(currentScene===VIGNETTES.length-1);
+    const inFinaleAfterAudioEnd=started&&audio.ended&&(onLastScene||finaleElapsed>0);
+    if(started&&(!audio.paused||inFinaleAfterAudioEnd||onLastScene||audioError||!audioLoaded)){
+      tick++;
+      if(onLastScene||audio.ended){
+        if(audio.ended&&currentScene!==VIGNETTES.length-1&&finaleElapsed===0){setScene(VIGNETTES.length-1)}
+        finaleElapsed=Math.min(5.5,finaleElapsed+dt);
+      }
+      if(manualNav||audio.ended||audioError||!audioLoaded)fallbackTime+=dt;
+      else if(!(isFinite(audio.duration)&&audio.duration>0))fallbackTime+=dt;
+    }else if(!started){
+      tick++;
+    }
+    clearManualNavIfCaughtUp();
+    syncSceneWithAudio();
+    const cur=getPlaybackTime(),d=getEffectiveDuration(),totalProg=d>0?Math.max(0,Math.min(1,cur/d)):0;
+    const sc=VIGNETTES[currentScene],next=VIGNETTES[currentScene+1];
+    const span=next?Math.max(.5,next.start-sc.start):5.5;
+    const secInScene=(currentScene===VIGNETTES.length-1)?Math.max(finaleElapsed,Math.max(0,cur-sc.start)):Math.max(0,cur-sc.start);
+    const p=Math.max(0,Math.min(1,secInScene/span));
+    updateHud();
+    ctx.clearRect(0,0,W,H);
+    sc.render(tick,p,totalProg,secInScene,span);
+    syncPlayPauseButton();
+  } catch (err) {
+    ctx.save();
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.fillStyle="#1b1024";
+    ctx.fillRect(0,0,W,H);
+    ctx.fillStyle="#ffcf70";
+    ctx.font="10px monospace";
+    ctx.fillText("ERR: "+(err.message||err),8,24);
+    ctx.restore();
+  }
+}
 audio.addEventListener("canplay",()=>{audioLoaded=true;audioError=false});
 audio.addEventListener("error",()=>{audioError=true;document.getElementById("captionText").innerHTML=`<span class="scene-num">AUDIO ERROR:</span> Could not load <strong>${AUDIO_SRC}</strong>. Place the MP3 beside this HTML file.`});
 audio.addEventListener("play",syncPlayPauseButton);audio.addEventListener("pause",syncPlayPauseButton);audio.addEventListener("ended",()=>{
@@ -1378,12 +1356,10 @@ setScene(0);requestAnimationFrame(loop);
 
 <script>
 (function () {
-  /* ========== CONFIG ========== */
-  const FADE_MS     = 1400;   // how long the fade-to-black takes
-  const HOLD_BLACK  = true;   // keep the screen black after the fade
-  const PROGRESS_THRESHOLD = 0.93; // when last-scene progress is this high, trigger
+  const FADE_MS     = 1400;
+  const HOLD_BLACK  = true;
+  const PROGRESS_THRESHOLD = 0.93;
 
-  /* ========== BLACK OVERLAY ========== */
   function getOverlay() {
     let el = document.getElementById('fullBlackOut');
     if (el) return el;
@@ -1409,7 +1385,6 @@ setScene(0);requestAnimationFrame(loop);
     alreadyTriggered = true;
 
     const overlay = getOverlay();
-    // force reflow so the CSS transition actually runs
     void overlay.offsetWidth;
     overlay.style.opacity = '1';
     overlay.style.pointerEvents = 'auto';
@@ -1422,20 +1397,13 @@ setScene(0);requestAnimationFrame(loop);
     }
   }
 
-  /* ========== FIND AUDIO ========== */
   const audio = document.getElementById('bgm');
-  if (!audio) {
-    console.warn('[universal-blackout] #bgm audio element not found');
-    return;
-  }
+  if (!audio) return;
 
-  /* ========== PRIMARY TRIGGER: audio ended ========== */
   audio.addEventListener('ended', () => {
-    console.log('[universal-blackout] audio ended → black');
     goBlack();
   }, { once: true });
 
-  /* ========== FALLBACK: last-scene progress ========== */
   function findSceneArray() {
     if (typeof activeScenes !== 'undefined' && Array.isArray(activeScenes)) return activeScenes;
     if (typeof VIGNETTES    !== 'undefined' && Array.isArray(VIGNETTES))    return VIGNETTES;
@@ -1467,10 +1435,8 @@ setScene(0);requestAnimationFrame(loop);
       return;
     }
 
-    // We are on the last scene
     if (!watchingLast) {
       watchingLast = true;
-      console.log('[universal-blackout] entered last scene – watching progress');
     }
 
     const sc = scenes[currentScene];
@@ -1480,15 +1446,11 @@ setScene(0);requestAnimationFrame(loop);
     const p = Math.max(0, Math.min(1, (cur - (sc.start || 0)) / span));
 
     if (p >= PROGRESS_THRESHOLD || audio.ended) {
-      console.log('[universal-blackout] last scene finished → black');
       goBlack();
     }
   }
 
-  // Lightweight polling (only runs while the page is open)
   setInterval(pollLastScene, 400);
-
-  console.log('[universal-blackout] installed – will black the whole window when the story ends');
 })();
 </script>
 </body></html>

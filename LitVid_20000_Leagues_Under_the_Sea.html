@@ -83,13 +83,11 @@
     background: #de7a43;
   }
   .caption-box {
-    position: absolute;
-    left: 10px;
-    right: 10px;
-    bottom: 8px;
+    width: 100%;
+    max-width: 720px;
     height: calc(3 * 1.42em + 19px);
     min-height: calc(3 * 1.42em + 19px);
-    background: rgba(23, 33, 40, 0.88);
+    background: rgba(23, 33, 40, 0.92);
     border: 2px solid #597682;
     border-radius: 10px;
     padding: 10px 12px 9px 12px;
@@ -98,7 +96,6 @@
     color: #f7f0e2;
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
     pointer-events: none;
-    z-index: 5;
     overflow: hidden;
   }
   #captionText {
@@ -198,9 +195,6 @@
       height: calc(3 * 1.38em + 16px);
       min-height: calc(3 * 1.38em + 16px);
       border-radius: 8px;
-      left: 6px;
-      right: 6px;
-      bottom: 6px;
     }
     #captionText {
       height: calc(3 * 1.38em);
@@ -214,15 +208,15 @@
 <div class="stage-wrapper">
   <canvas id="stage" width="320" height="320"></canvas>
 
-  <div class="caption-box" id="captionBox">
-    <div id="captionText"></div>
-  </div>
-
   <div class="start-overlay" id="startOverlay">
     <h1>20,000 LEAGUES UNDER THE SEA</h1>
     <p>Pixel storybook with custom animated vignettes synced to your soundtrack.</p>
     <button class="start-btn" id="startBtn">START MUSIC &amp; VIDEO</button>
   </div>
+</div>
+
+<div class="caption-box" id="captionBox">
+  <div id="captionText"></div>
 </div>
 
 <div class="timer-box">
@@ -392,7 +386,6 @@ function drawBubble(x, y, r, glassColor = PAL.seaSurface) {
 }
 
 function drawSeaWaves(topY, t, stormy = false) {
-  // War of the Worlds battleship whitecaps: one continuous sine polyline (lineTo), not dashed segments
   px(0, topY, W, H - topY, PAL.seaSurface);
   px(0, topY + 22, W, H - topY - 22, PAL.seaMid);
   px(0, topY + 56, W, H - topY - 56, PAL.seaDeep);
@@ -401,7 +394,6 @@ function drawSeaWaves(topY, t, stormy = false) {
   const tt = t * 0.09;
   const amp = stormy ? 3.2 + bassEnergy * 1.5 : 2.4 + bassEnergy * 0.8;
 
-  // Primary foam edge — continuous sine path (exact WotW approach)
   ctx.strokeStyle = PAL.seaFoam;
   ctx.lineWidth = 2.4;
   ctx.beginPath();
@@ -413,7 +405,6 @@ function drawSeaWaves(topY, t, stormy = false) {
   }
   ctx.stroke();
 
-  // Secondary foam line a bit lower (same continuous sine technique)
   ctx.strokeStyle = "rgba(191, 224, 232, 0.75)";
   ctx.lineWidth = 1.8;
   ctx.beginPath();
@@ -425,7 +416,6 @@ function drawSeaWaves(topY, t, stormy = false) {
   }
   ctx.stroke();
 
-  // Foreground shorter sine wave (higher frequency, lower amplitude)
   ctx.strokeStyle = PAL.seaFoam;
   ctx.lineWidth = 1.6;
   ctx.beginPath();
@@ -549,7 +539,6 @@ function drawDetailedNautilus(cx, cy, scale = 1, tilt = 0, opts = {}, t = 0) {
     px(rx + 2, 16, 2, 2, cGold);
   }
 
-  // Coning tower centered on hull with symmetrical windows & compact forward-facing L-shaped periscope
   px(-16, -35, 32, 12, cBrass);
   px(-13, -33, 26, 9, cHullDark);
   px(-9, -31, 6, 4, darkHull ? PAL.steelDark : PAL.glowCyan);
@@ -625,7 +614,6 @@ function drawArticulatedSquid(cx, cy, t = 0, opts = {}) {
   const surge = Math.sin(t * 0.18) * (3 + bassEnergy * 4);
   ctx.translate(surge, Math.cos(t * 0.14) * 2.5);
 
-// Slightly rounded mantle triangle and square body
   ctx.fillStyle = PAL.squidMid;
   ctx.beginPath();
   ctx.moveTo(18, -30);
@@ -790,9 +778,8 @@ function drawVignetteBadge(lineIndex, label, progress) {}
 
 function drawDeepOceanBase(t, depthMode = "mid", scrollSpeed = 1.0, phaseOffset = 0) {
   const totalScroll = t * scrollSpeed + phaseOffset;
-  // Lighter upper band ~1/3 of the frame, shifted ~15px higher
-  const lightH = Math.max(60, Math.round(H / 3) - 15);
-  const bandY = depthMode === "shallow" ? 268 : (depthMode === "deep" ? 256 : 262);
+  const lightH = Math.max(56, Math.round(H / 3) - 20);
+  const bandY = depthMode === "shallow" ? 282 : (depthMode === "deep" ? 274 : 278);
 
   if (depthMode === "shallow") {
     px(0, 0, W, Math.round(lightH * 0.45), PAL.seaSurface);
@@ -825,18 +812,18 @@ function drawDeepOceanBase(t, depthMode = "mid", scrollSpeed = 1.0, phaseOffset 
   const floorSpan = 96;
   const floorOffset = ((totalScroll % floorSpan) + floorSpan) % floorSpan;
   for (let fx = -floorSpan - floorOffset; fx < W + floorSpan; fx += floorSpan) {
-    px(fx, bandY - 5, 56, 5, depthMode === "shallow" ? PAL.seaMid : PAL.steelDark);
-    px(fx + 10, bandY - 8, 34, 3, depthMode === "shallow" ? PAL.steelMid : PAL.charcoal);
-    px(fx + 20, bandY - 10, 14, 2, depthMode === "shallow" ? PAL.steelLight : PAL.steelDark);
-    px(fx + 6, bandY + 5, 7, 3, PAL.charcoal);
-    px(fx + 26, bandY + 9, 11, 3, PAL.steelDark);
-    px(fx + 54, bandY + 6, 8, 3, PAL.charcoal);
-    px(fx + 72, bandY + 11, 14, 2, PAL.steelDark);
+    px(fx, bandY - 4, 56, 4, depthMode === "shallow" ? PAL.seaMid : PAL.steelDark);
+    px(fx + 10, bandY - 7, 34, 3, depthMode === "shallow" ? PAL.steelMid : PAL.charcoal);
+    px(fx + 20, bandY - 9, 14, 2, depthMode === "shallow" ? PAL.steelLight : PAL.steelDark);
+    px(fx + 6, bandY + 4, 7, 3, PAL.charcoal);
+    px(fx + 26, bandY + 8, 11, 3, PAL.steelDark);
+    px(fx + 54, bandY + 5, 8, 3, PAL.charcoal);
+    px(fx + 72, bandY + 10, 14, 2, PAL.steelDark);
   }
 
   for (let i = 0; i < 20; i++) {
     const mx = W - ((i * 29 + totalScroll * 1.25) % (W + 20));
-    const my = 56 + ((i * 37) % (bandY - 66));
+    const my = 50 + ((i * 37) % (bandY - 62));
     px(mx, my, i % 3 === 0 ? 3 : 2, 2, i % 4 === 0 ? PAL.seaFoam : PAL.steelLight);
   }
 }
@@ -867,27 +854,27 @@ function drawNautilusWake(hubX, hubY, t, intensity = 1.0, reverse = false, angle
 
 function drawNautilusMultiDeckInterior(t, includeEscort = false, escortProg = 1.0, opts = {}) {
   const { shiftUp = false, addTopRightMachinery = false, biggerPortholes = false, nemoClimbY = null, nemoAxe = false } = opts;
-  const yOff = shiftUp ? -18 : 0;
+  const yOff = shiftUp ? -14 : 0;
   const portholeR = biggerPortholes ? 16 : 13;
   const innerGlassR = Math.max(4, portholeR - 5);
 
   px(0, 0, W, H, PAL.charcoal);
-  px(8, 12 + yOff, W - 16, H - 20, PAL.steelDark);
+  px(8, 12 + yOff, W - 16, H - 16, PAL.steelDark);
 
   for (let rx = 20; rx < W - 20; rx += 56) {
-    px(rx, 12 + yOff, 6, H - 20, PAL.brassDark);
-    px(rx + 2, 12 + yOff, 2, H - 20, PAL.brassMid);
+    px(rx, 12 + yOff, 6, H - 16, PAL.brassDark);
+    px(rx + 2, 12 + yOff, 2, H - 16, PAL.brassMid);
   }
 
   px(12, 108 + yOff, W - 24, 5, PAL.brassLight);
   px(12, 113 + yOff, W - 24, 2, PAL.brassDark);
   px(12, 186 + yOff, W - 24, 5, PAL.brassLight);
   px(12, 191 + yOff, W - 24, 2, PAL.brassDark);
-  px(12, 264 + yOff, W - 24, 6, PAL.brassLight);
+  px(12, 268 + yOff, W - 24, 6, PAL.brassLight);
 
-  px(252, 12 + yOff, 2, 260, PAL.brassDark);
-  px(265, 12 + yOff, 2, 260, PAL.brassDark);
-  for (let ly = 262 + yOff; ly >= 20 + yOff; ly -= 12) {
+  px(252, 12 + yOff, 2, 264, PAL.brassDark);
+  px(265, 12 + yOff, 2, 264, PAL.brassDark);
+  for (let ly = 266 + yOff; ly >= 20 + yOff; ly -= 12) {
     px(252, ly, 15, 2, PAL.brassMid);
   }
 
@@ -930,11 +917,11 @@ function drawNautilusMultiDeckInterior(t, includeEscort = false, escortProg = 1.
   px(42, 162 + yOff, 8, 4, PAL.glowCyan);
   px(68, 166 + yOff, 30, 20, PAL.brassDark);
   px(74, 161 + yOff, 10, 5, PAL.copper);
-  px(122, 222 + yOff, 52, 42, PAL.steelMid);
-  px(128, 234 + yOff, 28, 18, PAL.charcoal);
-  px(132, 238 + yOff, 20, 10, bassEnergy > 0.45 ? PAL.glowGold : PAL.lava);
-  px(38, 239 + yOff, 30, 25, PAL.brassDark);
-  px(42, 233 + yOff, 8, 6, PAL.glowCyan);
+  px(122, 226 + yOff, 52, 42, PAL.steelMid);
+  px(128, 238 + yOff, 28, 18, PAL.charcoal);
+  px(132, 242 + yOff, 20, 10, bassEnergy > 0.45 ? PAL.glowGold : PAL.lava);
+  px(38, 243 + yOff, 30, 25, PAL.brassDark);
+  px(42, 237 + yOff, 8, 6, PAL.glowCyan);
 
   drawCrewMember(48, 104 + yOff, "crew", "command", t, 1);
   drawCrewMember(86, 102 + yOff, "crew", "stand", t + 6, -1);
@@ -944,22 +931,22 @@ function drawNautilusMultiDeckInterior(t, includeEscort = false, escortProg = 1.
   }
   drawCrewMember(50, 182 + yOff, "crew", "command", t + 4, 1);
   drawCrewMember(92, 186 + yOff, "crew", "stand", t + 10, 1);
-  drawCrewMember(148, 260 + yOff, "crew", "command", t + 8, -1);
-  drawCrewMember(58, 262 + yOff, "crew", "stand", t + 14, 1);
+  drawCrewMember(148, 264 + yOff, "crew", "command", t + 8, -1);
+  drawCrewMember(58, 266 + yOff, "crew", "stand", t + 14, 1);
 
   if (nemoClimbY !== null) {
     if (nemoClimbY + yOff > -28) {
       drawCrewMember(259, nemoClimbY + yOff, "nemo", "climb", t * 1.15, -1, nemoAxe);
     }
   } else {
-    drawCrewMember(284, 262 + yOff, "nemo", "command", t * 1.1, -1);
+    drawCrewMember(284, 266 + yOff, "nemo", "command", t * 1.1, -1);
   }
 
   if (includeEscort) {
     const p = Math.max(0, Math.min(1, escortProg));
     const ease = p * p * (3 - 2 * p);
     const startX = 55, startY = 82 + yOff;
-    const endX = 248, endY = 260 + yOff;
+    const endX = 248, endY = 264 + yOff;
 
     for (let c = 0; c < 3; c++) {
       const trail = c * 0.035;
@@ -1117,14 +1104,14 @@ function drawMutedAtlantisRuins(cx, seabedY, t, seed = 0) {
 }
 
 function drawBottomParadeItem(t, p, mode, phaseOffset = 0, itemStartProgress = 0.0) {
-  const seabedY = 256;
+  const seabedY = 274;
   const paradeP = Math.max(0, Math.min(1, (p - itemStartProgress) / Math.max(0.05, 1 - itemStartProgress)));
   const travel = paradeP * 430;
   const baseX = 365 - travel;
 
   for (let s = 0; s < 3; s++) {
     const shoalX = baseX + (mode === "fish" ? s * 68 - 40 : s * 115 - 150);
-    const shoalY = 184 + (s % 2) * 28;
+    const shoalY = 176 + (s % 2) * 24;
     for (let i = 0; i < 10; i++) {
       const fx = shoalX + (i % 5) * 14 + Math.sin(t * 0.08 + i + s) * 3;
       const fy = shoalY + Math.floor(i / 5) * 12;
@@ -1138,8 +1125,8 @@ function drawBottomParadeItem(t, p, mode, phaseOffset = 0, itemStartProgress = 0
   });
 
   const volcanoSpots = mode === "coral_volcano"
-    ? [{ dx: -16, w: 34, h: 36 }, { dx: 82, w: 46, h: 48 }]
-    : [{ dx: -120, w: 36, h: 38 }, { dx: 155, w: 42, h: 44 }];
+    ? [{ dx: -16, w: 34, h: 34 }, { dx: 82, w: 46, h: 44 }]
+    : [{ dx: -120, w: 36, h: 36 }, { dx: 155, w: 42, h: 40 }];
   volcanoSpots.forEach((v) => {
     drawMutedVolcano(baseX + v.dx, seabedY, v.w, v.h);
   });
@@ -1156,16 +1143,16 @@ function drawBottomParadeItem(t, p, mode, phaseOffset = 0, itemStartProgress = 0
 }
 
 function drawWaterWhirlpool(t, p, variant = 0) {
-  const cx = 160 + Math.sin(t * 0.025) * 5, cy = 166;
+  const cx = 160 + Math.sin(t * 0.025) * 5, cy = 158;
   const pulse = 1 + Math.sin(t * 0.045) * 0.025;
   px(0, 0, W, H, "#0c3342");
-  px(0, 0, W, 78, "#184f63");
-  const water = ctx.createLinearGradient(0, 55, 0, 320);
+  px(0, 0, W, 74, "#184f63");
+  const water = ctx.createLinearGradient(0, 50, 0, 320);
   water.addColorStop(0, "#377c91");
   water.addColorStop(0.5, "#1f6278");
   water.addColorStop(1, "#0d3847");
   ctx.fillStyle = water;
-  ctx.fillRect(0, 42, W, 278);
+  ctx.fillRect(0, 38, W, 282);
 
   for (let i = 0; i < 10; i++) {
     const r = 152 - i * 12;
@@ -1196,7 +1183,7 @@ function drawWaterWhirlpool(t, p, variant = 0) {
 
   const angle = t * (0.018 + variant * 0.002), rad = Math.max(24, 52 - p * 22);
   const nx = cx + Math.cos(angle) * rad;
-  const ny = cy + Math.sin(angle) * rad * 0.28 + 10;
+  const ny = cy + Math.sin(angle) * rad * 0.28 + 8;
   drawNautilusWake(nx - 40, ny + 5, t, 0.7, false, Math.sin(angle) * 0.18);
   drawDetailedNautilus(nx, ny, 0.78 - p * 0.05, Math.sin(angle) * 0.18,
                        { damaged: true, headlamp: true }, t);
@@ -1212,51 +1199,51 @@ function drawWaterWhirlpool(t, p, variant = 0) {
 
 const VIGNETTE_RENDERERS = [
   (t, st, p) => {
-    px(0, 0, W, 175, PAL.skyTop);
-    px(0, 60, W, 65, PAL.skyMid);
-    px(0, 125, W, 50, PAL.skyLow);
-    drawSeaWaves(175, t, false);
-    drawRealisticSchooner(160, 162, 0, t);
+    px(0, 0, W, 168, PAL.skyTop);
+    px(0, 56, W, 62, PAL.skyMid);
+    px(0, 118, W, 50, PAL.skyLow);
+    drawSeaWaves(168, t, false);
+    drawRealisticSchooner(160, 154, 0, t);
     const pulse = Math.round(bassEnergy * 2);
-    px(26 - pulse, 18, 268 + pulse * 2, 30, "rgba(14, 19, 23, 0.9)");
+    px(26 - pulse, 16, 268 + pulse * 2, 30, "rgba(14, 19, 23, 0.9)");
     ctx.strokeStyle = PAL.brassGleam;
     ctx.lineWidth = 2;
-    ctx.strokeRect(27 - pulse, 19, 266 + pulse * 2, 28);
+    ctx.strokeRect(27 - pulse, 17, 266 + pulse * 2, 28);
     ctx.fillStyle = PAL.brassGleam;
     ctx.font = "bold 12.5px monospace";
     ctx.textAlign = "center";
-    ctx.fillText("20,000 LEAGUES UNDER THE SEA", W / 2, 38);
+    ctx.fillText("20,000 LEAGUES UNDER THE SEA", W / 2, 36);
     ctx.textAlign = "left";
     drawVignetteBadge(0, "Title Banner & Schooner", p);
   },
   (t, st, p) => {
-    px(0, 0, W, 172, PAL.skyTop);
-    px(0, 70, W, 102, PAL.skyMid);
-    drawSeaWaves(172, t, false);
-    drawRealisticSchooner(115, 158, 0, t);
-    drawCrewMember(126, 148, "crew", "command", t, 1);
-    drawNautilusMonsterSilhouette(204, 198 + Math.sin(t * 0.14) * 3, t, 0.88, true, 0.04, { flipX: true });
+    px(0, 0, W, 166, PAL.skyTop);
+    px(0, 66, W, 100, PAL.skyMid);
+    drawSeaWaves(166, t, false);
+    drawRealisticSchooner(115, 152, 0, t);
+    drawCrewMember(126, 142, "crew", "command", t, 1);
+    drawNautilusMonsterSilhouette(204, 188 + Math.sin(t * 0.14) * 3, t, 0.88, true, 0.04, { flipX: true });
     drawVignetteBadge(1, "Setting Sail & Monster Rumors", p);
   },
   (t, st, p) => {
-    px(0, 0, W, 172, PAL.skyTop);
-    px(0, 70, W, 102, PAL.skyMid);
-    drawSeaWaves(172, t, false);
-    drawRealisticSchooner(115, 158, 0, t);
-    drawCrewMember(128, 148, "crew", "command", t, 1);
-    drawNautilusMonsterSilhouette(200, 196 + Math.sin(t * 0.16) * 3, t, 0.92, true, 0.05, { flipX: true });
+    px(0, 0, W, 166, PAL.skyTop);
+    px(0, 66, W, 100, PAL.skyMid);
+    drawSeaWaves(166, t, false);
+    drawRealisticSchooner(115, 152, 0, t);
+    drawCrewMember(128, 142, "crew", "command", t, 1);
+    drawNautilusMonsterSilhouette(200, 186 + Math.sin(t * 0.16) * 3, t, 0.92, true, 0.05, { flipX: true });
     drawVignetteBadge(2, "Scene 2 Sky & Monster Sighted", p);
   },
   (t, st, p) => {
     const shake = Math.sin(t * 1.4) * 3;
     const nTilt = -0.34;
-    px(0, 0, W, 170, PAL.stormSky);
-    if (t % 18 < 3) px(0, 0, W, 170, PAL.paperDim);
-    drawSeaWaves(170, t, true);
-    drawRealisticSchooner(118 + shake, 156, Math.min(1, 0.4 + p * 0.6), t);
-    drawNautilusMonsterSilhouette(214 + shake, 192, t, 1.04, true, nTilt, { flipX: true });
+    px(0, 0, W, 164, PAL.stormSky);
+    if (t % 18 < 3) px(0, 0, W, 164, PAL.paperDim);
+    drawSeaWaves(164, t, true);
+    drawRealisticSchooner(118 + shake, 150, Math.min(1, 0.4 + p * 0.6), t);
+    drawNautilusMonsterSilhouette(214 + shake, 182, t, 1.04, true, nTilt, { flipX: true });
     const blast = Math.min(1, 0.25 + p * 1.2);
-    const bx = 150 + shake, by = 132;
+    const bx = 150 + shake, by = 126;
     for (let ring = 3; ring >= 0; ring--) {
       ctx.fillStyle = ring === 0 ? "rgba(255,248,205,0.95)" :
                       ring === 1 ? "rgba(255,205,92,0.78)" :
@@ -1287,9 +1274,9 @@ const VIGNETTE_RENDERERS = [
   },
   (t, st, p) => {
     drawDeepOceanBase(t, "deep", 1.1, 0);
-    for (let i = 0; i < 20; i++) drawBubble((i * 17 + 6) % W, H - ((t * 2.8 + i * 19) % (H - 50)), (i % 2) + 2);
+    for (let i = 0; i < 20; i++) drawBubble((i * 17 + 6) % W, H - ((t * 2.8 + i * 19) % (H - 46)), (i % 2) + 2);
     const nautilusX = W / 2;
-    const nautilusY = 164 + Math.sin(t * 0.18) * 4;
+    const nautilusY = 158 + Math.sin(t * 0.18) * 4;
     drawNautilusWake(nautilusX - 86, nautilusY, t, 1.25, false, 0.1);
     drawDetailedNautilus(nautilusX, nautilusY, 1.28, 0.1, { headlamp: true }, t);
     drawVignetteBadge(4, "Chorus: 20,000 Leagues", p);
@@ -1304,9 +1291,9 @@ const VIGNETTE_RENDERERS = [
   },
   (t, st, p) => {
     drawDeepOceanBase(t, "deep", 1.1, 35);
-    for (let i = 0; i < 18; i++) drawBubble((i * 19 + 4) % W, H - ((t * 2.8 + i * 21) % (H - 50)), 2);
+    for (let i = 0; i < 18; i++) drawBubble((i * 19 + 4) % W, H - ((t * 2.8 + i * 21) % (H - 46)), 2);
     const nautilusX = W / 2;
-    const nautilusY = 164 + Math.cos(t * 0.18) * 4;
+    const nautilusY = 158 + Math.cos(t * 0.18) * 4;
     drawNautilusWake(nautilusX - 86, nautilusY, t, 1.2, false, 0.08);
     drawDetailedNautilus(nautilusX, nautilusY, 1.3, 0.08, { headlamp: true }, t);
     drawVignetteBadge(6, "Chorus: 20,000 Leagues", p);
@@ -1323,7 +1310,7 @@ const VIGNETTE_RENDERERS = [
     drawDeepOceanBase(t, "deep", 1.1, 70);
     drawBottomParadeItem(t, p, "fish", 70, 0.0);
     const nx = W / 2;
-    const ny = 148 + Math.cos(t * 0.14) * 5;
+    const ny = 144 + Math.cos(t * 0.14) * 5;
     drawNautilusWake(nx - 64, ny + 4, t, 1.05, false, 0.03);
     drawDetailedNautilus(nx, ny, 0.94, 0.03, { headlamp: true }, t);
     drawVignetteBadge(8, "Schools of Fish", p);
@@ -1332,7 +1319,7 @@ const VIGNETTE_RENDERERS = [
     drawDeepOceanBase(t, "deep", 1.1, 145);
     drawBottomParadeItem(t, p, "coral_volcano", 145, 0.0);
     const nx = W / 2;
-    const ny = 148 + Math.sin(t * 0.14) * 4;
+    const ny = 144 + Math.sin(t * 0.14) * 4;
     drawNautilusWake(nx - 64, ny + 4, t, 1.05, false, 0.03);
     drawDetailedNautilus(nx, ny, 0.94, 0.03, { headlamp: true }, t);
     drawVignetteBadge(9, "Coral and Volcanoes", p);
@@ -1341,7 +1328,7 @@ const VIGNETTE_RENDERERS = [
     drawDeepOceanBase(t, "deep", 1.1, 220);
     drawBottomParadeItem(t, p, "ghost_treasure", 220, 0.0);
     const nx = W / 2;
-    const ny = 148 + Math.cos(t * 0.14) * 4;
+    const ny = 144 + Math.cos(t * 0.14) * 4;
     drawNautilusWake(nx - 64, ny + 4, t, 1.05, false, 0.03);
     drawDetailedNautilus(nx, ny, 0.94, 0.03, { headlamp: true }, t);
     drawVignetteBadge(10, "Ghost Ships and Treasure", p);
@@ -1350,7 +1337,7 @@ const VIGNETTE_RENDERERS = [
     drawDeepOceanBase(t, "deep", 1.1, 260);
     drawBottomParadeItem(t, p, "atlantis", 260, 0.0);
     const nx = W / 2;
-    const ny = 148 + Math.sin(t * 0.14) * 4;
+    const ny = 144 + Math.sin(t * 0.14) * 4;
     drawNautilusWake(nx - 64, ny + 4, t, 1.05, false, 0.03);
     drawDetailedNautilus(nx, ny, 0.94, 0.03, { headlamp: true }, t);
     drawVignetteBadge(11, "Ruins of Atlantis", p);
@@ -1359,7 +1346,7 @@ const VIGNETTE_RENDERERS = [
     drawDeepOceanBase(t, "deep", 1.1, 295);
     const prog = Math.max(0, Math.min(1, p));
     const squidAlpha = Math.pow(prog, 1.25);
-    drawArticulatedSquid(236, 156, t * 0.9, {
+    drawArticulatedSquid(236, 152, t * 0.9, {
       injured: false,
       wrappingNautilus: false,
       scale: 0.85,
@@ -1370,22 +1357,22 @@ const VIGNETTE_RENDERERS = [
   },
   (t, st, p) => {
     drawDeepOceanBase(t, "deep", 1.1, 330);
-    drawArticulatedSquid(236, 156, t * 1.1, { injured: false, wrappingNautilus: false, scale: 0.85, maxReachSegments: 8 });
+    drawArticulatedSquid(236, 152, t * 1.1, { injured: false, wrappingNautilus: false, scale: 0.85, maxReachSegments: 8 });
     drawVignetteBadge(13, "Prowling the Depths", p);
   },
   (t, st, p) => {
     drawDeepOceanBase(t, "deep", 1.1, 365);
     const nx = -45 + Math.min(1, p * 1.15) * 165;
-    const ny = 156 + Math.sin(t * 0.12) * 3;
+    const ny = 152 + Math.sin(t * 0.12) * 3;
     drawNautilusWake(nx - 48, ny + 3, t, 0.95, false, 0.04);
     drawDetailedNautilus(nx, ny, 0.78, 0.04, { headlamp: true }, t);
     const contact = p > 0.55;
-    drawArticulatedSquid(232, 156, t * 1.3, { injured: false, wrappingNautilus: contact, scale: 0.85, maxReachSegments: contact ? 11 : 8 });
+    drawArticulatedSquid(232, 152, t * 1.3, { injured: false, wrappingNautilus: contact, scale: 0.85, maxReachSegments: contact ? 11 : 8 });
     drawVignetteBadge(14, "Engaging the Nautilus", p);
   },
   (t, st, p) => {
     const exitProg = Math.min(1, p / 0.85);
-    const climbY = 258 - exitProg * 282;
+    const climbY = 262 - exitProg * 286;
     drawCabinBase(t, true, false, 1.0, {
       shiftUp: true,
       addTopRightMachinery: true,
@@ -1397,22 +1384,21 @@ const VIGNETTE_RENDERERS = [
   },
   (t, st, p) => {
     const hitFlash = bassEnergy > 0.55;
-    // Lighter upper band ~1/3, shifted ~15px higher
-    const lightH = Math.max(60, Math.round(H / 3) - 15);
+    const lightH = Math.max(56, Math.round(H / 3) - 20);
     px(0, 0, W, lightH, hitFlash ? PAL.seaMid : PAL.seaDeep);
     px(0, lightH, W, H - lightH, PAL.seaAbyss);
     const nx = W / 2 - 20;
-    const ny = 156;
+    const ny = 152;
     drawNautilusWake(nx - 48, ny + 3, t, 0.85, false, 0.03);
     drawDetailedNautilus(nx, ny, 0.76, 0.03, { headlamp: true }, t);
     const lungeX = Math.sin(t * 0.22) * 6;
-    drawCrewMember(142 + lungeX, 146, "nemo", "chop", t, 1, true);
-    drawArticulatedSquid(228, 154, t * 1.2, { injured: true, wrappingNautilus: true, scale: 0.82, maxReachSegments: 10 });
+    drawCrewMember(142 + lungeX, 142, "nemo", "chop", t, 1, true);
+    drawArticulatedSquid(228, 150, t * 1.2, { injured: true, wrappingNautilus: true, scale: 0.82, maxReachSegments: 10 });
     for (let i = 0; i < 12; i++) {
       const phase = Math.max(0, Math.min(1, p * 1.35));
       const drift = phase * (16 + i * 4);
       const pxX = 166 + Math.cos(i * 0.9) * (14 + i * 3) + drift;
-      const pxY = 116 + Math.sin(i * 0.8) * (10 + i * 2.5) - phase * (6 + (i % 4) * 4)
+      const pxY = 112 + Math.sin(i * 0.8) * (10 + i * 2.5) - phase * (6 + (i % 4) * 4)
                   + Math.sin(t * 0.035 + i) * 2;
       ctx.save();
       ctx.translate(pxX, pxY);
@@ -1429,9 +1415,9 @@ const VIGNETTE_RENDERERS = [
   },
   (t, st, p) => {
     drawDeepOceanBase(t, "deep", 1.1, 400);
-    for (let i = 0; i < 16; i++) drawBubble((i * 21 + 8) % W, H - ((t * 2.6 + i * 21) % (H - 50)), 2);
+    for (let i = 0; i < 16; i++) drawBubble((i * 21 + 8) % W, H - ((t * 2.6 + i * 21) % (H - 46)), 2);
     const nautilusX = W / 2;
-    const nautilusY = 162 + Math.sin(t * 0.16) * 4;
+    const nautilusY = 156 + Math.sin(t * 0.16) * 4;
     drawNautilusWake(nautilusX - 86, nautilusY, t, 1.15, false, 0.08);
     drawDetailedNautilus(nautilusX, nautilusY, 1.28, 0.08, { headlamp: true }, t);
     drawVignetteBadge(17, "Chorus: Twenty Thousand Leagues!", p);
@@ -1441,7 +1427,7 @@ const VIGNETTE_RENDERERS = [
     drawDeepOceanBase(t, "deep", 1.1, 435);
     const shudderX = stillProgress < 0.55 ? Math.sin(t * 1.35) * 3.5 * (1 - stillProgress * 1.5) : 0;
     const nautilusX = W / 2;
-    const nautilusY = 162 + Math.sin(t * (0.16 * (1 - stillProgress * 0.7))) * (4 * (1 - stillProgress * 0.5));
+    const nautilusY = 156 + Math.sin(t * (0.16 * (1 - stillProgress * 0.7))) * (4 * (1 - stillProgress * 0.5));
     const nautilusTilt = 0.08 + stillProgress * 0.04;
     drawNautilusWake(nautilusX - 86 + shudderX, nautilusY, t, Math.max(0.15, 1.15 * (1 - stillProgress * 0.8)), false, nautilusTilt);
     drawDetailedNautilus(nautilusX + shudderX, nautilusY, 1.28, nautilusTilt, {
@@ -1471,12 +1457,12 @@ const VIGNETTE_RENDERERS = [
     drawDeepOceanBase(t, "deep", 1.1, 470);
     for (let i = 0; i < 18; i++) {
       const bx = W - ((i * 25 + t * 1.8) % (W + 20));
-      const by = H - ((t * 1.5 + i * 21) % (H - 50));
+      const by = H - ((t * 1.5 + i * 21) % (H - 46));
       if (i % 3 === 0) px(bx, by, 2, 2, PAL.glowCyan);
       else drawBubble(bx, by, (i % 2) + 1);
     }
     const nautilusX = W / 2;
-    const nautilusY = 166 + Math.sin(t * 0.12) * 3;
+    const nautilusY = 160 + Math.sin(t * 0.12) * 3;
     drawNautilusWake(nautilusX - 86, nautilusY, t, 1.25, false, 0.0);
     drawDetailedNautilus(nautilusX, nautilusY, 1.24, 0.0, { headlamp: true }, t);
 
@@ -1512,46 +1498,26 @@ let manualTargetSec = 0;
 
 const activeScenes = [
   { num: 1, start: "0:00:00", lyrics: "20,000 Leagues Under the Sea!", render: VIGNETTE_RENDERERS[0] },
-
-  // Former scene 2 deleted; its text merged into this scene (former scene 3).
   { num: 2, start: "0:00:06", lyrics: "We set sail to find the truth, when tales of monsters reached our ears. We saw the beast ourselves—", render: VIGNETTE_RENDERERS[2] },
-
   { num: 3, start: "0:00:15", lyrics: "It burst our ship asunder and sent us under!", render: VIGNETTE_RENDERERS[3] },
-
   { num: 4, start: "0:00:22", lyrics: "Under the waves! Twenty thousand leagues under the sea!", render: VIGNETTE_RENDERERS[4] },
-
   { num: 5, start: "0:00:29", lyrics: "Stoic men pulled us aboard their steampunk submarine, roughly dragging us down, down to their world.", render: VIGNETTE_RENDERERS[5] },
-
   { num: 6, start: "0:00:42", lyrics: "Under the waves! Twenty thousand leagues under the sea!", render: VIGNETTE_RENDERERS[6] },
-
   { num: 7, start: "0:00:52", lyrics: "“Dive!” the captain roared. Pressure made the girders groan. The crew showed no emotion as we went down, down, down—", render: VIGNETTE_RENDERERS[7] },
-
   { num: 8, start: "0:01:06", lyrics: "Under the waves! Twenty thousand leagues under the sea!", render: VIGNETTE_RENDERERS[6] },
-
   { num: 9, start: "0:01:11", lyrics: "Wonders we saw: schools of fish,", render: VIGNETTE_RENDERERS[8] },
-
   { num: 10, start: "0:01:15", lyrics: "Coral and caverns, volcanoes and lost empires,", render: VIGNETTE_RENDERERS[9] },
-
   { num: 11, start: "0:01:20", lyrics: "Ghost ships on the bottom, treasure scattered around. Ruins of Atlantis, gone but not forgotten! Under the waves! Twenty thousand leagues under the sea!", render: VIGNETTE_RENDERERS[10] },
-
   { num: 12, start: "0:01:37", lyrics: "A terrible storm! Out of the fog, prowling the depths, searching for prey—a giant squid! A gnarly squid!", render: VIGNETTE_RENDERERS[12] },
-
   { num: 13, start: "0:01:50", lyrics: "Arms flailing, tentacles reaching, its great beak yawning, open to devour—devour the Nautilus whole!", render: VIGNETTE_RENDERERS[14] },
-
   { num: 14, start: "0:01:58", lyrics: "Nemo had had enough. He took an axe and went to work—", render: VIGNETTE_RENDERERS[15] },
-
   { num: 15, start: "0:02:03", lyrics: "Fighting the squid! Pieces flying everywhere!", render: VIGNETTE_RENDERERS[16] },
-
   { num: 16, start: "0:02:09", lyrics: "Twenty thousand leagues! Twenty thousand leagues under the sea!", render: VIGNETTE_RENDERERS[17] },
-
   { num: 17, start: "0:02:16", lyrics: "A sudden shudder. The engines faltered. A sudden stillness. The Nautilus—dead in the water.", render: VIGNETTE_RENDERERS[18] },
-
   { num: 18, start: "0:02:24", lyrics: "A whirlpool taking us down! Twenty thousand leagues! Twenty thousand leagues under the sea!", render: VIGNETTE_RENDERERS[19] },
-
   { num: 19, start: "0:02:41", lyrics: "There's nowhere else on Earth to be when you've nowhere else to go! Under the waves, under the ocean! Twenty thousand leagues! Twenty thousand leagues under the sea!", render: VIGNETTE_RENDERERS[21] }
 ];
 
-// Convert "H:MM:SS" timestamps to seconds for playback
 activeScenes.forEach(s => {
   if (typeof s.start === "string") {
     const parts = String(s.start).split(":").map(Number);
@@ -1832,10 +1798,8 @@ requestAnimationFrame(loop);
 
 <script>
 (function () {
-  // Prevent double-injection
   if (document.getElementById("exportMp4Btn")) return;
 
-  // ---------- Insert button ----------
   const controls = document.querySelector(".controls");
   if (!controls) {
     console.error("Controls row (.controls) not found");
@@ -1848,7 +1812,6 @@ requestAnimationFrame(loop);
   btn.title = "Record canvas + audio + caption text → download video";
   controls.appendChild(btn);
 
-  // ---------- Core elements ----------
   const canvas = document.getElementById("stage");
   const audio  = document.getElementById("bgm");
   const captionEl = document.getElementById("captionText");
@@ -1901,7 +1864,6 @@ requestAnimationFrame(loop);
     }
   }
 
-  // Draw the current caption text onto the canvas (bottom bar)
   function drawCaptionOnCanvas() {
     if (!isRecording) return;
 
@@ -1916,20 +1878,16 @@ requestAnimationFrame(loop);
     const barH = 52;
     const pad = 8;
 
-    // Dark semi-transparent bar
     ctx.fillStyle = "rgba(23, 33, 40, 0.92)";
     ctx.fillRect(0, H - barH, W, barH);
 
-    // Thin gold top border
     ctx.fillStyle = "#e3ab6b";
     ctx.fillRect(0, H - barH, W, 2);
 
-    // Text
     ctx.font = "bold 13px system-ui, -apple-system, sans-serif";
     ctx.fillStyle = "#f7f0e2";
     ctx.textBaseline = "top";
 
-    // Simple word-wrap
     const maxWidth = W - pad * 2;
     const words = text.split(/\s+/);
     let line = "";
@@ -1954,13 +1912,11 @@ requestAnimationFrame(loop);
     captionRAF = requestAnimationFrame(drawCaptionOnCanvas);
   }
 
-  // Prefer native audio.captureStream(), fall back to AudioContext
   function getAudioStream() {
     if (typeof audio.captureStream === "function") {
       try {
         const stream = audio.captureStream();
         if (stream.getAudioTracks().length > 0) {
-          console.log("Using audio.captureStream()");
           return stream;
         }
       } catch (e) {
@@ -1975,7 +1931,6 @@ requestAnimationFrame(loop);
       const dest = audioCtx.createMediaStreamDestination();
       sourceNode.connect(dest);
       sourceNode.connect(audioCtx.destination);
-      console.log("Using AudioContext fallback");
       return dest.stream;
     } catch (e) {
       console.error("AudioContext fallback failed:", e);
@@ -1984,7 +1939,6 @@ requestAnimationFrame(loop);
   }
 
   btn.addEventListener("click", async () => {
-    // Stop recording
     if (isRecording) {
       if (mediaRecorder && mediaRecorder.state !== "inactive") {
         mediaRecorder.stop();
@@ -1992,7 +1946,6 @@ requestAnimationFrame(loop);
       return;
     }
 
-    // Start the experience if needed
     const overlay = document.getElementById("startOverlay");
     if (overlay && !overlay.classList.contains("hidden")) {
       const startBtn = document.getElementById("startBtn");
@@ -2000,7 +1953,6 @@ requestAnimationFrame(loop);
       await new Promise(r => setTimeout(r, 600));
     }
 
-    // Force audio to play unmuted
     audio.muted = false;
     if (audio.paused) {
       try { await audio.play(); } catch (e) {
@@ -2014,10 +1966,7 @@ requestAnimationFrame(loop);
       return;
     }
 
-    // Canvas stream
     const canvasStream = canvas.captureStream(30);
-
-    // Audio stream
     const audioStream = getAudioStream();
     if (!audioStream || audioStream.getAudioTracks().length === 0) {
       alert("Could not capture audio.\n\nTip: Try Chrome or Edge, and make sure the music is playing before you click ↓MP4.");
@@ -2025,7 +1974,6 @@ requestAnimationFrame(loop);
       return;
     }
 
-    // Combine tracks
     const combined = new MediaStream([
       ...canvasStream.getVideoTracks(),
       ...audioStream.getAudioTracks()
@@ -2054,14 +2002,12 @@ requestAnimationFrame(loop);
       cleanup();
     };
 
-    // Start recording + start drawing caption onto canvas
     mediaRecorder.start(200);
     isRecording = true;
     btn.textContent = "■ Stop";
     btn.classList.add("active-toggle");
-    drawCaptionOnCanvas();          // begins the caption overlay loop
+    drawCaptionOnCanvas();
 
-    // Auto-stop when music ends
     const onEnded = () => {
       if (isRecording && mediaRecorder && mediaRecorder.state === "recording") {
         mediaRecorder.stop();
@@ -2070,19 +2016,15 @@ requestAnimationFrame(loop);
     };
     audio.addEventListener("ended", onEnded);
   });
-
-  console.log("↓MP4 export button ready (canvas + audio + caption text).");
 })();
 </script>
 
 <script>
 (function () {
-  /* ========== CONFIG ========== */
-  const FADE_MS     = 1400;   // how long the fade-to-black takes
-  const HOLD_BLACK  = true;   // keep the screen black after the fade
-  const PROGRESS_THRESHOLD = 0.93; // when last-scene progress is this high, trigger
+  const FADE_MS     = 1400;
+  const HOLD_BLACK  = true;
+  const PROGRESS_THRESHOLD = 0.93;
 
-  /* ========== BLACK OVERLAY ========== */
   function getOverlay() {
     let el = document.getElementById('fullBlackOut');
     if (el) return el;
@@ -2108,7 +2050,6 @@ requestAnimationFrame(loop);
     alreadyTriggered = true;
 
     const overlay = getOverlay();
-    // force reflow so the CSS transition actually runs
     void overlay.offsetWidth;
     overlay.style.opacity = '1';
     overlay.style.pointerEvents = 'auto';
@@ -2121,20 +2062,13 @@ requestAnimationFrame(loop);
     }
   }
 
-  /* ========== FIND AUDIO ========== */
   const audio = document.getElementById('bgm');
-  if (!audio) {
-    console.warn('[universal-blackout] #bgm audio element not found');
-    return;
-  }
+  if (!audio) return;
 
-  /* ========== PRIMARY TRIGGER: audio ended ========== */
   audio.addEventListener('ended', () => {
-    console.log('[universal-blackout] audio ended → black');
     goBlack();
   }, { once: true });
 
-  /* ========== FALLBACK: last-scene progress ========== */
   function findSceneArray() {
     if (typeof activeScenes !== 'undefined' && Array.isArray(activeScenes)) return activeScenes;
     if (typeof VIGNETTES    !== 'undefined' && Array.isArray(VIGNETTES))    return VIGNETTES;
@@ -2166,10 +2100,8 @@ requestAnimationFrame(loop);
       return;
     }
 
-    // We are on the last scene
     if (!watchingLast) {
       watchingLast = true;
-      console.log('[universal-blackout] entered last scene – watching progress');
     }
 
     const sc = scenes[currentScene];
@@ -2179,15 +2111,11 @@ requestAnimationFrame(loop);
     const p = Math.max(0, Math.min(1, (cur - (sc.start || 0)) / span));
 
     if (p >= PROGRESS_THRESHOLD || audio.ended) {
-      console.log('[universal-blackout] last scene finished → black');
       goBlack();
     }
   }
 
-  // Lightweight polling (only runs while the page is open)
   setInterval(pollLastScene, 400);
-
-  console.log('[universal-blackout] installed – will black the whole window when the story ends');
 })();
 </script>
 </body>
