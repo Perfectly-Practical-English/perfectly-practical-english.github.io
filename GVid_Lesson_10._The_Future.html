@@ -74,8 +74,9 @@
   }
   .start-btn:hover { background: #267699; }
   .caption-box {
-    position: absolute;
-    left: 10px; right: 10px; bottom: 8px;
+    position: relative;
+    width: 100%;
+    max-width: 720px;
     min-height: 54px;
     max-height: 120px;
     background: rgba(12, 18, 34, 0.88);
@@ -86,7 +87,6 @@
     line-height: 1.4;
     color: #eef6ff;
     pointer-events: none;
-    z-index: 5;
     overflow-y: auto;
   }
   .scene-num { color: #8be9fd; font-weight: 800; margin-right: 6px; }
@@ -141,15 +141,16 @@
 <!-- Lesson 10 -->
 <div class="stage-wrapper">
   <canvas id="stage" width="720" height="720"></canvas>
-  <div class="caption-box">
-    <div id="captionText"></div>
-  </div>
   <div class="start-overlay" id="startOverlay">
     <h1>THE FUTURE</h1>
     <p>Lesson 10. “Will” and “Going to”</p>
     <p>What will we see in the future? What will the future be like? In the future, there will be advanced technology. Robots will be more like people, and people will be more like robots. We will discover new creatures on other planets. We will meet friendly aliens. I think the future is going to be exciting and full of surprises.</p>
     <button class="start-btn" id="startBtn">▶ START</button>
   </div>
+</div>
+
+<div class="caption-box">
+  <div id="captionText"></div>
 </div>
 
 <div class="timer-box">

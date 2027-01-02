@@ -74,8 +74,9 @@
   }
   .start-btn:hover { background: #a66494; }
   .caption-box {
-    position: absolute;
-    left: 10px; right: 10px; bottom: 8px;
+    position: relative;
+    width: 100%;
+    max-width: 720px;
     height: calc(3 * 1.42em + 19px);
     min-height: calc(3 * 1.42em + 19px);
     background: #1f1b2b;
@@ -87,7 +88,6 @@
     color: #f7f0e2;
     box-shadow: 0 8px 20px rgba(0,0,0,0.5);
     pointer-events: none;
-    z-index: 5;
     overflow: hidden;
   }
   #captionText {
@@ -169,9 +169,6 @@
 <!-- Lesson 9 -->
 <div class="stage-wrapper">
   <canvas id="stage" width="720" height="720"></canvas>
-  <div class="caption-box">
-    <div id="captionText"></div>
-  </div>
   <div class="start-overlay" id="startOverlay">
     <h1>THE PAST PERFECT</h1>
     <p>Lesson 9. A past action that happened before another past action</p>
@@ -179,6 +176,11 @@
     <button class="start-btn" id="startBtn">▶ START</button>
   </div>
 </div>
+
+<div class="caption-box">
+  <div id="captionText"></div>
+</div>
+
 <div class="timer-box">
   <div class="timer-track" id="timerTrack">
     <div class="timer-fill" id="timerFill"></div>
@@ -254,8 +256,15 @@ function drawSkyAndGround(topCol, botCol, groundTop, groundBot, isNight = false,
       ctx.fillStyle = "rgba(255,255,255,0.88)";
       ctx.beginPath();
       ctx.arc(cx + ox - 28 * s, cy, 20 * s, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
       ctx.arc(cx + ox, cy - 12 * s, 26 * s, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
       ctx.arc(cx + ox + 30 * s, cy, 19 * s, 0, Math.PI * 2);
+      ctx.closePath();
       ctx.fill();
     }
   }

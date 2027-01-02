@@ -74,8 +74,9 @@
   }
   .start-btn:hover { background: #a66494; }
   .caption-box {
-    position: absolute;
-    left: 10px; right: 10px; bottom: 8px;
+    position: relative;
+    width: 100%;
+    max-width: 720px;
     height: calc(3 * 1.42em + 19px);
     min-height: calc(3 * 1.42em + 19px);
     background: #1f1b2b;
@@ -87,7 +88,6 @@
     color: #f7f0e2;
     box-shadow: 0 8px 20px rgba(0,0,0,0.5);
     pointer-events: none;
-    z-index: 5;
     overflow: hidden;
   }
   #captionText {
@@ -162,15 +162,16 @@
 <!-- Lesson 1 -->
 <div class="stage-wrapper">
   <canvas id="stage" width="720" height="720"></canvas>
-  <div class="caption-box">
-    <div id="captionText"></div>
-  </div>
   <div class="start-overlay" id="startOverlay">
     <h1>AN ELEPHANT IN THE JUNGLE</h1>
     <p>Lesson 1. Article and pronoun usage in a paragraph</p>
     <p>An elephant was walking in the jungle. The elephant saw a banana. The elephant ate the banana. It was delicious.</p>
     <button class="start-btn" id="startBtn">▶ START</button>
   </div>
+</div>
+
+<div class="caption-box">
+  <div id="captionText"></div>
 </div>
 
 <div class="timer-box">

@@ -74,8 +74,9 @@
   }
   .start-btn:hover { background: #a66494; }
   .caption-box {
-    position: absolute;
-    left: 10px; right: 10px; bottom: 8px;
+    position: relative;
+    width: 100%;
+    max-width: 720px;
     min-height: calc(3 * 1.42em + 19px);
     height: auto;
     background: #1f1b2b;
@@ -87,7 +88,6 @@
     color: #f7f0e2;
     box-shadow: 0 8px 20px rgba(0,0,0,0.5);
     pointer-events: none;
-    z-index: 5;
     overflow: hidden;
   }
   #captionText {
@@ -168,15 +168,16 @@
 <!-- Lesson 11 -->
 <div class="stage-wrapper">
   <canvas id="stage" width="720" height="720"></canvas>
-  <div class="caption-box">
-    <div id="captionText"></div>
-  </div>
   <div class="start-overlay" id="startOverlay">
     <h1>AT THE ZOO</h1>
     <p>Lesson 11. Parts of Speech</p>
     <p>John goes to the jungle. He watches the monkeys eating bananas. The monkeys are hungry. The monkeys are eating the bananas quickly. A noun is a person, place, or thing. "John," "jungle," "monkeys," and "bananas" are nouns. "Go," "watch," and "eat" are verbs. An adjective describes a noun. The adjective "hungry" describes the noun "monkeys." An adverb describes a verb. The adverb "quickly" describes how the monkeys are eating the bananas.</p>
     <button class="start-btn" id="startBtn">▶ START</button>
   </div>
+</div>
+
+<div class="caption-box">
+  <div id="captionText"></div>
 </div>
 
 <div class="timer-box">

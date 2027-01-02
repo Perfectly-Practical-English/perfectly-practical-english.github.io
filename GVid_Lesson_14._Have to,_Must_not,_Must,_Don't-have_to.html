@@ -74,8 +74,9 @@
   }
   .start-btn:hover { background: #43764b; }
   .caption-box {
-    position: absolute;
-    left: 10px; right: 10px; bottom: 8px;
+    position: relative;
+    width: 100%;
+    max-width: 720px;
     min-height: calc(3.6 * 1.42em + 19px);
     max-height: 168px;
     background: #1a212b;
@@ -87,7 +88,6 @@
     color: #f7f0e2;
     box-shadow: 0 8px 20px rgba(0,0,0,0.5);
     pointer-events: none;
-    z-index: 5;
     overflow-y: auto;
   }
   #captionText {
@@ -168,9 +168,6 @@
 <!-- Lesson 14 -->
 <div class="stage-wrapper">
   <canvas id="stage" width="720" height="720"></canvas>
-  <div class="caption-box">
-    <div id="captionText"></div>
-  </div>
   <div class="start-overlay" id="startOverlay">
     <h1>CLASSROOM RULES</h1>
     <p>Lesson 14. Have to, Must not, Must, Don't have to</p>
@@ -180,6 +177,10 @@
     • don't have to means it's all up to you</p>
     <button class="start-btn" id="startBtn">▶ START</button>
   </div>
+</div>
+
+<div class="caption-box">
+  <div id="captionText"></div>
 </div>
 
 <div class="timer-box">
